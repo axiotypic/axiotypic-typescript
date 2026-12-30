@@ -7,6 +7,7 @@ calculations.
 | Package | What it does |
 | --- | --- |
 | [`@axiotypic/data-frames`](packages/data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
+| [`@axiotypic/values`](packages/values/README.md) | Reads, writes and calculates with dates, ages and decimals |
 
 The packages have not reached version 1.0.0, so a new release can change an API. The
 [release notes](https://github.com/axiotypic/axiotypic-typescript/releases) describe each breaking change.

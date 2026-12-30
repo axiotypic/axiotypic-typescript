@@ -1,0 +1,32 @@
+{
+  "name": "@axiotypic/values",
+  "version": "0.1.0",
+  "description": "Reads, writes and calculates with dates, ages and decimals as Axiotypic.Values does in .NET",
+  "keywords": [
+    "age",
+    "axiotypic",
+    "date",
+    "decimal"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axiotypic/axiotypic-typescript.git",
+    "directory": "packages/values"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "registry": "https://f.feedz.io/axiotypic/axiotypic-typescript/npm/"
+  }
+}

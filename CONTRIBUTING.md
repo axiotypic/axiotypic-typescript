@@ -53,10 +53,18 @@ them. To change a case, change it there first. After it merges, copy the files f
 pnpm test-data ../axiotypic-dotnet origin/main
 ```
 
+`test-data/recorded` holds what published .NET packages do. To add a case, change the script in `eng/test-data`, then
+run it with the .NET SDK, version 10 or later:
+
+```shell
+pnpm test-data:values
+```
+
 ## Add a package
 
 1. Copy `package.json` and `tsconfig.json` from `packages/data-frames`, and change the names.
-2. Add the package to `references` in the root `tsconfig.json`, and to the table in [README.md](README.md).
+2. Add the package to `references` in `tsconfig.json` and `tsconfig-tests.json` at the root, and to the table in
+   [README.md](README.md).
 3. Write its `README.md`, then run `pnpm install`, `pnpm build` and `pnpm api`.
 
 ## Release a version
