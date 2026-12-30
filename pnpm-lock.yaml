@@ -287,6 +287,8 @@ importers:
 
   packages/data-frames: {}
 
+  packages/values: {}
+
 packages:
 
   '@andrewbranch/untar.js@1.0.4':
