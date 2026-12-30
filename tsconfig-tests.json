@@ -11,5 +11,5 @@
     "types": ["node"]
   },
   "include": ["packages/*/test", "eng", "vitest.config.ts"],
-  "references": [{ "path": "packages/data-frames" }, { "path": "packages/values" }]
+  "references": [{ "path": "packages/data-frames" }, { "path": "packages/statistics" }, { "path": "packages/values" }]
 }

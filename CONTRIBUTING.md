@@ -57,6 +57,7 @@ pnpm test-data ../axiotypic-dotnet origin/main
 run it with the .NET SDK, version 10 or later:
 
 ```shell
+pnpm test-data:statistics
 pnpm test-data:values
 ```
 

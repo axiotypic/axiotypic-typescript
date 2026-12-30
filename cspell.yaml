@@ -27,15 +27,22 @@ overrides:
 words:
   - arethetypeswrong
   - axiotypic
+  - chebyshev
+  - clenshaw
   - dataframe
   - datetimeoffset
+  - dlmf
   - feedz
   - frankbuckley
+  - hilferty
   - kiritimati
   - knip
+  - logit
+  - mpmath
   - noda
   - npmjs
   - publint
+  - roundings
   - tsgolint
   - userconfig
   - vitest

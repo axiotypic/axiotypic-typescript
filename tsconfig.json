@@ -1,4 +1,9 @@
 {
   "files": [],
-  "references": [{ "path": "packages/data-frames" }, { "path": "packages/values" }, { "path": "tsconfig-tests.json" }]
+  "references": [
+    { "path": "packages/data-frames" },
+    { "path": "packages/statistics" },
+    { "path": "packages/values" },
+    { "path": "tsconfig-tests.json" }
+  ]
 }
