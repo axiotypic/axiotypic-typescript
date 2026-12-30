@@ -170,12 +170,17 @@ IEnumerable<object> Zones()
         "2026-12-31T23:59:59Z", "2027-01-01T00:00:00Z", "2024-02-29T12:00:00Z", "2026-06-30T10:00:00Z", "2026-07-01T03:59:59Z",
         "2026-07-01T04:00:00Z", "1999-12-31T14:59:59Z", "1999-12-31T15:00:00Z", "2026-12-30T18:30:00Z",
     ];
-    return names.SelectMany(_ => times, (zone, time) => new
+    (string Zone, string Time)[] ends =
+    [
+        ("UTC", "0001-01-01T00:00:00Z"), ("Asia/Tokyo", "0001-01-01T00:00:00Z"), ("UTC", "9999-12-31T23:59:59Z"),
+        ("America/New_York", "9999-12-31T23:59:59Z"),
+    ];
+    return names.SelectMany(_ => times, (zone, time) => (Zone: zone, Time: time)).Concat(ends).Select(x => new
     {
-        zone,
-        time,
-        date = Text(Instant.FromDateTimeOffset(DateTimeOffset.Parse(time, CultureInfo.InvariantCulture))
-            .InZone(DateTimeZoneProviders.Tzdb[zone]).Date.ToDateOnly()),
+        zone = x.Zone,
+        time = x.Time,
+        date = Text(Instant.FromDateTimeOffset(DateTimeOffset.Parse(x.Time, CultureInfo.InvariantCulture))
+            .InZone(DateTimeZoneProviders.Tzdb[x.Zone]).Date.ToDateOnly()),
     });
 }
 

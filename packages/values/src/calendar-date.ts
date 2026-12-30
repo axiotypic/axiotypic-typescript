@@ -75,15 +75,17 @@ export function getAgeInMonths(birthDate: string, on: string): number {
  *
  * @param timeZone - The name of the zone, such as `Europe/London` or `UTC`.
  * @param time - The moment. For today's date, pass `new Date()`.
- * @throws RangeError - The zone isn't known, or the moment is not in the years 1 to 9999.
+ * @throws RangeError - The zone isn't known, or the date there is outside the years 1 to 9999.
  */
 export function getDateIn(timeZone: string, time: Date): string {
-  // An offset is less than a day, so this keeps the date in every zone within those years.
-  if (!(time.getTime() >= MIN_TIME + DAY && time.getTime() < MAX_TIME)) throw outOfRange()
-  const parts = createFormat(timeZone).formatToParts(time)
-  const read = (type: string, width: number): string =>
-    pad(Number(parts.find((part) => part.type === type)?.value), width)
-  return [read('year', 4), read('month', 2), read('day', 2)].join('-')
+  const format = createFormat(timeZone)
+  if (Number.isNaN(time.getTime())) throw outOfRange()
+  const parts = format.formatToParts(time)
+  const read = (type: string): string => parts.find((part) => part.type === type)?.value ?? ''
+  const date = [read('year').padStart(4, '0'), read('month').padStart(2, '0'), read('day').padStart(2, '0')].join('-')
+  // The year before year 1 is 1 BC, so only the era tells them apart.
+  if (read('era').startsWith('B') || !isCalendarDate(date)) throw outOfRange()
+  return date
 }
 
 // `count` spans of `length` months reach the month of `to`, so only the last of them can be incomplete.
@@ -98,6 +100,7 @@ function createFormat(timeZone: string): Intl.DateTimeFormat {
   try {
     return new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
       timeZone,
+      era: 'short',
       year: 'numeric',
       month: 'numeric',
       day: 'numeric',

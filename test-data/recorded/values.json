@@ -1412,7 +1412,11 @@
     {"zone":"Pacific/Pago_Pago","time":"2026-07-01T04:00:00Z","date":"2026-06-30"},
     {"zone":"Pacific/Pago_Pago","time":"1999-12-31T14:59:59Z","date":"1999-12-31"},
     {"zone":"Pacific/Pago_Pago","time":"1999-12-31T15:00:00Z","date":"1999-12-31"},
-    {"zone":"Pacific/Pago_Pago","time":"2026-12-30T18:30:00Z","date":"2026-12-30"}
+    {"zone":"Pacific/Pago_Pago","time":"2026-12-30T18:30:00Z","date":"2026-12-30"},
+    {"zone":"UTC","time":"0001-01-01T00:00:00Z","date":"0001-01-01"},
+    {"zone":"Asia/Tokyo","time":"0001-01-01T00:00:00Z","date":"0001-01-01"},
+    {"zone":"UTC","time":"9999-12-31T23:59:59Z","date":"9999-12-31"},
+    {"zone":"America/New_York","time":"9999-12-31T23:59:59Z","date":"9999-12-31"}
   ],
   "decimals": [
     {"text":"0","result":"0"},

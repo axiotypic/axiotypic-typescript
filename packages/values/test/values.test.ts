@@ -107,12 +107,27 @@ describe('dates', () => {
     },
   )
 
-  test('refuses a moment outside the calendar, and no moment', () => {
-    for (const time of [Number.NaN, -62_135_596_800_000, 253_402_214_400_000]) {
-      expect(() => getDateIn('UTC', new Date(time))).toThrow('The date is outside the years 1 to 9999.')
+  test('gives the first and last day of the calendar, and no day beyond', () => {
+    const first = Date.UTC(2001, 0, 1) - 730_485 * 86_400_000
+    const end = Date.UTC(9999, 11, 31) + 86_400_000
+    expect(getDateIn('UTC', new Date(first))).toBe('0001-01-01')
+    expect(getDateIn('UTC', new Date(end - 1))).toBe('9999-12-31')
+    expect(getDateIn('Asia/Tokyo', new Date(first - 1))).toBe('0001-01-01')
+    expect(getDateIn('America/New_York', new Date(end))).toBe('9999-12-31')
+
+    const outside = [
+      ['UTC', first - 1],
+      ['UTC', first - 366 * 86_400_000],
+      ['America/New_York', first],
+      ['UTC', end],
+      ['Asia/Tokyo', end - 1],
+      ['UTC', -8.64e15],
+      ['UTC', 8.64e15],
+      ['UTC', Number.NaN],
+    ] as const
+    for (const [zone, time] of outside) {
+      expect(() => getDateIn(zone, new Date(time))).toThrow('The date is outside the years 1 to 9999.')
     }
-    expect(getDateIn('Pacific/Kiritimati', new Date(253_402_214_399_999))).toMatch(/^9999-12-3[01]$/)
-    expect(getDateIn('UTC', new Date(-62_135_596_800_000 + 86_400_000))).toBe('0001-01-02')
   })
 })
 
