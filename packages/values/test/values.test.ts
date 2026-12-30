@@ -107,6 +107,12 @@ describe('dates', () => {
     },
   )
 
+  test('leaves text that is not a date as text in TypeScript', () => {
+    const text = '2026-02-31' as string | undefined
+    if (isCalendarDate(text)) expect.fail()
+    expectTypeOf(text).toEqualTypeOf<string | undefined>()
+  })
+
   test('gives the first and last day of the calendar, and no day beyond', () => {
     const first = Date.UTC(2001, 0, 1) - 730_485 * 86_400_000
     const end = Date.UTC(9999, 11, 31) + 86_400_000
@@ -129,14 +135,25 @@ describe('dates', () => {
       expect(() => getDateIn(zone, new Date(time))).toThrow('The date is outside the years 1 to 9999.')
     }
   })
+
+  test.each([undefined, null, '', 'Europe', 'Europe/London '])('refuses the time zone %j', (zone) => {
+    expect(() => getDateIn(zone as string, new Date(0))).toThrow('Expected the name of a known time zone.')
+  })
 })
 
 describe('ages', () => {
   test('counts a birthday in February in a year that lacks the day', () => {
     expect(getAgeInMonths('2024-02-29', '2025-02-27')).toBe(11)
     expect(getAgeInMonths('2024-02-29', '2025-02-28')).toBe(12)
+    // The months count from 28 February 2027, as they do in .NET.
+    expect(getAgeInMonths('2024-02-29', '2028-02-27')).toBe(47)
+    expect(getAgeInMonths('2024-02-29', '2028-02-28')).toBe(48)
+  })
+
+  test('is 0 until a whole month before the date of birth', () => {
     expect(getAgeInMonths('2026-12-30', '2026-12-30')).toBe(0)
     expect(getAgeInMonths('2026-12-30', '2026-12-29')).toBe(0)
+    expect(getAgeInMonths('2026-12-30', '2026-12-01')).toBe(0)
     expect(getAgeInMonths('2026-12-30', '2026-11-30')).toBe(-1)
   })
 
@@ -188,8 +205,10 @@ describe('decimals', () => {
     '',
     ' 1',
     '1 ',
-    '.5',
-    '5.',
+    '.',
+    '-.',
+    '.e1',
+    '1.2.3',
     '1,5',
     '--1',
     '1e',

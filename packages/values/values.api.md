@@ -23,7 +23,7 @@ export function getDateIn(timeZone: string, time: Date): string;
 export function getDaysBetween(from: string, to: string): number;
 
 // @public
-export function isCalendarDate(value: unknown): value is string;
+export function isCalendarDate(value: unknown): value is `${number}-${number}-${number}`;
 
 // @public
 export function parseDecimal(text: string): `${number}` | undefined;

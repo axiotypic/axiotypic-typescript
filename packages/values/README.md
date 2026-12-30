@@ -38,7 +38,11 @@ An age is a number of complete months. In JSON, .NET writes it as `years:months`
 | `getAgeInMonths` | Counts the complete months from a date of birth to another date |
 | `readAge`, `writeAge` | Read and write the JSON of `AgeInMonths` |
 
-Someone born on `2024-02-29` is a year old on `2025-02-28`.
+Someone born on `2024-02-29` is a year old on `2025-02-28`. The months then count from day 28, as they do in
+[NodaTime](https://nodatime.org), so that person is four on `2028-02-28`, a day before the birthday.
+
+The age is 0 up to a month before the date of birth, and negative before that. To find a date of birth in the future,
+compare the dates with `<`.
 
 ## Decimals
 
