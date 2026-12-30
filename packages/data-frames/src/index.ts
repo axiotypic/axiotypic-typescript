@@ -1,4 +1,5 @@
 export {
+  createLabelLookup,
   DataFrameFormatError,
   getColumn,
   MAX_LENGTH,

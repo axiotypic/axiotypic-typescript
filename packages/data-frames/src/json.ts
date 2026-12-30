@@ -25,10 +25,15 @@ export type JsonValue =
   | { readonly [name: string]: JsonValue | undefined }
 
 const DECIMAL_TAG = /^(?:na_)?decimal$/i
+const INT64_TAG = /^(?:na_)?u?int64$/i
 
 // Text without any of these holds nothing that JSON.parse would change: 16 digits in a row that make a whole number,
 // a decimal tag, or an escape that could hide a tag.
 const NEEDS_EXACT = /(?:^|[[,:\s])-?\d{16,}\s*(?:$|[,\]}])|"(?:na_)?decimal"|\\u00/i
+
+// A large whole number can also have a fraction or an exponent. That matters only beside a tag for 64-bit whole numbers.
+const HAS_INT64 = /"(?:na_)?u?int64"/i
+const MAY_BE_LARGE = /\d{16}\.|\d[eE]/
 
 /**
  * Parses JSON as `JSON.parse` does, except for numbers that a JavaScript number can't hold:
@@ -36,12 +41,23 @@ const NEEDS_EXACT = /(?:^|[[,:\s])-?\d{16,}\s*(?:$|[,\]}])|"(?:na_)?decimal"|\\u
  * - A whole number beyond `Number.MAX_SAFE_INTEGER` becomes a `bigint`.
  * - In an object whose `d` is `"decimal"` or `"na_decimal"`, each number inside its `v` becomes a {@link JsonNumber}. The
  *   `d` must come first, as it does in a data frame.
+ * - In the same way, where `d` is a type of 64-bit whole number, a number beyond `Number.MAX_SAFE_INTEGER` that has a
+ *   fraction or an exponent becomes a {@link JsonNumber}.
  *
- * @throws SyntaxError if `text` isn't JSON.
+ * @throws SyntaxError if `text` isn't JSON. The message never contains the text.
  */
 export function parseJson(text: string): JsonValue {
-  const value = JSON.parse(text) as JsonValue
-  return NEEDS_EXACT.test(text) ? parseExact(text) : value
+  const value = parseNative(text)
+  return NEEDS_EXACT.test(text) || (HAS_INT64.test(text) && MAY_BE_LARGE.test(text)) ? parseExact(text) : value
+}
+
+function parseNative(text: string): JsonValue {
+  try {
+    return JSON.parse(text) as JsonValue
+  } catch {
+    // The message of the original error can quote the text, so this doesn't keep it as the cause.
+    throw new SyntaxError('Expected valid JSON.')
+  }
 }
 
 // JSON.parse has accepted the text, so this checks no syntax.
@@ -64,22 +80,23 @@ function parseExact(text: string): JsonValue {
     return JSON.parse(text.slice(start, at)) as string
   }
 
-  function value(first: string, decimals: boolean): JsonValue {
+  // `tag` is the kind of type whose values this is among, if they need more than a JavaScript number.
+  function value(first: string, tag?: 'decimal' | 'int64'): JsonValue {
     switch (first) {
       case '"':
         return string()
       case '[': {
         const items: JsonValue[] = []
-        for (let item = next(); item !== ']'; item = next()) items.push(value(item, decimals))
+        for (let item = next(); item !== ']'; item = next()) items.push(value(item, tag))
         return items
       }
       case '{': {
         const entries: [string, JsonValue][] = []
-        let tagged = false
+        let own: typeof tag
         for (let key = next(); key !== '}'; key = next()) {
           const name = string()
-          const member = value(next(), decimals || (tagged && name === 'v'))
-          if (name === 'd') tagged = typeof member === 'string' && DECIMAL_TAG.test(member)
+          const member = value(next(), tag ?? (name === 'v' ? own : undefined))
+          if (name === 'd') own = getTag(member)
           entries.push([name, member])
         }
         // Unlike an assignment, this keeps a property named __proto__.
@@ -98,14 +115,20 @@ function parseExact(text: string): JsonValue {
         number.lastIndex = at - 1
         const digits = number.exec(text)?.[0] ?? ''
         at = number.lastIndex
-        if (decimals) return new JsonNumber(digits)
+        if (tag === 'decimal') return new JsonNumber(digits)
         const nearest = Number(digits)
-        return Number.isSafeInteger(nearest) || /[.eE]/.test(digits) ? nearest : BigInt(digits)
+        if (!/[.eE]/.test(digits)) return Number.isSafeInteger(nearest) ? nearest : BigInt(digits)
+        return tag === 'int64' && Math.abs(nearest) > Number.MAX_SAFE_INTEGER ? new JsonNumber(digits) : nearest
       }
     }
   }
 
-  return value(next(), false)
+  return value(next())
+}
+
+function getTag(type: JsonValue): 'decimal' | 'int64' | undefined {
+  if (typeof type !== 'string') return undefined
+  return DECIMAL_TAG.test(type) ? 'decimal' : INT64_TAG.test(type) ? 'int64' : undefined
 }
 
 function isEscaped(text: string, quote: number): boolean {
@@ -118,7 +141,7 @@ function isEscaped(text: string, quote: number): boolean {
  * Writes JSON as `JSON.stringify` does, and also writes the digits of each `bigint` and {@link JsonNumber}, and the sign
  * of a negative zero.
  *
- * @throws TypeError if a value has no JSON form, such as `NaN` or a `Date`.
+ * @throws TypeError if a value has no JSON form, such as `NaN`, a `Date` or an empty slot of an array.
  */
 export function stringifyJson(value: JsonValue): string {
   if (typeof value === 'bigint') return value.toString()
@@ -131,7 +154,8 @@ export function stringifyJson(value: JsonValue): string {
   }
 
   if (value instanceof JsonNumber) return value.text
-  if (isArray(value)) return `[${value.map(stringifyJson).join(',')}]`
+  // Unlike `map`, this visits an empty slot.
+  if (isArray(value)) return `[${Array.from(value, stringifyJson).join(',')}]`
 
   const prototype: unknown = Object.getPrototypeOf(value)
   if (prototype !== Object.prototype && prototype !== null) throw new TypeError('Expected a plain object.')

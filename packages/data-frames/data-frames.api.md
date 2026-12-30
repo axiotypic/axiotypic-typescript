@@ -12,6 +12,9 @@ export interface Categories<D extends DataType = DataType> {
 }
 
 // @public
+export function createLabelLookup<D extends DataType>(series: Series<D>): (value: ValueOf<D>) => string | undefined;
+
+// @public
 export interface DataFrame {
     // (undocumented)
     readonly columns: readonly Series[];

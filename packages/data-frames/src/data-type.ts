@@ -50,7 +50,7 @@ export interface Codec {
   read(json: unknown): Value | undefined
   /** Gets the JSON of a value. {@link Codec.read} then says whether it is valid. */
   write(value: Value): JsonValue
-  /** Gets a key that is the same for equal values, such as `1.0` and `1.00`. */
+  /** Gets a key that is the same for the values that .NET takes to be equal, such as the decimals `1.0` and `1.00`. */
   key(value: Value): unknown
 }
 
@@ -70,8 +70,9 @@ const FLOAT_NAMES: ReadonlyMap<string, number> = new Map([
   ['-infinity', Number.NEGATIVE_INFINITY],
 ])
 
-// `limit` is the smallest number that rounds to infinity: half a unit beyond the largest that the type holds.
-function float(limit: number): BaseCodec {
+// `limit` is the smallest number that rounds to infinity: half a unit beyond the largest that the type holds. `round` gives
+// what the type keeps of a number, because .NET compares only that.
+function float(limit: number, round: (value: number) => number): BaseCodec {
   return {
     namesMissing: true,
     read(json) {
@@ -80,8 +81,19 @@ function float(limit: number): BaseCodec {
       return typeof value === 'number' && Math.abs(value) < limit ? value : undefined
     },
     write: (value) => (Number.isFinite(value) ? value : String(value)),
-    key: itself,
+    key: (value) => round(value as number),
   }
+}
+
+// Math.f16round does this, but only in browsers from 2025 on.
+function roundToFloat16(value: number): number {
+  if (!Number.isFinite(value)) return value
+  let unit = 2 ** -24
+  while (Math.abs(value) >= unit * 2048) unit *= 2
+  const units = Math.abs(value) / unit
+  const whole = Math.floor(units)
+  const isUp = units - whole > 0.5 || (units - whole === 0.5 && whole % 2 === 1)
+  return Math.sign(value) * (isUp ? whole + 1 : whole) * unit
 }
 
 function integer(minimum: number, maximum: number): BaseCodec {
@@ -103,7 +115,8 @@ function bigInteger(minimum: bigint, maximum: bigint): BaseCodec {
     reserved: maximum,
     read(json) {
       // A number beyond the safe integers was rounded when it was parsed, so its value is unknown.
-      const value = Number.isSafeInteger(json) ? BigInt(json as number) : json
+      const value =
+        json instanceof JsonNumber ? readWhole(json.text) : Number.isSafeInteger(json) ? BigInt(json as number) : json
       return typeof value === 'bigint' && value >= minimum && value <= maximum ? value : undefined
     },
     write: itself,
@@ -165,6 +178,16 @@ function normalizeDecimal(text: string): string | undefined {
   return `${sign}${digits.slice(0, point)}${scale > 0 ? `.${digits.slice(point)}` : ''}`
 }
 
+// Gets the exact value of a number such as `9007199254740993.0` or `1e18`, if it is whole.
+function readWhole(text: string): bigint | undefined {
+  const [, digits] = /^(-?\d+)(?:\.0*)?$/.exec(normalizeDecimal(text) ?? '') ?? []
+  return digits === undefined ? undefined : BigInt(digits)
+}
+
+// From the start of year 1 to the end of year 9999, in milliseconds since the start of 1970.
+const MIN_TIME = -62_135_596_800_000
+const MAX_TIME = 253_402_300_799_999
+
 const DATE_TIME = /^(\d{4}-\d\d-\d\d)(?:T(\d\d:\d\d)(?::(\d\d)(?:\.(\d{1,16}))?)?(Z|[+-]\d\d:\d\d)?)?$/
 
 // Gives equal dates and times one form, the one that .NET writes: with seconds, and with a fraction of up to seven
@@ -177,9 +200,16 @@ function normalizeDateTime(text: string): { readonly local: string; readonly off
   if (offset.length > 1 && (offset.slice(1) > '14:00' || offset.slice(4) > '59')) return undefined
 
   const fraction = digits.slice(0, 7).replace(/0+$/, '')
-  if (time !== '24:00:00') return { local: `${date}T${time}${fraction && `.${fraction}`}`, offset }
-  const next = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString()
-  return fraction === '' && next.length === 24 ? { local: next.slice(0, 19), offset } : undefined
+  let local = `${date}T${time}`
+  if (time === '24:00:00') {
+    const next = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString()
+    if (fraction !== '' || next.length !== 24) return undefined
+    local = next.slice(0, 19)
+  }
+
+  // The offset can move the time in UTC out of the years that .NET has, even if the local time is within them.
+  const utc = Date.parse(local + (offset || 'Z'))
+  return utc >= MIN_TIME && utc <= MAX_TIME ? { local: local + (fraction && `.${fraction}`), offset } : undefined
 }
 
 // The time in UTC, to the 100 nanoseconds that .NET keeps.
@@ -218,9 +248,9 @@ function textWhere(isValid: (json: string) => boolean): Codec {
 }
 
 const CODECS: Record<keyof DataTypeValues, BaseCodec> = {
-  float64: float(Number.POSITIVE_INFINITY),
-  float32: float(2 ** 128 - 2 ** 103),
-  float16: float(65_520),
+  float64: float(Number.POSITIVE_INFINITY, itself),
+  float32: float(2 ** 128 - 2 ** 103, Math.fround),
+  float16: float(65_520, roundToFloat16),
   int64: bigInteger(-(2n ** 63n), 2n ** 63n - 1n),
   uint64: bigInteger(0n, 2n ** 64n - 1n),
   int32: integer(-(2 ** 31), 2 ** 31 - 1),
@@ -230,8 +260,7 @@ const CODECS: Record<keyof DataTypeValues, BaseCodec> = {
   int8: integer(-128, 127),
   uint8: integer(0, 255),
   decimal,
-  // From the start of year 1 to the end of year 9999.
-  datetime64: integer(-62_135_596_800_000, 253_402_300_799_999),
+  datetime64: integer(MIN_TIME, MAX_TIME),
   datetime: dateTime,
   datetimeoffset: dateTimeOffset,
   date: textWhere((json) => /^\d{4}-\d\d-\d\d$/.test(json) && isDay(json)),

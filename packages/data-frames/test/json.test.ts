@@ -63,6 +63,15 @@ describe('parseJson', () => {
     })
   })
 
+  test('keeps the text of a large whole number with a fraction or an exponent, where a tag asks for 64 bits', () => {
+    const numbers = '[1.0,1e3,9007199254740993,9007199254740993.0,-1e18]'
+    expect(parseJson(`{"d":"na_int64","v":${numbers},"other":${numbers}}`)).toEqual({
+      d: 'na_int64',
+      v: [1, 1000, 9_007_199_254_740_993n, new JsonNumber('9007199254740993.0'), new JsonNumber('-1e18')],
+      other: [1, 1000, 9_007_199_254_740_993n, 9_007_199_254_740_992, -1e18],
+    })
+  })
+
   test('keeps a property named __proto__', () => {
     const parsed = parseJson(`{"__proto__":{"a":1},"id":${LARGE}}`) as object
     expect(Object.keys(parsed)).toEqual(['__proto__', 'id'])
@@ -70,7 +79,19 @@ describe('parseJson', () => {
   })
 
   test.each(['', '{', '[1,]', '01', `[${LARGE},]`, `[${LARGE}`, `{"a" ${LARGE}}`])('rejects %j', (json) => {
-    expect(() => parseJson(json)).toThrow(SyntaxError)
+    expect(() => parseJson(json)).toThrow(new SyntaxError('Expected valid JSON.'))
+  })
+
+  test('does not repeat the text in an error', () => {
+    // V8 quotes the text in its own message.
+    let error: unknown
+    try {
+      parseJson('{"name": private}')
+    } catch (reason) {
+      error = reason
+    }
+    expect(error).toEqual(new SyntaxError('Expected valid JSON.'))
+    expect((error as Error).cause).toBeUndefined()
   })
 
   test('reads a long string beside a large number', () => {
@@ -93,6 +114,12 @@ describe('stringifyJson', () => {
     expect(stringifyJson({ id: 2n ** 64n - 1n, price: new JsonNumber('1.50'), none: undefined, zero: -0 })).toBe(
       '{"id":18446744073709551615,"price":1.50,"zero":-0}',
     )
+  })
+
+  test('refuses an array with an empty slot, which is not the same as null', () => {
+    const items: JsonValue[] = [1]
+    items[2] = 3
+    expect(() => stringifyJson(items)).toThrow(TypeError)
   })
 
   test.each([Number.NaN, Number.POSITIVE_INFINITY, new Date(0), new Map(), undefined, () => 1])(

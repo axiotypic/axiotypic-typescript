@@ -18,7 +18,10 @@ export type Series<D extends DataType = DataType> = {
     /** The values. A missing value is `null`, and only a type that starts with `na_` can hold one. */
     readonly values: readonly ValueOf<T>[]
     readonly categories?: Categories<T> | undefined
-    /** The label of each value that has one. No two values share a label. */
+    /**
+     * The label of each value that has one. No two values share a label. To find the label of a value, use
+     * {@link createLabelLookup}.
+     */
     readonly labels?: ReadonlyMap<ValueOf<T>, string> | undefined
   }
 }[D]
@@ -79,6 +82,7 @@ export function readDataFrame(json: unknown): DataFrame {
 export function writeDataFrame(frame: DataFrame): JsonValue {
   const where = 'Data frame'
   readName(frame.name, where)
+  readArray(frame.columns, `${where}, columns`)
   checkColumns(frame.columns, where)
   return { name: frame.name, col: frame.columns.map((column, i) => writeColumn(column, `Column ${i}`)) }
 }
@@ -107,10 +111,24 @@ export function writeSeries(series: Series): JsonValue {
  * @throws DataFrameFormatError if there is no such column, or if it has another type.
  */
 export function getColumn<D extends DataType>(frame: DataFrame, name: string, type: D): Series<D> {
-  const column = frame.columns.find((candidate) => candidate.name === name)
-  if (!column) fail('Data frame', `there is no column "${name}"`)
-  if (column.type !== type) fail(`Column "${name}"`, `expected the type ${type}, not ${column.type}`)
+  const i = frame.columns.findIndex((candidate) => candidate.name === name)
+  const column = frame.columns[i]
+  if (!column) fail('Data frame', 'there is no column with that name')
+  if (column.type !== type) fail(`Column ${i}`, `expected the type ${type}, not ${column.type}`)
   return column as Series<D>
+}
+
+/**
+ * Gets a function that finds the label of a value, or gives `undefined` if the value has none.
+ *
+ * `labels.get` finds only the same text or digits. This compares values as .NET does, so the label of the decimal `0.50`
+ * is also that of `0.5`.
+ */
+export function createLabelLookup<D extends DataType>(series: Series<D>): (value: ValueOf<D>) => string | undefined {
+  const codec = codecFor(series.type)
+  if (!codec) fail('Series', 'the type is not supported')
+  const labels = new Map([...(series.labels ?? [])].map(([value, label]) => [codec.key(value), label]))
+  return (value) => labels.get(codec.key(value))
 }
 
 function readColumn(json: unknown, where: string): Series {
@@ -222,6 +240,9 @@ function readObject(json: unknown, names: readonly string[] | undefined, where: 
 
 function readArray(json: unknown, where: string): readonly unknown[] {
   if (!Array.isArray(json)) fail(where, 'expected an array')
+  // An empty slot reads as undefined, but `map` and `some` would skip it.
+  const empty = json.findIndex((item) => item === undefined)
+  if (empty !== -1) fail(where, `there is nothing at index ${empty}`)
   return json
 }
 

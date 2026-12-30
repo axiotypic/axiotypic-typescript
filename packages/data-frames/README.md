@@ -55,7 +55,15 @@ Each type can also start with `na_`, such as `na_int32`. Only then can a value b
 | `bool` | `boolean` |
 | `char`, `string` | `string` |
 
-A series can also have `categories` and `labels`.
+A series can also have `categories` and `labels`. Equal values can have different digits, such as `0.5` and `0.50`, so find
+a label with `createLabelLookup` and not with `labels.get`:
+
+```ts
+import { createLabelLookup } from '@axiotypic/data-frames'
+
+const getLabel = createLabelLookup(learned)
+const labels = learned.values.map(getLabel) // (string | undefined)[]
+```
 
 ## Differences from .NET
 
@@ -65,7 +73,9 @@ Tests compare this package with cases recorded from the .NET library. These diff
   can't see the first.
 - **Numbers that are almost whole,** such as `1.00000000000000001`. In a column of whole numbers, .NET refuses one.
   `JSON.parse` rounds it before this package can see the fraction. A fraction that `number` can hold is refused here too.
-- **`float32` and `float16`.** A value keeps the digits in the JSON. .NET rounds it to the type.
+- **`float32` and `float16`.** A value keeps the digits in the JSON. .NET rounds it to the type. Two categories or labels
+  that round to the same value are refused here too. JavaScript rounds a number with very many digits twice, so in rare
+  cases it can round to a neighbor.
 - **`datetimeoffset` without an offset.** This package refuses it. .NET takes the offset of the machine that reads it.
 - **Labels that look like array indexes,** such as `"1"`. JavaScript moves them before the others, in numeric order. Each
   label keeps its value.

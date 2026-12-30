@@ -1,12 +1,14 @@
 import * as fc from 'fast-check'
 import { describe, expect, expectTypeOf, test } from 'vitest'
 import {
+  createLabelLookup,
   DataFrameFormatError,
   getColumn,
   MAX_LENGTH,
   parseDataFrame,
   parseJson,
   readDataFrame,
+  readSeries,
   stringifyDataFrame,
   stringifyJson,
   writeDataFrame,
@@ -73,8 +75,54 @@ describe('getColumn', () => {
   })
 
   test('refuses a name or a type that the frame does not have', () => {
-    expect(() => getColumn(frame, 'other', 'string')).toThrow('there is no column "other"')
-    expect(() => getColumn(frame, 'score', 'float64')).toThrow('expected the type float64, not na_float64')
+    expect(() => getColumn(frame, 'other', 'string')).toThrow(
+      new DataFrameFormatError('Data frame: there is no column with that name.'),
+    )
+    expect(() => getColumn(frame, 'score', 'float64')).toThrow(
+      new DataFrameFormatError('Column 1: expected the type float64, not na_float64.'),
+    )
+  })
+})
+
+describe('createLabelLookup', () => {
+  test('finds the label of a value with other digits', () => {
+    const json = '{"lbl":{"d":"decimal","l":1,"v":{"Half":0.50}},"vec":{"d":"decimal","l":2,"v":[0.5,0.25]}}'
+    const series = readSeries(parseJson(json)) as Series<'decimal'>
+    expect(series.values.map(createLabelLookup(series))).toEqual(['Half', undefined])
+    // The digits themselves stay as they were.
+    expect([...(series.labels ?? [])]).toEqual([['0.50', 'Half']])
+  })
+
+  test('finds the label of the same time with another offset', () => {
+    const labels = new Map([['2024-02-29T09:30:00+01:00', 'Start']])
+    const getLabel = createLabelLookup({ type: 'datetimeoffset', values: [], labels })
+    expect(getLabel('2024-02-29T08:30:00+00:00')).toBe('Start')
+    expect(getLabel('2024-02-29T09:30:00+00:00')).toBeUndefined()
+  })
+
+  test('finds the label of a missing value, and none in a series without labels', () => {
+    expect(createLabelLookup({ type: 'na_int32', values: [], labels: new Map([[null, 'Unknown']]) })(null)).toBe(
+      'Unknown',
+    )
+    expect(createLabelLookup({ type: 'na_int32', values: [] })(null)).toBeUndefined()
+  })
+
+  test('rounds a float16 as IEEE 754 says', async () => {
+    const { f16round } = Math as unknown as { readonly f16round: (value: number) => number }
+    // Two bits more than a float16 keeps, which gives every kind of tie. At 65520, the type ends.
+    const numbers = fc
+      .tuple(fc.integer({ min: -8191, max: 8191 }), fc.integer({ min: -26, max: 3 }))
+      .map(([digits, exponent]) => digits * 2 ** exponent)
+      .filter((value) => Math.abs(value) < 65_520)
+    await fc.assert(
+      fc.property(numbers, (value) => {
+        const getLabel = createLabelLookup({ type: 'float16', values: [], labels: new Map([[value, 'here']]) })
+        const rounded = f16round(value)
+        expect(getLabel(rounded)).toBe('here')
+        expect(getLabel(rounded + Math.max(Math.abs(rounded) / 512, 2 ** -24))).toBeUndefined()
+      }),
+      { numRuns: 2000 },
+    )
   })
 })
 
@@ -99,6 +147,22 @@ describe('writing', () => {
     ['a type that does not exist', { type: 'toString' as 'int32', values: [] }],
   ])('refuses %s', (_, series) => {
     expect(() => writeSeries(series)).toThrow(DataFrameFormatError)
+  })
+
+  test('refuses an array with an empty slot', () => {
+    // `map` and `some` skip an empty slot, so nothing would check it.
+    const sparse = [1]
+    sparse[2] = 3
+    const categories = { values: sparse, ordered: false }
+    expect(() => writeSeries({ type: 'int32', values: sparse })).toThrow('there is nothing at index 1')
+    expect(() => writeSeries({ type: 'na_int32', values: sparse })).toThrow('there is nothing at index 1')
+    expect(() => writeSeries({ type: 'int32', values: [1], categories })).toThrow('there is nothing at index 1')
+    expect(() => readSeries({ vec: { d: 'int32', l: 3, v: sparse } })).toThrow('there is nothing at index 1')
+
+    const columns: Series[] = []
+    columns[1] = { type: 'int32', values: [] }
+    expect(() => writeDataFrame({ columns })).toThrow('Data frame, columns: there is nothing at index 0')
+    expect(() => readDataFrame({ col: columns })).toThrow('Data frame, columns: there is nothing at index 0')
   })
 
   test('refuses columns of different lengths', () => {
