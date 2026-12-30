@@ -36,54 +36,14 @@ const ACCEPTED_HERE = new Set([
   'int32: 1.00000000000000001',
 ])
 
-// .NET gives these results too, but the shared cases don't have them.
-const vector = (type: string, value: string): string => `{"vec":{"d":"${type}","l":1,"v":[${value}]}}`
-const withCategories = (type: string, categories: readonly string[], value: string): string =>
-  `{"cat":{"d":"${type}","l":${categories.length},"v":[${categories.join(',')}]},"vec":{"d":"${type}","l":1,"v":[${value}]}}`
-
-describe('a value that the shared cases do not have', () => {
-  test.each([
-    ['int64', '9007199254740993.0', '9007199254740993'],
-    ['int64', '9.007199254740993e15', '9007199254740993'],
-    ['int64', '90071992547409930e-1', '9007199254740993'],
-    ['int64', '-9223372036854775808.0', '-9223372036854775808'],
-    ['na_int64', '1e18', '1000000000000000000'],
-    ['uint64', '1.8446744073709551615e19', '18446744073709551615'],
-    ['datetime', '"0001-01-01T00:00:00Z"', '"0001-01-01T00:00:00Z"'],
-    ['datetimeoffset', '"0001-01-01T01:00:00+01:00"', '"0001-01-01T01:00:00+01:00"'],
-    ['datetimeoffset', '"9999-12-31T22:59:59.9999999-01:00"', '"9999-12-31T22:59:59.9999999-01:00"'],
-  ])('accepts the %s %s', (type, value, writes) => {
-    expect(seriesRoundTrip(vector(type, value))).toBe(vector(type, writes))
-  })
-
-  test.each([
-    ['int64', '9007199254740993.5'],
-    ['int64', '9.223372036854775808e18'],
-    ['int64', '1e400'],
-    ['int64', '1e99999999999'],
-    ['na_int64', '9223372036854775807.0'],
-    ['uint64', '18446744073709551616.0'],
-    ['datetime', '"0001-01-01T00:00:00+01:00"'],
-    ['datetimeoffset', '"0001-01-01T00:59:59.9999999+01:00"'],
-    ['datetimeoffset', '"9999-12-31T23:00:00-01:00"'],
-  ])('refuses the %s %s', (type, value) => {
-    expect(() => seriesRoundTrip(vector(type, value))).toThrow(DataFrameFormatError)
-  })
-
-  test.each([
-    ['float32', '16777216', '16777217'],
-    ['float32', '0.1', '0.10000000149011612'],
-    ['float16', '2048', '2049'],
-    ['float16', '0', '1e-9'],
-    ['na_float16', '5.960464477539063e-8', '4e-8'],
-  ])('takes the %s %s to be equal to %s', (type, one, other) => {
-    expect(() => seriesRoundTrip(withCategories(type, [one, other], one))).toThrow('a category is repeated')
-    expect(seriesRoundTrip(withCategories(type, [one], other))).toBe(normalize(withCategories(type, [one], other)))
-  })
-})
-
 // This package keeps the digits in the JSON, and .NET rounds them to the type.
-const NOT_ROUNDED_HERE = new Set(['numbers that a float32 rounds', 'numbers that a float16 rounds'])
+const NOT_ROUNDED_HERE = new Set([
+  'numbers that a float32 rounds',
+  'numbers that a float16 rounds',
+  'float32 values that round to a category',
+  'float16 values that round to a category',
+  'a na_float16 value that rounds to a category',
+])
 
 // .NET escapes more characters, and writes 1E+21 where JavaScript writes 1e+21.
 function normalize(json: string): string {
