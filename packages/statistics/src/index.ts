@@ -1,5 +1,7 @@
 export { BetaDistribution } from './beta-distribution.ts'
 export type { ContinuousDistribution, Interval } from './continuous-distribution.ts'
 export { GammaDistribution } from './gamma-distribution.ts'
+export { fitLine, type LinearFit } from './linear-fit.ts'
 export { NormalDistribution } from './normal-distribution.ts'
 export { StudentTDistribution } from './student-t-distribution.ts'
+export { getQuantile, summarize, type Summary } from './summary.ts'

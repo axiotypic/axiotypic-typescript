@@ -47,6 +47,9 @@ export abstract class ContinuousDistribution {
 }
 
 // @public
+export function fitLine(x: Iterable<number | null>, y: Iterable<number | null>): LinearFit;
+
+// @public
 export class GammaDistribution extends ContinuousDistribution {
     constructor(shape: number, rate: number);
     // (undocumented)
@@ -70,11 +73,28 @@ export class GammaDistribution extends ContinuousDistribution {
 }
 
 // @public
+export function getQuantile(values: Iterable<number | null>, probability: number): number;
+
+// @public
 export interface Interval {
     // (undocumented)
     readonly lower: number;
     // (undocumented)
     readonly upper: number;
+}
+
+// @public
+export interface LinearFit {
+    readonly degreesOfFreedom: number;
+    readonly getInterceptInterval: (level?: number) => Interval;
+    readonly getSlopeInterval: (level?: number) => Interval;
+    readonly intercept: number;
+    // (undocumented)
+    readonly interceptStandardError: number;
+    readonly residualStandardDeviation: number;
+    readonly slope: number;
+    // (undocumented)
+    readonly slopeStandardError: number;
 }
 
 // @public
@@ -113,6 +133,25 @@ export class StudentTDistribution extends ContinuousDistribution {
     readonly minimum: number;
     readonly scale: number;
     readonly standardDeviation: number;
+    readonly variance: number;
+}
+
+// @public
+export function summarize(values: Iterable<number | null>): Summary;
+
+// @public
+export interface Summary {
+    readonly count: number;
+    readonly lowerQuartile: number;
+    // (undocumented)
+    readonly maximum: number;
+    // (undocumented)
+    readonly mean: number;
+    readonly median: number;
+    // (undocumented)
+    readonly minimum: number;
+    readonly standardDeviation: number;
+    readonly upperQuartile: number;
     readonly variance: number;
 }
 

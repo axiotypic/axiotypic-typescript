@@ -1,12 +1,15 @@
 {
   "repository": "axiotypic/axiotypic-dotnet",
-  "commit": "44f0b1ee458cf740a79714fb07151108b896d2113b1412a616e1694ad2578b65",
+  "commit": "ff2891d9b197e0b1b60ea85c266c2d3bf2ab62f953e29d9e3963a8c8f052608b",
   "files": [
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/json-cases.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/na-decimal.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/records-analysis-frame.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/records-analysis-numeric-edge-cases.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/records-analysis-ordinal.json",
-    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/distributions.json"
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/distributions.json",
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist.json",
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json"
   ]
 }

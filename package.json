@@ -20,7 +20,7 @@
     "test": "vitest run --project node",
     "test:browsers": "vitest run --project browsers",
     "test-data": "node eng/test-data.ts",
-    "test-data:statistics": "dotnet run --file eng/test-data/record-distributions.cs",
+    "test-data:statistics": "dotnet run --file eng/test-data/record-distributions.cs && dotnet run --file eng/test-data/record-samples.cs",
     "test-data:values": "dotnet run --file eng/test-data/record-values.cs",
     "version:set": "node eng/version.ts set"
   },

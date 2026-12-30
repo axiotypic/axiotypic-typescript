@@ -70,3 +70,13 @@ export function expectClose(actual: number, expected: number, limit: number, wha
     `the steps between ${what}, ${actual}, and ${expected}`,
   ).toBeLessThanOrEqual(limit)
 }
+
+/** Checks that a number is within a difference of another. One that isn't finite must be the same. */
+export function expectNear(actual: number, expected: number, difference: number, what: string): void {
+  if (!Number.isFinite(expected)) {
+    expect(actual, what).toBe(expected)
+    return
+  }
+  const error = Math.max(Math.abs(actual - expected) - Number.MIN_VALUE, 0)
+  expect(error, `the difference between ${what}, ${actual}, and ${expected}`).toBeLessThanOrEqual(difference)
+}
