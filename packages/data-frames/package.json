@@ -1,0 +1,31 @@
+{
+  "name": "@axiotypic/data-frames",
+  "version": "0.1.0",
+  "description": "Reads and writes the JSON of Axiotypic data frames, with every value exact",
+  "keywords": [
+    "axiotypic",
+    "dataframe",
+    "json"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axiotypic/axiotypic-typescript.git",
+    "directory": "packages/data-frames"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "registry": "https://f.feedz.io/axiotypic/axiotypic-typescript/npm/"
+  }
+}
