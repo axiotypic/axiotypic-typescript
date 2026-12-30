@@ -13,7 +13,7 @@ interface Decimal {
 /**
  * Reads a number that the .NET type `decimal` holds exactly: up to 28 or 29 digits, with up to 28 after the point.
  *
- * It takes digits with an optional sign, point and exponent, such as `12.50` or `-1.5e3`, and never rounds.
+ * It takes digits with an optional sign, point and exponent, such as `12.50`, `.5` or `-1.5e3`, and never rounds.
  *
  * @returns The digits without an exponent, or `undefined` if a `decimal` can't hold the number exactly. Zeros at the end
  * stay, as they do in .NET, so `12.50` isn't the same text as `12.5`. Compare them with {@link compareDecimals}.
@@ -46,7 +46,8 @@ export function compareDecimals(left: string, right: string): number {
 
 // Applies the exponent, and drops zeros at the end only where the number would not fit without that.
 function read(text: string): Decimal | undefined {
-  const match = text.length <= MAX_LENGTH ? /^([+-]?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(text) : null
+  // The digits can all be on one side of the point.
+  const match = text.length <= MAX_LENGTH ? /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text) : null
   if (!match) return undefined
   const [, sign, whole = '', fraction = '', exponent = '0'] = match
   let coefficient = BigInt(whole + fraction)

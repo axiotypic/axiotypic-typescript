@@ -192,6 +192,7 @@ IEnumerable<object> Decimals()
         "0", "12.50", "-12.50", "+12.50", "1.10", "0.10", "007", "00.50", "1e3", "1E3", "1.5e3", "1.50e1", "15e-1", "1e-28", "1e28", "-1e+2",
         "79228162514264337593543950335", "-79228162514264337593543950335", "7.9228162514264337593543950335",
         "0.0000000000000000000000000001", "1.0000000000000000000000000000", "0.00", "0e5", "100", "1000000", "123456789.123456789",
+        ".5", "-.5", "+.50", "5.", "-5.", ".5e1", "5.e1", ".0", "0.",
     ];
     var generated = Enumerable.Range(0, 100).Select(_ => Text(RandomDecimal()));
     return inputs.Concat(generated).Select(x => new { text = x, result = Text(decimal.Parse(x, NumberStyles.Float, CultureInfo.InvariantCulture)) });

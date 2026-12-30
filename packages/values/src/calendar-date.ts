@@ -3,8 +3,12 @@ const MIN_TIME = -62_135_596_800_000
 const MAX_TIME = 253_402_214_400_000
 const DAY = 86_400_000
 
-/** Whether a value is a day of the Gregorian calendar in the form `yyyy-MM-dd`, from `0001-01-01` to `9999-12-31`. */
-export function isCalendarDate(value: unknown): value is string {
+/**
+ * Whether a value is a day of the Gregorian calendar in the form `yyyy-MM-dd`, from `0001-01-01` to `9999-12-31`.
+ *
+ * The type is narrower than `string`, so that TypeScript still takes a value that isn't a date to be possible text.
+ */
+export function isCalendarDate(value: unknown): value is `${number}-${number}-${number}` {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false
   const [year, month, day] = split(value)
   return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= getDaysInMonth(year, month)
@@ -49,10 +53,14 @@ export function getDaysBetween(from: string, to: string): number {
 }
 
 /**
- * Counts the complete months of an age, which is negative if `on` is before the date of birth.
+ * Counts the complete months of an age.
  *
  * It counts the years first and then the months, as `Period.Between` in NodaTime does. An anniversary that a month is too
- * short for falls on its last day.
+ * short for falls on its last day. After a birthday that moves from 29 to 28 February, the months count from day 28. So
+ * someone born on `2024-02-29` is four on `2028-02-28`, a day before the birthday.
+ *
+ * Before the date of birth, the number is 0 until a whole month before, and then negative. To find a date of birth in the
+ * future, compare the two dates.
  *
  * @param birthDate - The date of birth.
  * @param on - The date to give the age on.
@@ -64,7 +72,6 @@ export function getAgeInMonths(birthDate: string, on: string): number {
   const [birthYear] = split(birthDate)
   const [year, month] = split(on)
   const years = countComplete(birthDate, on, year - birthYear, 12)
-  // After a year without a 29 February, the months count from 28 February.
   const birthday = addMonths(birthDate, years * 12)
   const [birthdayYear, birthdayMonth] = split(birthday)
   return years * 12 + countComplete(birthday, on, (year - birthdayYear) * 12 + month - birthdayMonth, 1)
@@ -96,10 +103,11 @@ function countComplete(from: string, to: string, count: number, length: number):
   return end < to ? count + 1 : count
 }
 
-function createFormat(timeZone: string): Intl.DateTimeFormat {
+function createFormat(timeZone: string | undefined): Intl.DateTimeFormat {
   try {
     return new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
-      timeZone,
+      // Intl takes undefined to mean the zone of the device. As text, it is a zone that isn't known.
+      timeZone: String(timeZone),
       era: 'short',
       year: 'numeric',
       month: 'numeric',
