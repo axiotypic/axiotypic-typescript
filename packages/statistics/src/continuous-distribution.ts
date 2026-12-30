@@ -237,6 +237,16 @@ export function requirePositive(value: number, name: string): number {
   throw new RangeError(`The ${name} must be a positive finite number.`)
 }
 
+/**
+ * Adds a distance to a center. The distance alone can be too large for a number when the sum isn't.
+ *
+ * @param getDistance - Gets the distance for a scale.
+ */
+export function addDistance(center: number, scale: number, getDistance: (scale: number) => number): number {
+  const distance = getDistance(scale)
+  return Number.isFinite(distance) ? center + distance : (center / 2 + getDistance(scale / 2)) * 2
+}
+
 /** Gets how far a value is above a center, in units of a scale. The difference alone can be too large for a number. */
 export function standardize(x: number, center: number, scale: number): number {
   const difference = x - center

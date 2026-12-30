@@ -97,6 +97,35 @@ test.each([
 })
 
 test.each([
+  // In each of these, a square, a product, a ratio or a sum on the way is too large for a number. The values are from mpmath.
+  [new NormalDistribution(), 1_000_000_003, -5.00000003e17],
+  [new NormalDistribution(), 1.5e154, -1.1250000000000002e308],
+  [new GammaDistribution(0.005, 1), 1e306, -1e306],
+  [new GammaDistribution(1000, 1), 1e308, -1e308],
+] as const)('gives the logarithm of a probability at a very large value', (distribution, x, expected) => {
+  expectClose(distribution.logUpperProbability(x), expected, 4, 'the logarithm')
+  expect(distribution.upperProbability(x)).toBe(0)
+  expect(distribution.density(x)).toBe(0)
+})
+
+test('is symmetric at a very large value', () => {
+  const normal = new NormalDistribution()
+  for (const x of [64, 1_000_000_003, 1.5e154]) {
+    expect(normal.logCumulativeProbability(-x)).toBe(normal.logUpperProbability(x))
+    expect(normal.logDensity(-x)).toBe(normal.logDensity(x))
+    expect(normal.density(-x)).toBe(normal.density(x))
+  }
+})
+
+test('keeps the digits of a gamma probability with a very large rate', () => {
+  // From mpmath. The product of the rate and the value rounds by enough to change the probability.
+  const distribution = new GammaDistribution(1e14, 1e305)
+  const x = 1.000000537967211e-291
+  const expected = 3.731100562873658e-8
+  expectClose(distribution.upperProbability(x), expected, getLimit(distribution, expected), 'the upper probability')
+})
+
+test.each([
   // In these, the rounding of the value alone changes the probability by more than one part in 10⁸.
   [new GammaDistribution(477438254502673.7, 1), 2.2167700877423642e-291, false],
   [new StudentTDistribution(656978287538092), 3.837534165810337e-233, false],

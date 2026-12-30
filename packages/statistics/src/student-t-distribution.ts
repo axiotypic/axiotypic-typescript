@@ -1,5 +1,6 @@
 import { BetaFunction } from './beta-function.ts'
 import {
+  addDistance,
   ContinuousDistribution,
   type Interval,
   requireBetween,
@@ -71,11 +72,12 @@ export class StudentTDistribution extends ContinuousDistribution {
     const distance = Math.abs(x - this.location)
     const root = Math.sqrt(this.degreesOfFreedom)
     // Far from the center, the exponent of the density is that of the tail with one more power of the distance.
-    const [exponent, factor] = this.#isFar(t)
-      ? [this.#getFarExponent(logarithm), root / distance]
-      : [this.#getExponent(t), 1 / this.scale]
+    const [exponent, factor, divisor] = this.#isFar(t)
+      ? [this.#getFarExponent(logarithm), root, distance]
+      : [this.#getExponent(t), 1, this.scale]
+    // The division is last, because 1 over a small scale can be too large for a number.
     return exponent > -700 && distance < Infinity
-      ? Math.exp(exponent) * Math.exp(this.#logPeak) * factor
+      ? (Math.exp(exponent) * Math.exp(this.#logPeak) * factor) / divisor
       : Math.exp(this.logDensity(x))
   }
 
@@ -99,15 +101,21 @@ export class StudentTDistribution extends ContinuousDistribution {
   /** @internal */
   protected getQuantile(probability: number, isUpper: boolean): number {
     // Near the center, the probability between the value and the center keeps the digits that a tail close to a half loses.
-    const distance =
-      probability > 0.25 ? this.#getDistanceWithin(1 - 2 * probability) : this.#getDistanceBeyond(2 * probability)
-    return isUpper ? this.location + distance : this.location - distance
+    return addDistance(this.location, isUpper ? this.scale : -this.scale, (scale) =>
+      probability > 0.25
+        ? this.#getDistanceWithin(1 - 2 * probability, scale)
+        : this.#getDistanceBeyond(2 * probability, scale),
+    )
   }
 
   /** @internal */
   protected override getCentralInterval(level: number): Interval {
-    const distance = level < 0.5 ? this.#getDistanceWithin(level) : this.#getDistanceBeyond(1 - level)
-    return { lower: this.location - distance, upper: this.location + distance }
+    const getDistance = (scale: number): number =>
+      level < 0.5 ? this.#getDistanceWithin(level, scale) : this.#getDistanceBeyond(1 - level, scale)
+    return {
+      lower: addDistance(this.location, -this.scale, getDistance),
+      upper: addDistance(this.location, this.scale, getDistance),
+    }
   }
 
   /** Gets the distance from the center, in units of the scale, and its natural logarithm, which stays in range. */
@@ -117,23 +125,23 @@ export class StudentTDistribution extends ContinuousDistribution {
     return [t, t < Infinity ? Math.log(t) : Math.log(Math.abs(x / 2 - location / 2)) + Math.LN2 - Math.log(scale)]
   }
 
-  /** Gets the distance that a value is within, with a probability up to a half. */
-  #getDistanceWithin(probability: number): number {
-    return this.scale * this.#solveDistance(probability, false, probability / this.#getPeakOfDistance())
+  /** Gets the distance that a value is within, with a probability up to a half. It has the sign of the scale. */
+  #getDistanceWithin(probability: number, scale: number): number {
+    return scale * this.#solveDistance(probability, false, probability / this.#getPeakOfDistance())
   }
 
-  /** Gets the distance that a value is beyond, with a probability up to a half. */
-  #getDistanceBeyond(probability: number): number {
+  /** Gets the distance that a value is beyond, with a probability up to a half. It has the sign of the scale. */
+  #getDistanceBeyond(probability: number, scale: number): number {
     // This is close unless the tail is long, and then it is in the right direction.
     const start = Math.min((1 - probability) / this.#getPeakOfDistance(), getUpperNormalQuantile(probability / 2))
     const t = this.#solveDistance(probability, true, start)
-    if (t < Infinity) return this.scale * t
+    if (t < Infinity) return scale * t
 
     // With few degrees of freedom and a small scale, the distance can be in range when it isn't in units of the scale. This
     // far out the tail is a power of it.
     const root = Math.sqrt(this.degreesOfFreedom)
     const logRatio = Math.log(this.#getPeakOfDistance() / root) - Math.log(probability)
-    return Math.exp(logRatio / this.degreesOfFreedom + Math.log(root) + Math.log(this.scale))
+    return Math.sign(scale) * Math.exp(logRatio / this.degreesOfFreedom + Math.log(root) + Math.log(Math.abs(scale)))
   }
 
   /** Finds a distance in units of the scale. */

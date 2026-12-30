@@ -63,7 +63,7 @@ with the value, such as with 0.01 degrees of freedom.
 ## Size
 
 After minification and gzip, `StudentTDistribution` alone adds 4.2 KB to an app. All four distributions together add
-5.8 KB.
+5.9 KB.
 
 ## Differences from .NET
 

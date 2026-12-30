@@ -1,4 +1,5 @@
 import {
+  addDistance,
   ContinuousDistribution,
   type Interval,
   requireFinite,
@@ -6,7 +7,13 @@ import {
   standardize,
   type Tail,
 } from './continuous-distribution.ts'
-import { getNormalDensity, getNormalDistance, getNormalTail, getUpperNormalQuantile } from './normal-functions.ts'
+import {
+  getNormalDensity,
+  getNormalDistance,
+  getNormalExponent,
+  getNormalTail,
+  getUpperNormalQuantile,
+} from './normal-functions.ts'
 import { LOG_SQRT_TWO_PI } from './special-functions.ts'
 
 /**
@@ -40,12 +47,12 @@ export class NormalDistribution extends ContinuousDistribution {
   }
 
   density(x: number): number {
-    return getNormalDensity(standardize(x, this.mean, this.standardDeviation), this.standardDeviation)
+    return getNormalDensity(Math.abs(standardize(x, this.mean, this.standardDeviation)), this.standardDeviation)
   }
 
   logDensity(x: number): number {
     const z = standardize(x, this.mean, this.standardDeviation)
-    return -z * z * 0.5 - Math.log(this.standardDeviation) - LOG_SQRT_TWO_PI
+    return getNormalExponent(z) - Math.log(this.standardDeviation) - LOG_SQRT_TWO_PI
   }
 
   /** @internal */
@@ -58,12 +65,17 @@ export class NormalDistribution extends ContinuousDistribution {
   /** @internal */
   protected getQuantile(probability: number, isUpper: boolean): number {
     const z = getUpperNormalQuantile(probability)
-    return this.mean + this.standardDeviation * (isUpper ? z : -z)
+    return this.#getValue(isUpper ? z : -z)
   }
 
   /** @internal */
   protected override getCentralInterval(level: number): Interval {
-    const distance = this.standardDeviation * getNormalDistance(level)
-    return { lower: this.mean - distance, upper: this.mean + distance }
+    const z = getNormalDistance(level)
+    return { lower: this.#getValue(-z), upper: this.#getValue(z) }
+  }
+
+  /** Gets the value that is `z` standard deviations above the mean. */
+  #getValue(z: number): number {
+    return addDistance(this.mean, this.standardDeviation, (scale) => scale * z)
   }
 }

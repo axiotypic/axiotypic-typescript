@@ -164,6 +164,10 @@ export class GammaDistribution extends ContinuousDistribution {
   /** Gets the natural logarithm of `zᵃ exp(-z) / Γ(a)` over `√(a / 2π)`, where `z` is the rate times `x`. */
   #getExponent(x: number, excess: number): number {
     const { shape, rate } = this
-    return -shape * deviance(excess / shape, logRatio(rate, x, shape)) - this.#stirlingError
+    const ratio = excess / shape
+    const logarithm = logRatio(rate, x, shape)
+    // The ratio can be too large for a number when the excess isn't.
+    const exponent = ratio < Infinity ? -shape * deviance(ratio, logarithm) : shape * logarithm - excess
+    return exponent - this.#stirlingError
   }
 }

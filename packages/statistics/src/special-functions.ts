@@ -31,6 +31,8 @@ export function roundingOfProduct(a: number, b: number): number {
 
 /** Gets the half of the digits of a number at its front. */
 function highHalf(value: number): number {
+  // The product below would be too large for a number.
+  if (Math.abs(value) > 2 ** 990) return highHalf(value * 2 ** -53) * 2 ** 53
   const shifted = value * (2 ** 27 + 1)
   return shifted - (shifted - value)
 }
@@ -133,7 +135,8 @@ export function integrateTail(
   // Past an exponent of about -44 the rest is less than 1e-17 of the whole. Up to there, 32 nodes leave an error below
   // 1e-17 for the smallest curvature.
   const depth = 44
-  const half = depth / (shortfall + Math.hypot(shortfall, Math.sqrt(2 * depth * curvature)))
+  // Both parts of the sum are halved, because a large shortfall twice over can be too large for a number.
+  const half = depth / 2 / (shortfall / 2 + Math.hypot(shortfall / 2, Math.sqrt((depth * curvature) / 2)))
   rule ??= createRule(32)
   let sum = 0
   for (const [node, weight] of rule) {

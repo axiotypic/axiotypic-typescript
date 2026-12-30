@@ -3,7 +3,7 @@
 // The tables are Chebyshev series. A script in axiotypic-dotnet derives them from the definitions:
 // numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/coefficients.py.
 
-import { roundingOfProduct, scaledExp, SQRT_TWO_PI } from './special-functions.ts'
+import { LOG_SQRT_TWO_PI, roundingOfProduct, SQRT_TWO_PI } from './special-functions.ts'
 
 /** (y + 5) exp(y²/2) Q(y) for y ≥ 0, by (y - 5) / (y + 5), where Q is the upper tail. */
 const SCALED_TAIL = [
@@ -59,12 +59,21 @@ const SQRT_LOG_EIGHT = 1.4420268866008827
 
 /** Gets the probability above a `y` that isn't negative, as an exponent and what to multiply its exponential by. */
 export function getNormalTail(y: number): readonly [exponent: number, factor: number] {
-  return [-y * y * 0.5, (correctSquare(y) * sumChebyshev(SCALED_TAIL, 1 - 10 / (y + 5))) / (y + 5)]
+  return [getNormalExponent(y), (correctSquare(y) * sumChebyshev(SCALED_TAIL, 1 - 10 / (y + 5))) / (y + 5)]
 }
 
 /** Gets the density at `y` of the distribution with this standard deviation and a mean of 0, in units of it. */
 export function getNormalDensity(y: number, standardDeviation: number): number {
-  return scaledExp(-y * y * 0.5, correctSquare(y) / SQRT_TWO_PI / standardDeviation)
+  const exponent = getNormalExponent(y)
+  // The division by the standard deviation is last, because 1 over a small one can be too large for a number.
+  return exponent > -700
+    ? (Math.exp(exponent) * correctSquare(y)) / SQRT_TWO_PI / standardDeviation
+    : Math.exp(exponent - LOG_SQRT_TWO_PI - Math.log(standardDeviation)) * correctSquare(y)
+}
+
+/** Gets `-y² / 2`, also where the square alone is too large for a number. */
+export function getNormalExponent(y: number): number {
+  return -(y / 2) * y
 }
 
 /** Gets the value with a probability above it, from 0 to 0.5. */
@@ -82,7 +91,9 @@ export function getNormalDistance(probability: number): number {
 
 /** Gets what to multiply `exp(-y² / 2)` by to correct it for the rounding of the square. */
 function correctSquare(y: number): number {
-  return 1 - roundingOfProduct(y, y) / 2
+  // Further out only the logarithm of the result fits in a number, and that rounds by more than this corrects. The rounding
+  // of the square can also be more than 2 there.
+  return y < 64 ? 1 - roundingOfProduct(y, y) / 2 : 1
 }
 
 function getCentralQuantile(fromCenter: number): number {
