@@ -1,0 +1,37 @@
+{
+  "format": "agent-standards/2",
+  "tiers": [
+    {
+      "source": "axiotypic/standards",
+      "tier": "shared",
+      "order": 10,
+      "version": "v0.1.0",
+      "pin": {
+        "kind": "workflows"
+      },
+      "agentsBlock": "213cf0e8b3c5762c49862ec876e07407b4420c7ee4bab2bf785f579b62a52ace",
+      "blocks": {
+        ".editorconfig": "85232f7b6887a6de0e704fcdda6337ae034d6681a04f9770b592c6044e98cf03"
+      },
+      "files": {
+        ".agents/skills/axiotypic-code-review/SKILL.md": "4ddde3a145bd6567c55ba942e17489e2342760ea7c757af3639ba6150455f7fd",
+        ".agents/skills/axiotypic-create-issue/SKILL.md": "a0ecffd22821cd218dd5e47d423a139ec17ac0634692e782f5f4ee4fc5331488",
+        ".agents/skills/axiotypic-create-pr/SKILL.md": "d6ab3aa622880850627c01bb71a143c5e22c0a1d9640ac9ef7ed74d503d3ae59",
+        ".agents/skills/axiotypic-resolve-issue/SKILL.md": "afb3e95cc67affa421331e5997f07f278c21519e4b6b84552c06c69e231120b8",
+        ".claude/skills/axiotypic-code-review/SKILL.md": "4ddde3a145bd6567c55ba942e17489e2342760ea7c757af3639ba6150455f7fd",
+        ".claude/skills/axiotypic-create-issue/SKILL.md": "a0ecffd22821cd218dd5e47d423a139ec17ac0634692e782f5f4ee4fc5331488",
+        ".claude/skills/axiotypic-create-pr/SKILL.md": "d6ab3aa622880850627c01bb71a143c5e22c0a1d9640ac9ef7ed74d503d3ae59",
+        ".claude/skills/axiotypic-resolve-issue/SKILL.md": "afb3e95cc67affa421331e5997f07f278c21519e4b6b84552c06c69e231120b8",
+        ".github/ISSUE_TEMPLATE/bug.yml": "32533f76cc68d6fa1d6f3174762cd85737632d2dc88902de476fc2405b055346",
+        ".github/ISSUE_TEMPLATE/config.yml": "2851e1fed63c006f69f40b2c9ef0097bc15f2387781931f0acc1d4e702f1b117",
+        ".github/ISSUE_TEMPLATE/feature.yml": "12b8b64bcf02042cbdf25ef353afc32723c7295e8405a0dcce2727109083b17d",
+        ".github/ISSUE_TEMPLATE/task.yml": "1f63d8ae49b050321d15206178d349082d0c66bfea5bc41c946f8fc09b5df348",
+        ".github/pull_request_template.md": "40a1063b99c31d704268dab03ae11776427a2a8042e1c8e6bd75f8d72c433dfe",
+        ".markdownlint-base.yaml": "f0cb33519337956ef9e663f97adcc6a300d7dd682aaebeefad5d54c1d807c7ed",
+        "cspell-words.yaml": "449c8b2db04068928593c9aac158b7480b34f46e156fd4569912730fb58bb5d8",
+        "docs/agents/conventions.md": "a878eb3761ff40341b34c616e76d7fc632beffd2a307d6e3eded86b3fc01342d",
+        "docs/agents/triage-labels.md": "db9db3b04f4ed4978d658064dec6cc9cd0b23efecf840ddcd3be2c7609edc99d"
+      }
+    }
+  ]
+}
