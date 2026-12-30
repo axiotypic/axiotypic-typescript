@@ -129,8 +129,7 @@ export abstract class ContinuousDistribution {
    * @throws RangeError - The level isn't between 0 and 1, or is one of them.
    */
   getInterval(level: number): Interval {
-    if (!(level > 0 && level < 1)) throw new RangeError('The level must be between 0 and 1, and neither of them.')
-    return this.getCentralInterval(level)
+    return this.getCentralInterval(requireLevel(level))
   }
 
   /** Gets the range for a level that is valid. @internal */
@@ -217,6 +216,12 @@ export function solvePositive(
     x *= Math.exp(step)
     if (!(x > low && x < high)) x = Math.sqrt(low) * Math.sqrt(high)
   }
+}
+
+/** Gets the level of an interval that is valid. */
+export function requireLevel(level: number): number {
+  if (level > 0 && level < 1) return level
+  throw new RangeError('The level must be between 0 and 1, and neither of them.')
 }
 
 /** Gets a parameter that is in range. */

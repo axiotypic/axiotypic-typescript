@@ -1,11 +1,12 @@
 {
   "name": "@axiotypic/statistics",
   "version": "0.1.0",
-  "description": "Densities, probabilities and quantiles of the normal, Student t, beta and gamma distributions, as Axiotypic.Statistics gives them in .NET",
+  "description": "Summaries of samples, straight lines with intervals, and the normal, Student t, beta and gamma distributions, as Axiotypic.Statistics gives them in .NET",
   "keywords": [
     "axiotypic",
     "beta-distribution",
     "gamma-distribution",
+    "linear-regression",
     "normal-distribution",
     "quantile",
     "statistics",
