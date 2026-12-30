@@ -1,15 +1,23 @@
 // Sums and ratios without rounding. A finite number is a whole number times a power of two, so `bigint` holds sums and
 // products of them exactly, and a result rounds only at the end.
 
+// From here down, a number has fewer than 53 bits.
+const SMALLEST_NORMAL = 2 ** -1022
+
 /** Numbers as whole multiples of 2 to the power of `exponent`. */
 export interface ExactNumbers {
   readonly multiples: readonly bigint[]
   readonly exponent: number
 }
 
-/** `value` times 2 to the power of `exponent`, which can be too large or too small for a number. */
-export interface ScaledNumber {
-  readonly value: number
+/**
+ * The size of a result before it is rounded, which is `digits` times 2 to the power of `exponent`. If it isn't exact, the
+ * result is larger than that by less than one digit.
+ */
+export interface Unrounded {
+  readonly isNegative: boolean
+  readonly digits: bigint
+  readonly isExact: boolean
   readonly exponent: number
 }
 
@@ -45,28 +53,54 @@ export function sumProducts(a: readonly bigint[], b: readonly bigint[]): bigint 
 }
 
 /**
- * Divides a whole number by a positive one and multiplies by 2 to the power of `exponent`. The value is rounded once, and
- * its exponent is even.
+ * Divides a whole number by a positive one and multiplies by 2 to the power of `exponent`. A result that isn't 0 has at least
+ * 128 bits, and its exponent is even.
  */
-export function divide(numerator: bigint, denominator: bigint, exponent: number): ScaledNumber {
-  const size = numerator < 0n ? -numerator : numerator
-  // The quotient gets at least 64 bits, and a number holds 53.
-  let shift = 68 + 4 * (denominator.toString(16).length - size.toString(16).length)
+export function divide(numerator: bigint, denominator: bigint, exponent: number): Unrounded {
+  const isNegative = numerator < 0n
+  const size = isNegative ? -numerator : numerator
+  let shift = 132 + 4 * (denominator.toString(16).length - size.toString(16).length)
   if ((exponent - shift) % 2 !== 0) shift += 1
   const [top, bottom] = shift > 0 ? [size << BigInt(shift), denominator] : [size, denominator << BigInt(-shift)]
-  // If there is a remainder, a last bit of 1 stands for it. Then a quotient just over halfway between two numbers rounds up.
-  const quotient = (top / bottom) | (top % bottom === 0n ? 0n : 1n)
-  return { value: Number(numerator < 0n ? -quotient : quotient), exponent: exponent - shift }
+  const digits = top / bottom
+  return { isNegative, digits, isExact: digits * bottom === top, exponent: exponent - shift }
 }
 
-/** Gets the square root of a quotient. */
-export function squareRoot({ value, exponent }: ScaledNumber): ScaledNumber {
-  return { value: Math.sqrt(value), exponent: exponent / 2 }
+/** Gets the square root of a quotient that isn't negative. A root that isn't 0 has at least 64 bits. */
+export function squareRoot(square: Unrounded): Unrounded {
+  if (square.digits === 0n) return square
+  // The estimate has 52 correct bits. One step of Newton's method doubles that, and is never too low.
+  const estimate = BigInt(Math.sqrt(Number(square.digits)))
+  const root = (estimate + square.digits / estimate) / 2n
+  const digits = root * root > square.digits ? root - 1n : root
+  return {
+    isNegative: false,
+    digits,
+    isExact: square.isExact && digits * digits === square.digits,
+    exponent: square.exponent / 2,
+  }
 }
 
-/** Gets the number itself, which is 0 or infinite where it's out of range. */
-export function toNumber({ value, exponent }: ScaledNumber): number {
-  // The value has up to 72 bits. Between the two steps it stays in range, unless the result is out of range too.
+/** Rounds a result to the nearest number, which is 0 or infinite where it's out of range. */
+export function toNumber({ isNegative, digits, isExact, exponent }: Unrounded): number {
+  // The power of 2 can be infinite here, and 0 times that isn't a number.
+  if (digits === 0n) return 0
+
+  // A last bit of 1 stands for the rest of the digits. Then a result just over halfway between two numbers rounds up.
+  const size = isExact ? digits : digits | 1n
+  // One power of 2 alone can be out of range when the result isn't.
   const half = Math.trunc(exponent / 2)
-  return value * 2 ** half * 2 ** (exponent - half)
+  const rounded = Number(size) * 2 ** half * 2 ** (exponent - half)
+  // The smallest numbers have fewer digits, so the last product has rounded the result a second time.
+  const result = rounded > SMALLEST_NORMAL ? rounded : roundToMultiple(size, -1074 - exponent)
+  return isNegative ? -result : result
+}
+
+/** Rounds `size` over 2 to the power of `bits` to a whole number, then multiplies it by the smallest number. */
+function roundToMultiple(size: bigint, bits: number): number {
+  const unit = 1n << BigInt(bits)
+  const whole = size / unit
+  const twice = 2n * (size % unit)
+  const isUp = twice > unit || (twice === unit && whole % 2n === 1n)
+  return Number(isUp ? whole + 1n : whole) * Number.MIN_VALUE
 }

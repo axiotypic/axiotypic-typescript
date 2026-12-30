@@ -136,6 +136,12 @@ describe('fitLine', () => {
     expect(steep.getSlopeInterval()).toEqual({ lower: NaN, upper: NaN })
   })
 
+  test('has no error for a flat line between the smallest and the largest numbers', () => {
+    const { MAX_VALUE, MIN_VALUE } = Number
+    const fit = fitLine([0, MIN_VALUE, 2 * MIN_VALUE], [MAX_VALUE, MAX_VALUE, MAX_VALUE])
+    expect(fit).toMatchObject({ slope: 0, intercept: MAX_VALUE, slopeStandardError: 0, interceptStandardError: 0 })
+  })
+
   test('depends on neither the order of the points nor the place of the origin', async () => {
     const whole = fc.integer({ min: -1000, max: 1000 })
     const points = fc.array(fc.tuple(whole, whole), { minLength: 3, maxLength: 30 })

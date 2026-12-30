@@ -57,6 +57,27 @@ describe('summarize', () => {
     expect(summarize([1e9, 1e9 + 1, 1e9 + 2]).variance).toBe(1)
   })
 
+  test('rounds a result among the smallest numbers once', () => {
+    // These have fewer than 53 bits. A mean a third of a unit above x rounds to x, unless it's rounded to 53 bits first.
+    const x = 2 ** 51 + 1
+    expect(summarize([x, x, x + 1].map((units) => units * MIN_VALUE)).mean).toBe(x * MIN_VALUE)
+    expect(summarize([-x, -x, -x - 1].map((units) => units * MIN_VALUE)).mean).toBe(-x * MIN_VALUE)
+    // Halfway between two numbers, the even one is right.
+    expect(summarize([x, x + 1].map((units) => units * MIN_VALUE)).mean).toBe((x + 1) * MIN_VALUE)
+    expect(summarize([x + 1, x + 2].map((units) => units * MIN_VALUE)).mean).toBe((x + 1) * MIN_VALUE)
+    // This mean is just below the point halfway between the largest number with fewer bits and the smallest with 53.
+    const [below, normal] = [2 ** 52 - 1, 2 ** 52]
+    expect(summarize([below, below, below, normal, normal].map((units) => units * MIN_VALUE)).mean).toBe(
+      below * MIN_VALUE,
+    )
+  })
+
+  test('has the right last digit in a standard deviation', () => {
+    // The variance is 133/3. If that is rounded first, its root is one digit out.
+    expect(summarize([0, 1, 12]).standardDeviation).toBe(6.6583281184793925)
+    expect(Math.sqrt(133 / 3)).not.toBe(6.6583281184793925)
+  })
+
   test('has a standard deviation where the variance is out of range', () => {
     expect(summarize([-1e200, 0, 1e200])).toMatchObject({ variance: Infinity, standardDeviation: 1e200 })
     expect(summarize([-1e-200, 0, 1e-200])).toMatchObject({ variance: 0, standardDeviation: 1e-200 })

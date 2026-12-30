@@ -137,10 +137,11 @@ An argument of a distribution that is `NaN` gives `NaN`. A parameter, probabilit
 
 ## Accuracy
 
-Summaries and lines come from exact sums, and only the result is rounded. The tests compare them with the certified results
-of [NIST](https://www.itl.nist.gov/div898/strd/), with SciPy, and with results recorded from .NET. In 68,000 random samples,
-with values of every size, no error was larger than 1.5 times the rounding of a `number`. On a desktop computer, a line
-through 1,000 points takes about 0.3 ms, and one through 100,000 points about 40 ms.
+Each number in a summary or for a line is the exact result, rounded once to the nearest `number`. The ends of an interval
+also depend on the t distribution, with the errors below. The tests compare both with the certified results of
+[NIST](https://www.itl.nist.gov/div898/strd/), with SciPy, and with results recorded from .NET.
+
+On a desktop computer, a line through 1,000 points takes about 0.3 ms, and one through 100,000 points about 40 ms.
 
 The tests compare each distribution with values that mpmath calculated with at least 50 digits, for probabilities from
 1e-300, and with results recorded from .NET. They run in Node.js, Chromium, Firefox and WebKit.
@@ -157,8 +158,8 @@ with the value, such as with 0.01 degrees of freedom.
 
 ## Size
 
-After minification and gzip, `summarize` alone adds 0.9 KB to an app, `StudentTDistribution` 4.2 KB, and `fitLine` 5.1 KB,
-because its intervals need that distribution. The whole package adds 7.1 KB.
+After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB, and `fitLine` 5.2 KB,
+because its intervals need that distribution. The whole package adds 7.3 KB.
 
 ## Differences from .NET
 
