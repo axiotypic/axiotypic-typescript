@@ -1,0 +1,35 @@
+{
+  "name": "@axiotypic/statistics",
+  "version": "0.1.0",
+  "description": "Densities, probabilities and quantiles of the normal, Student t, beta and gamma distributions, as Axiotypic.Statistics gives them in .NET",
+  "keywords": [
+    "axiotypic",
+    "beta-distribution",
+    "gamma-distribution",
+    "normal-distribution",
+    "quantile",
+    "statistics",
+    "student-t"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axiotypic/axiotypic-typescript.git",
+    "directory": "packages/statistics"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "registry": "https://f.feedz.io/axiotypic/axiotypic-typescript/npm/"
+  }
+}

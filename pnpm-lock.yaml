@@ -287,6 +287,8 @@ importers:
 
   packages/data-frames: {}
 
+  packages/statistics: {}
+
   packages/values: {}
 
 packages:
