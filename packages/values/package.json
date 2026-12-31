@@ -1,6 +1,6 @@
 {
   "name": "@axiotypic/values",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reads, writes and calculates with dates, ages and decimals as Axiotypic.Values does in .NET",
   "keywords": [
     "age",
