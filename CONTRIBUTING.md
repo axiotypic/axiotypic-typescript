@@ -89,5 +89,5 @@ For each release:
    release.
 4. Describe each breaking change in the release notes, and say how to update code.
 
-`pnpm add` without a version installs the last full release. It installs a preview only for `@preview`. If the workflow
-fails part of the way, run its failed jobs again. It leaves alone what the feed already has.
+`pnpm add` without a version installs the last full release, once that is a day old. It installs a preview only for
+`@preview`. If the workflow fails part of the way, run its failed jobs again. It leaves alone what the feed already has.

@@ -30,6 +30,19 @@ pnpm add @axiotypic/data-frames
 
 All packages share one version. If you use several, give them all the same version. Only the latest release is supported.
 
+### A new release with pnpm
+
+From version 11, pnpm [waits a day](https://pnpm.io/settings/dependency-resolution#minimumreleaseage) before it takes a
+new release, because a harmful one is usually found by then. During that day, `pnpm add` can install the release before
+it. To use a new release of these packages at once, leave them out of the wait in `pnpm-workspace.yaml`:
+
+```yaml
+minimumReleaseAgeExclude:
+  - '@axiotypic/*'
+```
+
+This also gives up that protection for these packages.
+
 ## What the packages need
 
 - A bundler or runtime that takes ES modules. The packages have no CommonJS build.
