@@ -1,8 +1,9 @@
 # @axiotypic/statistics
 
-Summarizes readings, fits a straight line to them, and calculates with the normal, Student t, beta and gamma distributions.
-The results are those of [Axiotypic.Statistics](https://github.com/axiotypic/axiotypic-dotnet), the .NET library, and match
-it closely. The package has no dependencies.
+Summarizes readings, fits a straight line to them, estimates how fast a running total grows, and calculates with the
+normal, Student t, beta and gamma distributions. The results are those of
+[Axiotypic.Statistics](https://github.com/axiotypic/axiotypic-dotnet), the .NET library, and match it closely. The
+package has no dependencies.
 
 ```ts
 import { fitLine, getQuantile, summarize } from '@axiotypic/statistics'
@@ -40,42 +41,63 @@ confidence intervals, at 95% if you give no level.
 
 The intervals are right only if each reading varies around the line on its own, by a similar amount, and about as a
 normal distribution does. In simulations of 10,000 sets of readings like that, 95% of the intervals held the true slope.
+For a running total, use the [growth rate](#growth-of-a-running-total) instead.
 
-### Don't fit a line to a running total
+## Growth of a running total
 
-A running total, such as the number of books that someone has read so far, contains every total before it. The readings
-don't vary on their own, so the line looks far more certain than it is. Use the new count in each period instead:
+`estimateGrowthRate` estimates how fast a running total grows, such as the number of words that a child knows. Give it
+the gain between each reading and the one before, and the time between them:
 
 ```ts
-import { StudentTDistribution, summarize } from '@axiotypic/statistics'
+import { estimateGrowthRate } from '@axiotypic/statistics'
 
-const totals = [120, 131, 138, 149, 155, 167] // At the end of each month
-const gains = totals.slice(1).map((total, i) => total - totals[i]!) // 11, 7, 11, 6, 12
-const { count, mean, standardDeviation } = summarize(gains) // A mean of 9.4 a month
+const months = [0, 1, 2.5, 3, 5, 6, 7.5]
+const words = [120, 124, 135, 137, 150, 158, 163]
+const gains = words.slice(1).map((total, i) => total - words[i]!) // 4, 11, 2, 13, 8, 5
+const times = months.slice(1).map((month, i) => month - months[i]!) // 1, 1.5, 0.5, 2, 1, 1.5
 
-const error = standardDeviation / Math.sqrt(count)
-new StudentTDistribution(count - 1, mean, error).getInterval(0.95) // From 6.0 to 12.8
+const growth = estimateGrowthRate(gains, times)
+growth.rate // 5.7 new words a month
+growth.getInterval() // From 3.5 to 8.0, at 95%
 ```
 
-This needs periods of the same length, and at least two new counts that are different.
-
-In a simulation with a constant true rate, this is how often each 95% interval held it:
-
-| New counts | Mean of the new counts | Line through the running total |
-| --- | --- | --- |
-| 6 months, 1 a month | 93% | 62% |
-| 24 months, 1 a month | 94% | 26% |
-| 6 months, 8 a month | 95% | 63% |
-| 12 months, 8 a month | 95% | 40% |
-| 24 months, 8 a month | 95% | 26% |
-
-Each figure comes from 10,000 samples of counts from a Poisson distribution, and the tests repeat them.
+The `rate` is the sum of the gains over the sum of the times. It is an average over the whole period, so it doesn't show
+whether the growth speeds up or slows down. The result also has the `standardError`, the `dispersion` and the
+`degreesOfFreedom`.
 
 ### The first reading of a running total
 
-The first total often includes what came before the recording began. The 120 books in the example took much longer than
-a month to read. Use that total only as the place to start from, as the example does. Never count it as the gain of the
-first month, and don't put a total of 0 before it.
+The first total often includes what came before the recording began. The child in the example knew 120 words before the
+first reading. Use that total only as the place to start from, as the example does. Never count it as a gain, and don't
+put a total of 0 before it.
+
+### Don't fit a line to a running total
+
+A running total contains every total before it. The readings don't vary on their own, so a line looks far more certain
+than it is, and more readings make it worse. In a simulation with a constant true rate, this is how often each 95%
+interval held it:
+
+| Gains | Variance of a gain | `estimateGrowthRate` | Line through the running total |
+| --- | --- | --- | --- |
+| 6 | Its mean | 99% | 63% |
+| 12 | Its mean | 98% | 39% |
+| 24 | Its mean | 97% | 27% |
+| 6 | Three times its mean | 94% | 61% |
+| 12 | Three times its mean | 94% | 39% |
+| 24 | Three times its mean | 94% | 26% |
+
+The rate is six a month, and the readings are half a month to two months apart. These figures are from the .NET library,
+and the tests here repeat them with 10,000 samples each.
+
+### What the interval allows for
+
+The interval is right only if the gains are independent, the true rate stays the same, and the variance of a gain is a
+fixed multiple of its mean. The `dispersion` is the estimate of that multiple. It is 1 for counts from a Poisson
+distribution. A few gains can look steadier than that by chance, so it is never less than 1.
+
+**The interval is approximate, and it misses the true rate too often if the gains add up to only a few.** It is then
+mostly too low. With steady gains that add up to about 3, a 95% interval held the true rate in 85–89% of samples. With
+uneven gains that add up to about 15, it held it in 88%.
 
 ## Missing values and short samples
 
@@ -90,9 +112,15 @@ A missing value is `null` or `NaN`. This package doesn't leave it out for you, b
 | A line through fewer than two points | A `RangeError` |
 | A line through two points | A slope and an intercept, with `NaN` for the standard errors and the intervals |
 | A line where every `x` is the same | A `RangeError` |
-| Different numbers of `x` and `y` | A `RangeError` |
+| Different numbers of `x` and `y`, or of gains and times | A `RangeError` |
+| A growth rate with fewer than two gains | A `RangeError` |
+| A growth rate where every gain is 0 | A rate of 0, with `NaN` for everything but the `degreesOfFreedom` |
+| A gain that is missing, negative or not a whole number | A `RangeError` |
+| A time that is missing, infinite, negative or 0 | A `RangeError` |
 
-To leave out missing values, filter them first. For a line, take out the whole point.
+To leave out missing values, filter them first. For a line, take out the whole point. For a growth rate, take out the
+reading before you work out the gains, so that the next gain covers the longer time. If a total can fall,
+`estimateGrowthRate` doesn't suit it, and leaving out the falls would make the rate too high.
 
 ## Distributions
 
@@ -137,11 +165,13 @@ An argument of a distribution that is `NaN` gives `NaN`. A parameter, probabilit
 
 ## Accuracy
 
-Each number in a summary or for a line is the exact result, rounded once to the nearest `number`. The ends of an interval
-also depend on the t distribution, with the errors below. The tests compare both with the certified results of
-[NIST](https://www.itl.nist.gov/div898/strd/), with SciPy, and with results recorded from .NET.
+Each number in a summary, for a line or for a growth rate is the exact result, rounded once to the nearest `number`. The
+ends of an interval also depend on the t distribution, with the errors below. The tests compare summaries and lines with
+the certified results of [NIST](https://www.itl.nist.gov/div898/strd/), with SciPy, and with results recorded from .NET.
+They compare growth rates with the `quasipoisson` family of `glm` in R.
 
 On a desktop computer, a line through 1,000 points takes about 0.3 ms, and one through 100,000 points about 40 ms.
+A growth rate takes about twice as long.
 
 The tests compare each distribution with values that mpmath calculated with at least 50 digits, for probabilities from
 1e-300, and with results recorded from .NET. They run in Node.js, Chromium, Firefox and WebKit.
@@ -153,13 +183,13 @@ In 7,000 random cases, with parameters over the whole of each range, no relative
 | Probability or density | 3e-14 | 1e-12 |
 | Quantile | 3e-13 | 3e-13 |
 
-For the normal distribution, none was larger than 1e-15. A quantile is least accurate where the probability hardly changes
-with the value, such as with 0.01 degrees of freedom.
+For the normal distribution, none was larger than 1e-15. A quantile is least accurate where the probability hardly
+changes with the value, such as with 0.01 degrees of freedom.
 
 ## Size
 
-After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB, and `fitLine` 5.2 KB,
-because its intervals need that distribution. The whole package adds 7.3 KB.
+After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB, and `fitLine`
+or `estimateGrowthRate` 5.2 KB, because their intervals need that distribution. The whole package adds 7.6 KB.
 
 ## Differences from .NET
 
@@ -167,6 +197,8 @@ because its intervals need that distribution. The whole package adds 7.3 KB.
   only the default method.
 - **Lines.** `fitLine` is `LinearRegression.Fit`. It has no p-value, correlation, one-sided interval or line through the
   origin.
+- **Growth rates.** `estimateGrowthRate` is `GrowthRate.Estimate`. If the standard error is too large for a number, the
+  upper end of the interval is `Infinity`, but .NET can give a finite one.
 - **Rounding.** .NET rounds as it adds, so its last digits can differ. Where values nearly cancel, more can: the mean of
   `1e16`, `1` and `-1e16` is 1/3 here and 0 in .NET.
 - **Logarithms of probabilities.** .NET has none for these distributions.

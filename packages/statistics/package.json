@@ -1,11 +1,12 @@
 {
   "name": "@axiotypic/statistics",
   "version": "0.1.0",
-  "description": "Summaries of samples, straight lines with intervals, and the normal, Student t, beta and gamma distributions, as Axiotypic.Statistics gives them in .NET",
+  "description": "Summaries of samples, straight lines and growth rates with intervals, and the normal, Student t, beta and gamma distributions, as Axiotypic.Statistics gives them in .NET",
   "keywords": [
     "axiotypic",
     "beta-distribution",
     "gamma-distribution",
+    "growth-rate",
     "linear-regression",
     "normal-distribution",
     "quantile",

@@ -1,6 +1,6 @@
-import { type Interval, requireLevel } from './continuous-distribution.ts'
+import { getConfidenceInterval } from './confidence-interval.ts'
+import type { Interval } from './continuous-distribution.ts'
 import { divide, readNumbers, squareRoot, sum, sumProducts, toExact, toNumber } from './exact-numbers.ts'
-import { StudentTDistribution } from './student-t-distribution.ts'
 
 /**
  * The straight line `y = intercept + slope x` that is closest to some points, by least squares.
@@ -8,8 +8,9 @@ import { StudentTDistribution } from './student-t-distribution.ts'
  * If a coordinate is missing or infinite, every number but the degrees of freedom is `NaN`.
  *
  * The standard errors and intervals are right only if the distances of the points from the true line are independent, and
- * normally distributed with the same standard deviation. In a running total they aren't independent. With two points
- * nothing shows how far points are from the line, so the standard errors and the ends of the intervals are `NaN`.
+ * normally distributed with the same standard deviation. In a running total they aren't independent, so use
+ * `estimateGrowthRate` for one. With two points nothing shows how far points are from the line, so the standard errors and
+ * the ends of the intervals are `NaN`.
  */
 export interface LinearFit {
   /** How much `y` changes for each unit of `x`. */
@@ -110,18 +111,4 @@ function createFit(
     getInterceptInterval: (level = 0.95) =>
       getConfidenceInterval(intercept, interceptStandardError, degreesOfFreedom, level),
   }
-}
-
-function getConfidenceInterval(
-  estimate: number,
-  standardError: number,
-  degreesOfFreedom: number,
-  level: number,
-): Interval {
-  requireLevel(level)
-  if (!Number.isFinite(estimate) || Number.isNaN(standardError)) return { lower: NaN, upper: NaN }
-  if (standardError === 0 || standardError === Infinity) {
-    return { lower: estimate - standardError, upper: estimate + standardError }
-  }
-  return new StudentTDistribution(degreesOfFreedom, estimate, standardError).getInterval(level)
 }

@@ -47,6 +47,9 @@ export abstract class ContinuousDistribution {
 }
 
 // @public
+export function estimateGrowthRate(gains: Iterable<number>, times: Iterable<number>): GrowthRate;
+
+// @public
 export function fitLine(x: Iterable<number | null>, y: Iterable<number | null>): LinearFit;
 
 // @public
@@ -74,6 +77,16 @@ export class GammaDistribution extends ContinuousDistribution {
 
 // @public
 export function getQuantile(values: Iterable<number | null>, probability: number): number;
+
+// @public
+export interface GrowthRate {
+    readonly degreesOfFreedom: number;
+    readonly dispersion: number;
+    readonly getInterval: (level?: number) => Interval;
+    readonly rate: number;
+    // (undocumented)
+    readonly standardError: number;
+}
 
 // @public
 export interface Interval {
