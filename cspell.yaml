@@ -42,6 +42,7 @@ words:
   - noda
   - npmjs
   - publint
+  - quasipoisson
   - roundings
   - scipy
   - tsgolint
