@@ -1,6 +1,6 @@
 {
   "name": "@axiotypic/data-frames",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reads and writes the JSON of Axiotypic data frames, with every value exact",
   "keywords": [
     "axiotypic",
