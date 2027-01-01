@@ -1,12 +1,12 @@
 // Publishes the packages in artifacts/packages to the Axiotypic feed on feedz.io. FEEDZ_PUBLISH_TOKEN holds a personal
 // access token. A package that the feed already has is left alone, so a run that failed can be run again.
-import { exec } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { listArchives, REGISTRY, type Archive } from './workspace.ts'
+import { listArchives, packageCommand, REGISTRY, type Archive } from './workspace.ts'
 
 type Fetch = (path: string, init?: RequestInit) => Promise<Response>
 
@@ -26,10 +26,10 @@ export async function publish(archives: readonly Archive[], registry: string, pa
       return
     }
     const tag = version.includes('-') ? 'preview' : 'latest'
-    await promisify(exec)(
-      `npm publish "${file}" --registry "${registry}" --tag ${tag} --ignore-scripts --userconfig "${config}"`,
-      { env: { ...process.env, PUBLISH_SESSION_TOKEN: token } },
-    )
+    const args = ['publish', file, '--registry', registry, '--tag', tag, '--ignore-scripts', '--userconfig', config]
+    await promisify(execFile)(...packageCommand('npm', args), {
+      env: { ...process.env, PUBLISH_SESSION_TOKEN: token },
+    })
     console.log(`Published ${name} ${version} as ${tag}.`)
   }
 
