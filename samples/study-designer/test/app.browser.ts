@@ -1,10 +1,11 @@
 import { execFileSync, execSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit, type Page } from 'playwright'
 import { preview, type PreviewServer } from 'vite'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { checkSimulation } from './simulation-checks.ts'
 import { checkEditor } from './editor-checks.ts'
 import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
 
@@ -26,11 +27,15 @@ function runExample(source: string) {
   // Put the standalone program under the sample so its package import resolves through the workspace.
   const cwd = mkdtempSync(fileURLToPath(new URL('../.example-', import.meta.url)))
   try {
+    symlinkSync(fileURLToPath(new URL('../src', import.meta.url)), join(cwd, 'src'), 'junction')
     writeFileSync(join(cwd, 'example.mts'), source)
-    execSync('pnpm exec tsc --ignoreConfig --strict --skipLibCheck --module nodenext --target es2023 example.mts', {
-      cwd,
-    })
-    return execFileSync(process.execPath, ['example.mjs'], { cwd, encoding: 'utf8' })
+    execSync(
+      'pnpm exec tsc --ignoreConfig --strict --skipLibCheck --module nodenext --target es2023 --rewriteRelativeImportExtensions --outDir build example.mts',
+      {
+        cwd,
+      },
+    )
+    return execFileSync(process.execPath, ['build/example.mjs'], { cwd, encoding: 'utf8' })
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
@@ -153,4 +158,30 @@ test.each(browsers)(
     }
   },
   60_000,
+)
+
+test.each(browsers)(
+  'plans Bayesian studies locally in $name',
+  async ({ engine }) => {
+    const baseURL = server.resolvedUrls?.local[0]
+    if (!baseURL) throw new Error('The static server did not start.')
+    const browser = await engine.launch()
+    try {
+      const page = await browser.newPage({ baseURL })
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+      await page.route('**/*', (route) => {
+        const url = new URL(route.request().url())
+        if (url.origin === new URL(baseURL).origin) return route.continue()
+        errors.push(url.origin)
+        return route.abort()
+      })
+      await page.goto('/power')
+      await checkSimulation(page, engine === chromium ? runExample : undefined)
+      expect(errors).toEqual([])
+    } finally {
+      await browser.close()
+    }
+  },
+  120_000,
 )

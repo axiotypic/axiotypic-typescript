@@ -28,6 +28,14 @@ export type StudyInputs = (Plan | RegressionPlan) & {
 }
 
 export const defaults = {
+  analysis: 'PValue' as 'PValue' | 'PosteriorProbability',
+  priorMean: '0',
+  priorStandardDeviation: '5',
+  claimAbove: '0.975',
+  narrowWidth: '7',
+  sizes: '50, 70, 90',
+  studies: '200',
+  seed: '1702',
   design: 'TwoSample' as StudyInputs['design'],
   regression: null as RegressionDesign | null,
   gain: '',

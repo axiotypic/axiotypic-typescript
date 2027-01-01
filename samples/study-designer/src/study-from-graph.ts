@@ -29,6 +29,7 @@ export function studyFromGraph(study: Study, result: Analysis, values: typeof de
   const name = (id: number) => variable(study, id).name
   return {
     ...values,
+    analysis: 'PValue',
     design: 'Regression',
     regression: {
       cause: name(cause),

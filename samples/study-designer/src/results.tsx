@@ -28,9 +28,10 @@ interface PlotProps {
   markers?: (Point & { color: string })[]
   shaded?: Point[][]
   whole?: boolean
+  sizes?: number[]
 }
 
-function Plot({
+export function Plot({
   title,
   description,
   axis,
@@ -40,10 +41,11 @@ function Plot({
   markers = [],
   shaded = [],
   whole = false,
+  sizes,
 }: PlotProps) {
   const data = series.flatMap((line) => line.data)
   const first = whole ? 0 : Math.min(...data.map((p) => p.x), ...limits)
-  const last = Math.max(...data.map((p) => p.x), ...limits)
+  const last = Math.max(...data.map((p) => p.x), ...limits, ...(sizes ?? []))
   const top = target === undefined ? Math.max(...data.map((p) => p.y)) * 1.04 : 1
   const x = (value: number) => (100 * (value - first)) / (last - first)
   const y = (value: number) => 100 * (1 - value / top)
@@ -54,9 +56,14 @@ function Plot({
     const end = line.at(-1)
     return start && end ? x(start.x) + ',100 ' + coords(line) + ' ' + x(end.x) + ',100' : ''
   }
-  const ticks = Array.from({ length: 5 }, (_, i) => first + ((last - first) * i) / 4)
+  // Label the simulated sizes directly. Leave space for both endpoints when sizes cluster.
+  const ticks =
+    sizes?.filter((n, i) => {
+      const previous = sizes[i - 1]
+      return previous === undefined || n === last || (x(n) - x(previous) >= 16 && x(n) <= 84)
+    }) ?? Array.from({ length: 5 }, (_, i) => first + ((last - first) * i) / 4)
   const axisLabel = new Intl.NumberFormat('en-US', {
-    maximumFractionDigits: whole ? 0 : Math.max(0, 1 - Math.floor(Math.log10((last - first) / 4))),
+    maximumFractionDigits: whole || sizes ? 0 : Math.max(0, 1 - Math.floor(Math.log10((last - first) / 4))),
   })
   return (
     <section className="panel figure">
@@ -114,7 +121,11 @@ function Plot({
           </g>
         </svg>
         {markers.map((p) => (
-          <i key={p.color} className="dot" style={{ left: x(p.x) + '%', top: y(p.y) + '%', background: p.color }} />
+          <i
+            key={p.color + ':' + p.x}
+            className="dot"
+            style={{ left: x(p.x) + '%', top: y(p.y) + '%', background: p.color }}
+          />
         ))}
         {ticks.map((n) => (
           <span className="tick" key={n} style={{ left: x(n) + '%' }}>

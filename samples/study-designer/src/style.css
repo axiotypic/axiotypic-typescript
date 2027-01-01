@@ -705,3 +705,51 @@ dialog button {
     gap: 6px;
   }
 }
+
+.planner .inputs h3 {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin: 6px 0 0;
+  font-size: 16px;
+}
+.simulation .heading {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.simulation progress {
+  width: 100%;
+  accent-color: var(--accent);
+  margin-top: 10px;
+}
+.simulation .metrics {
+  margin-bottom: 0;
+}
+@media (min-width: 541px) {
+  .simulation .metrics {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  }
+}
+.rates {
+  min-width: 0;
+}
+.rates .sizes {
+  overflow-x: auto;
+}
+.rates td,
+.rates th {
+  white-space: normal;
+  min-width: 118px;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.rates :is(td, th):first-child {
+  min-width: 150px;
+  position: sticky;
+  left: 0;
+  background: white;
+  box-shadow: 1px 0 var(--line);
+}
+.rates p {
+  margin: 10px 6px 0;
+  font-size: 14px;
+}

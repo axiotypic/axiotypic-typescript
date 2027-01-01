@@ -4,7 +4,8 @@ This is the browser version of the [.NET Study Designer sample][original]. It ru
 The app keeps your entries in memory as you switch pages. Reloading starts a new study.
 
 - **Power and assurance** at `/power` compares sizes for two equal groups, one group, paired changes or
-  a regression from the graph. For the first three designs, leave the gain blank to compare precision.
+  a regression from the graph. For the first three designs, leave the gain blank to compare precision
+  or [simulate a Bayesian decision](#simulate-a-set-of-study-sizes).
 - **Causal graph** at `/causal` starts with the seven-variable tutoring example. Edit the graph or start
   a new one. Choose a cause, an outcome and the variables to adjust for. The [causal package][causal]
   checks whether this choice allows you to estimate the total effect under the assumptions in the graph.
@@ -41,7 +42,8 @@ effect exceeds `1e-9` in magnitude. The planner starts with the same regression,
 target and one-sided p-value test at level 0.025.
 
 The planner uses its current score standard deviation to convert the effect to points. It uses
-10 points if that field is empty, outside the allowed range or would give a gain below `1e-9` points.
+10 points if that field is empty, outside the allowed range or would give a gain below `1e-9` or
+above 100,000 points.
 The standard deviation of plausible gains starts at half the gain, with a minimum of `1e-9` points.
 The planner keeps your choice of whether the gain is uncertain.
 
@@ -214,8 +216,26 @@ CI tests the calculations and worker behavior. Run the timing measurements separ
 
 ## Simulate a set of study sizes
 
-The [simulation](src/simulation.ts) runs in browser workers. The planner page does not yet
-expose this option. The example runs 200 studies per assumption at each size.
+Under **Analysis**, choose **Posterior probability**. Select **Try a 5-point gain** and **Run simulation**.
+For the two-group example, the page runs 200 studies at each of 50, 70 and 90 people per group
+for each of three assumptions. The gain is zero, exactly 5 points or a draw from a normal
+distribution with mean 5 and standard deviation 3. That makes 1,800 studies. Clear **The gain
+is uncertain** to omit the third assumption. For paired changes, enter sizes in pairs.
+
+The prior describes what the analysis assumes about the gain before seeing a study's data. It
+starts at a mean of 0 and a standard deviation of 5 points. Each analysis combines this prior
+with the simulated scores. It claims a gain if the probability of a positive gain exceeds
+0.975. It counts a 95% interval as narrow if the interval spans at most 7 points. You can change
+both rules. The target line helps compare rates and does not affect either rule.
+
+Enter up to six distinct sizes from 2 to 1,000 and 20 to 10,000 studies per assumption. The page
+runs sizes in order and shows the latest completed size above the chart. **Stop** keeps completed
+sizes. An edit or leaving the page stops the workers and clears the results. **Copy report** includes
+the settings, rates, 95% intervals and the number of studies without an answer. **Show code** uses
+the same TypeScript functions to run the requested sizes in sequence with Node.js.
+
+The [timing results](test/benchmark/README.md#full-planner-run) compare all 1,800 fits with the trial.
+To run the [simulation](src/simulation.ts) from browser code, use the following settings.
 
 ```ts
 import { simulate } from './src/simulation.ts'

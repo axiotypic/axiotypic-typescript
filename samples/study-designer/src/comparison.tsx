@@ -102,7 +102,7 @@ interface TableProps {
   title: string
   headings: string[]
   rows: string[][]
-  size: number
+  size?: number
 }
 
 export function SizeTable({ title, headings, rows, size }: TableProps) {
@@ -130,7 +130,10 @@ export function SizeTable({ title, headings, rows, size }: TableProps) {
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className={row.original[0] === count.format(size) ? 'current' : undefined}>
+            <tr
+              key={row.id}
+              className={size !== undefined && row.original[0] === count.format(size) ? 'current' : undefined}
+            >
               {row.getAllCells().map((cell) => (
                 <td key={cell.id}>
                   <FlexRender cell={cell} />
