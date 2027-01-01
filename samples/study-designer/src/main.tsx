@@ -11,6 +11,7 @@ import {
 import { createRoot } from 'react-dom/client'
 import { useRef, useState } from 'react'
 import { Causal } from './causal.tsx'
+import { initialEditor } from './editor.ts'
 import { Icon } from './icon.tsx'
 import { Power } from './power.tsx'
 import type { Design } from './precision.ts'
@@ -23,7 +24,7 @@ function useForms() {
     standardDeviation: '10',
   }
   const power = useForm({ defaultValues })
-  const causal = useForm({ defaultValues: { cause: 'Tutoring', outcome: 'Score', common: 'Prior grade' } })
+  const causal = useForm({ defaultValues: { editor: initialEditor } })
   return { power, causal }
 }
 

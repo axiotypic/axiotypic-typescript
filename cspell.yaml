@@ -33,6 +33,7 @@ words:
   - dataframe
   - datetimeoffset
   - dlmf
+  - dotless
   - exponentials
   - feedz
   - frankbuckley
@@ -51,6 +52,8 @@ words:
   - quasipoisson
   - roundings
   - scipy
+  - strasse
+  - straße
   - tanstack
   - trefethen
   - tsgolint

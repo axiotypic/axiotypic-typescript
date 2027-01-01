@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev": "vite",
+    "build": "tsc --build && vite build",
+    "dev": "tsc --build && vite",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@axiotypic/causal": "workspace:*",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-table": "catalog:",

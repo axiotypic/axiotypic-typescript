@@ -17,7 +17,7 @@ The packages have not reached version 1.0.0, so a new release can change an API.
 ## Try Study Designer
 
 [Study Designer](samples/study-designer/README.md) is a React and TanStack sample that runs in the browser.
-Compare the precision of different study sizes and explore a simple causal graph.
+Compare the precision of different study sizes and edit causal graphs that the Windows app can open.
 
 ## Install a package
 

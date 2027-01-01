@@ -7,10 +7,41 @@ The app keeps your entries in memory as you switch pages. Reloading starts a new
   The standard error describes how much the estimate would vary across repeated studies.
   For two groups of 64 people and a score standard deviation of 10 points, it is 1.77 points.
   For paired changes, enter the standard deviation of the changes within pairs.
-- **Causal graph** at `/causal` shows three variables from the tutoring example. Edit the labels to
-  describe another study in which one variable affects both the cause and the outcome.
+- **Causal graph** at `/causal` starts with the seven-variable tutoring example. Edit the graph or start
+  a new one. Choose a cause, an outcome and the variables to adjust for. The [causal package][causal]
+  checks whether this choice allows you to estimate the total effect under the assumptions in the graph.
 
-The [power calculations][power] and [graph editor][graph] are separate parts of the port.
+## Edit a causal graph
+
+Add up to 15 variables. Names must be unique ignoring case and can have up to 40 characters.
+Use **Selection** to reach an item even if another covers it. Clear **Measured** to mark a variable as
+hidden. Only measured variables other than the cause and outcome can be adjustment variables.
+
+| Action | How to do it |
+| --- | --- |
+| Select and edit | Click an item or Tab to it and press Enter. Press Enter again to edit the name or effect. |
+| Move a variable | Drag it or use the arrow keys. Hold Shift for a larger step. Escape cancels a drag. |
+| Draw an arrow | Drag the plus on a variable to another variable, or use **Add arrow** and choose both ends. |
+| Reconnect an arrow | Drag either end of a selected arrow, or change **From** or **To**. The effect stays the same. |
+| Reverse or delete | Select the arrow and press R to reverse it. Delete removes an arrow or a variable and its arrows. |
+| Arrange | Place each cause above its effects. Moving variables leaves the results unchanged. |
+| Undo or redo | Use Ctrl or Command with Z to undo. Add Shift to redo. Opening a graph also counts as an edit. |
+
+Each arrow gives the change in the effect variable, in standard deviations, for a one-standard-deviation
+increase in its cause. Enter a value from −2 to 2. A new arrow starts at 0.2. An arrow that would make a
+loop leaves the graph unchanged. The editor shows the path that would close the loop.
+
+## Exchange graphs
+
+Use **Save graph** to download a version 1 `study-designer-causal-graph` JSON file for the
+[Windows app][files]. It keeps the names, measured states, positions, arrows, effects, cause, outcome,
+adjustments, number of people and target power. You can save a study before you finish choosing the variables.
+
+Use **Open** to choose a UTF-8 file or paste JSON or [DAGitty text][causal]. The limit is 1,000,000 bytes.
+The reader rejects duplicate JSON keys, unknown fields and missing references. DAGitty stores no effects,
+so check the initial value of 0.2 on each arrow. The editor fits a complete set of positions to the canvas.
+If any are missing, it arranges the whole graph. With multiple exposures or outcomes, the editor uses the
+first declared variable in each role.
 
 ## Run locally
 
@@ -46,10 +77,12 @@ pnpm test:browsers
 Node.js and the three browsers run the same tests of [the calculation](src/precision.ts) against the
 [recorded .NET examples](../../docs/study-designer-references.md). [The worker](src/precision.worker.ts)
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
-Playwright also opens the built app in each browser to test the routes, validation and edits.
+The graph tests check the [file format][files] and all 32 choices in the recorded tutoring study.
+Playwright opens the built app in each browser to test routes, validation, pointer and keyboard edits,
+undo and redo, and file uploads and downloads.
 
 The app is a private workspace package. React and TanStack are dependencies of the sample alone.
 
 [original]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner
-[power]: https://github.com/axiotypic/axiotypic-typescript/issues/26
-[graph]: https://github.com/axiotypic/axiotypic-typescript/issues/28
+[causal]: ../../packages/causal/README.md
+[files]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/src/StudyDesigner.Core/Causal/GraphFile.cs

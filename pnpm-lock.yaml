@@ -322,6 +322,9 @@ importers:
 
   samples/study-designer:
     dependencies:
+      '@axiotypic/causal':
+        specifier: workspace:*
+        version: link:../../packages/causal
       '@tanstack/react-form':
         specifier: 'catalog:'
         version: 1.33.6(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
