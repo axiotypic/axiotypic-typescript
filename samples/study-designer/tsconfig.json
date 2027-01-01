@@ -11,5 +11,5 @@
     "resolveJsonModule": true
   },
   "include": ["src", "test", "vite.config.ts"],
-  "references": [{ "path": "../../packages/causal" }]
+  "references": [{ "path": "../../packages/causal" }, { "path": "../../packages/statistics" }]
 }

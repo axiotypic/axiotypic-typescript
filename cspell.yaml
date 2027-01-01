@@ -27,6 +27,7 @@ overrides:
 words:
   - arethetypeswrong
   - axiotypic
+  - catr
   - chebyshev
   - clenshaw
   - dagitty
@@ -34,12 +35,15 @@ words:
   - datetimeoffset
   - dlmf
   - dotless
+  - dtype
   - exponentials
   - feedz
   - frankbuckley
   - hilferty
   - kiritimati
   - knip
+  - kronrod
+  - lehmer
   - logit
   - mpmath
   - noda
@@ -49,8 +53,11 @@ words:
   - npmjs
   - nums
   - publint
+  - quadpack
   - quasipoisson
+  - rasch
   - roundings
+  - safetensors
   - scipy
   - strasse
   - straße

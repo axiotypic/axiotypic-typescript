@@ -22,7 +22,8 @@ learned.values // readonly (number | null)[]
 ```
 
 A frame is a plain object, so any code can build or change one. `parseDataFrame` and `stringifyDataFrame` check it by the
-rules of the .NET library, and throw a `DataFrameFormatError` that says where the problem is.
+rules of the .NET library, and throw a `DataFrameFormatError` that says where the problem is. A column of a type that this
+version doesn't know is such a problem, so no column disappears without an error.
 
 ## A frame inside other JSON
 
@@ -67,15 +68,18 @@ const labels = learned.values.map(getLabel) // (string | undefined)[]
 
 ## Differences from .NET
 
-Tests compare this package with cases recorded from the .NET library. These differences remain:
+The .NET repository describes [the format](https://github.com/axiotypic/axiotypic-dotnet/blob/main/docs/data-frame-json.md)
+and has test cases that the libraries in every language share. This package passes them, apart from these differences:
 
 - **Repeated properties.** .NET refuses JSON that repeats a property. `JSON.parse` keeps the last one, so this package
   can't see the first.
 - **Numbers that are almost whole,** such as `1.00000000000000001`. In a column of whole numbers, .NET refuses one.
   `JSON.parse` rounds it before this package can see the fraction. A fraction that `number` can hold is refused here too.
+- **Lengths written as `1.0` or `1e0`.** .NET refuses one. `JSON.parse` gives the same number for it as for `1`, so this
+  package accepts it. The length must still be right.
 - **`float32` and `float16`.** A value keeps the digits in the JSON. .NET rounds it to the type. Two categories or labels
   that round to the same value are refused here too. JavaScript rounds a number with very many digits twice, so in rare
-  cases it can round to a neighbor.
+  cases it can round to a neighbor. This package then refuses two categories or labels that .NET accepts.
 - **`datetimeoffset` without an offset.** This package refuses it. .NET takes the offset of the machine that reads it.
 - **Labels that look like array indexes,** such as `"1"`. JavaScript moves them before the others, in numeric order. Each
   label keeps its value.

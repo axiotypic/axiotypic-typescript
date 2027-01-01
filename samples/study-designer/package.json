@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@axiotypic/causal": "workspace:*",
+    "@axiotypic/statistics": "workspace:*",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-table": "catalog:",

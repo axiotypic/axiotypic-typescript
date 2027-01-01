@@ -154,14 +154,21 @@ export class NormalDistribution extends ContinuousDistribution {
 }
 
 // @public
-export type PlannedSize = {
+export type PlannedSize<T extends number | ContinuousDistribution = number | ContinuousDistribution> = {
     readonly test: string;
     readonly target: number;
-    readonly effect: number;
     readonly probability: number;
     readonly ceiling: number;
     readonly largestSize: number;
-} & ({
+} & (T extends number ? {
+    readonly effect: number;
+    readonly effects: null;
+    readonly relevant: null;
+} : {
+    readonly effect: null;
+    readonly effects: T;
+    readonly relevant: number;
+}) & ({
     readonly status: 'Found';
     readonly size: number;
 } | {
@@ -173,8 +180,10 @@ export type PlannedSize = {
 export class PlannedTTest {
     readonly alternative: AlternativeHypothesis;
     findEffect(size: number, target: number): number;
-    findSize(target: number, effect: number, largestSize?: number): PlannedSize;
+    findSize(target: number, effect: number, largestSize?: number): PlannedSize<number>;
+    findSize<T extends ContinuousDistribution>(target: number, effects: T, largestSize?: number, relevant?: number): PlannedSize<T>;
     getPower(size: number, effect: number): number;
+    getProbabilityOfSuccess(size: number, effects: ContinuousDistribution, relevant?: number): number;
     getResult(size: number, effect: number): PlannedTTestResult;
     readonly level: number;
     static oneSample(standardDeviation: number, alternative?: AlternativeHypothesis, level?: number): PlannedTTest;

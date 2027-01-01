@@ -63,11 +63,14 @@ message never contains the value.
 
 ## Differences from .NET
 
-Tests compare this package with results recorded from .NET. These differences remain:
+Tests compare this package with cases that the libraries in every language share, and with results recorded from .NET.
+These differences remain:
 
-- **Other ways to write a date.** `YearDate` in .NET also reads text such as `17 May 2020` and `2020-05-17T10:00:00Z`, but
-  never writes it. `readYearDate` refuses it.
-- **Years such as `2020.0`.** .NET refuses this in JSON. `JSON.parse` gives the same number for it as for `2020`.
+- **Other ways to write a date.** `YearDate` in .NET also reads a date with a month of one digit, slashes, the name of a
+  month, a time or spaces around it, such as `17 May 2020` and `2020-05-17T10:00:00Z`. It never writes one.
+  `readYearDate` refuses them all.
+- **Years such as `2020.0` and `2.02e3`.** .NET refuses these in JSON. `JSON.parse` gives the same number for them as for
+  `2020`.
 - **Decimals with too many digits.** .NET rounds one. This package refuses it, as it does text of more than 1,000
   characters.
 - **Time zones.** The browser or Node.js has its own copy of the rules for each zone, which can be older or newer than the

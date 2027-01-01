@@ -14,16 +14,11 @@ import { Causal } from './causal.tsx'
 import { initialEditor } from './editor.ts'
 import { Icon } from './icon.tsx'
 import { Power } from './power.tsx'
-import type { Design } from './precision.ts'
+import { defaults } from './inputs.ts'
 
 // The forms outlive the route components. Switching pages preserves even incomplete edits.
 function useForms() {
-  const defaultValues: { design: Design; size: string; standardDeviation: string } = {
-    design: 'TwoSample',
-    size: '64',
-    standardDeviation: '10',
-  }
-  const power = useForm({ defaultValues })
+  const power = useForm({ defaultValues: defaults })
   const causal = useForm({ defaultValues: { editor: initialEditor } })
   return { power, causal }
 }
@@ -87,7 +82,7 @@ function Layout() {
       </main>
       <dialog ref={about} aria-labelledby="about-title">
         <h2 id="about-title">About Study Designer</h2>
-        <p>Compare the precision of different study sizes or sketch a question about cause and effect.</p>
+        <p>Plan a study, compare the chances of finding a gain or sketch a question about cause and effect.</p>
         <p>Calculations run in your browser. Your entries stay on this device and clear when you reload.</p>
         <form method="dialog">
           <button>Close</button>
