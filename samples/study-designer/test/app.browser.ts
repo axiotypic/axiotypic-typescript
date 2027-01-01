@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit, type Page } from 'playwright'
 import { preview, type PreviewServer } from 'vite'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
+import { checkEditor } from './editor-checks.ts'
 
 let server: PreviewServer
 beforeAll(async () => {
@@ -122,20 +124,28 @@ test.each(browsers)(
       expect(await planned.getByRole('cell').allTextContents()).toEqual(['100', '200', '1.41', 'Planned'])
 
       await graph.click()
-      const outcome = page.getByLabel('Outcome', { exact: true })
-      await outcome.fill('Exam result')
-      await page.getByText('Exam result', { exact: true }).waitFor()
+      const outcome = page.getByRole('combobox', { name: 'Outcome', exact: true })
+      await page.getByRole('button', { name: 'Variable Score' }).click()
+      const name = page.getByLabel('Variable name', { exact: true })
+      await name.fill('Exam result')
+      await page.getByRole('button', { name: 'Variable Practice' }).click()
+      await page.getByRole('button', { name: 'Variable Exam result' }).waitFor()
+      expect(await name.inputValue()).toBe('Practice')
       await power.click()
       expect(await size.inputValue()).toBe('100')
       await graph.click()
-      expect(await outcome.inputValue()).toBe('Exam result')
+      expect(await outcome.locator('option:checked').textContent()).toBe('Exam result')
 
       await page.goto('/causal')
-      expect(await outcome.inputValue()).toBe('Score')
+      expect(await outcome.locator('option:checked').textContent()).toBe('Score')
+      await checkEditor(page)
       await page.goto('/')
       await page.waitForURL('**/power')
       await planned.waitFor()
       await checkPlanner(page, engine === chromium)
+      await page.goto('/causal')
+      await checkAnalysis(page, engine === chromium)
+      await checkTransfer(page, engine === chromium)
       expect(errors).toEqual([])
       expect([...requests]).toEqual([new URL(baseURL).origin])
     } finally {

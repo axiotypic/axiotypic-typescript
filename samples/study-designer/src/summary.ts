@@ -1,5 +1,6 @@
 import { claims, designs, units } from './inputs.ts'
 import { searchLimit, type StudyPlan } from './planner.ts'
+import { formula, meaning } from './regression.ts'
 
 const formatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 })
 const chance = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
@@ -20,6 +21,13 @@ export function describePlan(plan: StudyPlan) {
   const spreadLabel = design === 'Paired' ? 'Standard deviation of changes' : 'Score standard deviation'
   const assumptions = [
     ['Study design', designs[design]],
+    ...(input.design === 'Regression'
+      ? [
+          ['Regression', formula(input.regression)],
+          ['Meaning of the gain', meaning(input.regression)],
+          ['Spread factor', count(input.regression.spread)],
+        ]
+      : []),
     [unit, count(size)],
     ['Expected gain', count(gain) + ' points'],
     [spreadLabel, count(standardDeviation) + ' points'],

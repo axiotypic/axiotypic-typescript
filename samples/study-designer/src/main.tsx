@@ -11,14 +11,16 @@ import {
 import { createRoot } from 'react-dom/client'
 import { useRef, useState } from 'react'
 import { Causal } from './causal.tsx'
+import { initialEditor } from './editor.ts'
 import { Icon } from './icon.tsx'
 import { Power } from './power.tsx'
 import { defaults } from './inputs.ts'
+import { AnalysisPage } from './analysis-page.tsx'
 
 // The forms outlive the route components. Switching pages preserves even incomplete edits.
 function useForms() {
   const power = useForm({ defaultValues: defaults })
-  const causal = useForm({ defaultValues: { cause: 'Tutoring', outcome: 'Score', common: 'Prior grade' } })
+  const causal = useForm({ defaultValues: { editor: initialEditor } })
   return { power, causal }
 }
 
@@ -37,7 +39,14 @@ const power = createRoute({
 const causal = createRoute({
   getParentRoute: () => root,
   path: '/causal',
-  component: () => <Causal form={root.useRouteContext().causal} />,
+  component: function CausalPage() {
+    const form = root.useRouteContext().causal
+    return (
+      <AnalysisPage form={form}>
+        <Causal form={form} />
+      </AnalysisPage>
+    )
+  },
 })
 
 const routeTree = root.addChildren([home, power, causal])

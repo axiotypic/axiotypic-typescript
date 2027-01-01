@@ -15,6 +15,8 @@ export interface SimulationState {
 
 type FitWorker = Pick<Worker, 'addEventListener' | 'postMessage' | 'terminate'>
 
+const maxWorkers = 4
+
 interface Options {
   workers?: number
   signal?: AbortSignal
@@ -23,7 +25,8 @@ interface Options {
 }
 
 function validate(input: SimulationPlan, sizes: number[], workers: number) {
-  if (!Number.isInteger(workers) || workers < 1) throw new RangeError('Use at least one worker.')
+  if (!Number.isInteger(workers) || workers < 1 || workers > maxWorkers)
+    throw new RangeError(`Use between 1 and ${maxWorkers} workers.`)
   if (sizes.length < 1 || sizes.length > 6 || sizes.some((n) => !Number.isInteger(n) || n < 2 || n > 1000)) {
     throw new RangeError('Supply one to six sizes from 2 to 1,000.')
   }
@@ -129,12 +132,24 @@ export async function simulate(
   sizes: readonly number[],
   options: Options = {},
 ): Promise<SimulationState> {
-  const input = { ...plan }
+  // Snapshot only the fields the simulation uses. Callers can keep callbacks on their own object.
+  const input: SimulationPlan = {
+    design: plan.design,
+    gain: plan.gain,
+    gainStandardDeviation: plan.gainStandardDeviation,
+    standardDeviation: plan.standardDeviation,
+    priorMean: plan.priorMean,
+    priorStandardDeviation: plan.priorStandardDeviation,
+    claimAbove: plan.claimAbove,
+    narrowWidth: plan.narrowWidth,
+    studies: plan.studies,
+    seed: plan.seed,
+  }
   const schedule = [...new Set(sizes)].toSorted((a, b) => a - b)
   const {
     signal,
     onProgress,
-    workers = Math.max(1, Math.min(4, navigator.hardwareConcurrency - 1)),
+    workers = Math.max(1, Math.min(maxWorkers, navigator.hardwareConcurrency - 1)),
     createWorker = () => new Worker(new URL('./fit.worker.ts', import.meta.url), { type: 'module' }),
   } = options
   validate(input, schedule, workers)

@@ -1,6 +1,6 @@
 {
   "name": "@axiotypic/statistics",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Sample summaries, straight lines, growth rates, planned t-tests and the normal, Student t, noncentral t, beta and gamma distributions from Axiotypic.Statistics for .NET",
   "keywords": [
     "axiotypic",

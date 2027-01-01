@@ -34,7 +34,7 @@ export interface PlannedTTestResult {
  * The first whole size that reaches the target. The size is null if the search limit was too small
  * (`LargestSizeTooSmall`) or if the target is impossible at any size (`OutOfReach`).
  */
-export type PlannedSize<T extends number | ContinuousDistribution = number | ContinuousDistribution> = {
+export type PlannedSize<T extends number | ContinuousDistribution = number> = {
   readonly test: string
   readonly target: number
   /** Power or assurance at the selected size, or at the search limit if the search found no size. */
@@ -191,7 +191,7 @@ export class PlannedTTest {
    * Finds the first size that reaches the target power for a fixed effect. The target must be above the level
    * and below 1. The search considers up to one million observations, pairs or observations per group by default.
    */
-  findSize(target: number, effect: number, largestSize?: number): PlannedSize<number>
+  findSize(target: number, effect: number, largestSize?: number): PlannedSize
   /**
    * Finds the first size that reaches the target assurance for a one-sided test. The target must be
    * between 0 and 1, exclusive. The search limit defaults to one million. The threshold for a relevant
@@ -208,7 +208,7 @@ export class PlannedTTest {
     effect: number | ContinuousDistribution,
     largestSize = 1_000_000,
     relevant = 0,
-  ): PlannedSize {
+  ): PlannedSize<number | ContinuousDistribution> {
     requireSize(largestSize, 'largest size')
     const result = { test: this.toString(), target, largestSize }
     if (typeof effect === 'number') {

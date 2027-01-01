@@ -80,6 +80,32 @@ test('canceling during the second size keeps the first and ignores late replies'
   expect(onProgress).toHaveBeenCalledTimes(45)
 })
 
+test('rejects more than four workers before creating the pool', async () => {
+  const createWorker = vi.fn(() => new TestWorker())
+  await expect(simulate(plan, [70], { workers: 5, createWorker })).rejects.toThrow(RangeError)
+  expect(createWorker).not.toHaveBeenCalled()
+})
+
+test('the worker receives a snapshot of the plan without caller callbacks', async () => {
+  const input = { ...plan, callback: vi.fn() }
+  const posted: Replicate[] = []
+  const createWorker = vi.fn(() => {
+    const worker = new TestWorker()
+    const send = worker.postMessage.bind(worker)
+    worker.postMessage = (job) => {
+      posted.push(structuredClone(job))
+      send(job)
+    }
+    return worker
+  })
+  const result = simulate(input, [70], { workers: 4, createWorker })
+  input.gain = 8
+  await result
+  expect(createWorker).toHaveBeenCalledTimes(4)
+  expect(posted).toHaveLength(60)
+  for (const job of posted) expect(job.input).toEqual(plan)
+})
+
 test('a pre-canceled run starts no workers', async () => {
   const createWorker = vi.fn(() => new TestWorker())
   const result = await simulate(plan, [70], { signal: AbortSignal.abort(), createWorker })

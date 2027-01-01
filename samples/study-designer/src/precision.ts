@@ -1,18 +1,17 @@
-export type Design = 'TwoSample' | 'OneSample' | 'Paired'
-
 export interface Plan {
-  design: Design
+  design: 'TwoSample' | 'OneSample' | 'Paired'
   size: number
   standardDeviation: number
 }
 
-export function sizeError(size: number) {
-  if (!Number.isInteger(size) || size < 2 || size > 100_000) return 'Enter a whole number from 2 to 100,000.'
+export function sizeError(size: number, minimum = 2) {
+  if (!Number.isInteger(size) || size < minimum || size > 100_000)
+    return `Enter a whole number from ${minimum} to 100,000.`
   return undefined
 }
 
-export function spreadError(spread: number) {
-  if (!(spread >= 0.001 && spread <= 100_000)) return 'Enter a number from 0.001 to 100,000.'
+export function spreadError(spread: number, minimum = 0.001) {
+  if (!(spread >= minimum && spread <= 100_000)) return `Enter a number from ${minimum} to 100,000.`
   return undefined
 }
 

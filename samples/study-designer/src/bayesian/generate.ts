@@ -1,8 +1,8 @@
-import type { Design } from '../precision.ts'
+import type { Plan } from '../precision.ts'
 import { studyStream } from './philox.ts'
 
 export interface Population {
-  design: Design
+  design: Plan['design']
   seed: number
   standardDeviation: number
   gain: number
