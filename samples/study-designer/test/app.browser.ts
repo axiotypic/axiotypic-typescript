@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { checkSimulation } from './simulation-checks.ts'
 import { checkEditor } from './editor-checks.ts'
 import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
-import { serveBuild } from './static-host.ts'
+import { serveBuild, workerViolation } from './static-host.ts'
 import { checkPlanExample } from './run-example.ts'
 
 let server: Awaited<ReturnType<typeof serveBuild>>
@@ -76,39 +76,61 @@ describe.each([chromium, firefox, webkit].map((engine) => ({ engine, name: engin
     await browser.close()
   })
 
-  function workflow(name: string, check: (page: Page) => Promise<void>) {
-    test(
-      name,
-      async () => {
-        const context = await browser.newContext({ baseURL: server.baseURL, serviceWorkers: 'block' })
-        try {
-          const errors: string[] = []
-          await context.route('**/*', (route) => {
-            const request = route.request()
-            if (request.method() === 'GET' && server.allowed.has(request.url()) && !request.postDataBuffer()) {
-              return route.continue()
-            }
-            // Avoid printing any study inputs that were part of an unexpected request.
-            errors.push('Unexpected ' + request.method() + ' request for ' + request.resourceType())
-            return route.abort()
-          })
-          const page = await context.newPage()
-          page.on('pageerror', (error) => errors.push(error.message))
-          await page.addInitScript(() => {
-            document.addEventListener('securitypolicyviolation', (event) => {
-              throw new Error('Blocked by ' + event.violatedDirective)
-            })
-          })
-          await check(page)
-          expect(errors).toEqual([])
-          expect(await context.storageState({ indexedDB: true })).toEqual({ cookies: [], origins: [] })
-        } finally {
-          await context.close()
+  async function verify(check: (page: Page) => Promise<void>) {
+    const context = await browser.newContext({ baseURL: server.baseURL, serviceWorkers: 'block' })
+    try {
+      const errors: string[] = []
+      await context.route('**/*', (route) => {
+        const request = route.request()
+        if (request.method() === 'GET' && server.allowed.has(request.url()) && !request.postDataBuffer()) {
+          return route.continue()
         }
-      },
-      120_000,
-    )
+        // Avoid printing any study inputs that were part of an unexpected request.
+        errors.push('Unexpected ' + request.method() + ' request for ' + request.resourceType())
+        return route.abort()
+      })
+      const page = await context.newPage()
+      page.on('pageerror', (error) => errors.push(error.message))
+      page.on('console', (message) => {
+        if (message.type() === 'error' && message.text().startsWith(workerViolation)) errors.push(message.text())
+      })
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          throw new Error('Blocked by ' + event.violatedDirective)
+        })
+      })
+      await check(page)
+      expect(await context.storageState({ indexedDB: true })).toEqual({ cookies: [], origins: [] })
+      if (errors.length) throw new Error(errors.join('\n'))
+    } finally {
+      await context.close()
+    }
   }
+
+  function workflow(name: string, check: (page: Page) => Promise<void>) {
+    test(name, () => verify(check), 120_000)
+  }
+
+  test('the privacy check fails even when a worker catches a blocked fetch', async () => {
+    const run = verify(async (page) => {
+      await page.goto('/power')
+      await page.getByRole('row', { name: /Planned/ }).waitFor()
+      const script = [...server.allowed].find((url) => url.includes('/fit.worker-'))
+      if (!script) throw new Error('Missing fit worker.')
+      const created = page.waitForEvent('worker')
+      await page.evaluateHandle((url) => new Worker(url, { type: 'module' }), script)
+      const worker = await created
+      await worker.evaluate(async () => {
+        // A blocked request never reaches routing. Wait for its separate policy event.
+        const blocked = new Promise<void>((resolve) => {
+          self.addEventListener('securitypolicyviolation', () => resolve(), { once: true })
+        })
+        await fetch('/power').catch(() => undefined)
+        await blocked
+      })
+    })
+    await expect(run).rejects.toThrow('Worker blocked by connect-src')
+  }, 30_000)
 
   workflow('keeps edits across routes, discards stale results and starts fresh on reload', async (page) => {
     await page.goto('/power')

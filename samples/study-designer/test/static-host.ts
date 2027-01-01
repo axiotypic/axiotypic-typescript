@@ -2,6 +2,14 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 
+export const workerViolation = 'Worker blocked by '
+
+// A worker can catch the fetch error. Observe the policy event in its own global scope
+// before it starts work. Report only the directive, since the URL could contain study data.
+const observeWorker = `self.addEventListener('securitypolicyviolation', event => {
+  console.error('${workerViolation}' + event.violatedDirective)
+});\n`
+
 // No development server, source tree or catch-all route. Workers inherit the same
 // connection policy as the page because their scripts carry the header too.
 export async function serveBuild() {
@@ -24,6 +32,8 @@ export async function serveBuild() {
         'Content-Type': file.type + '; charset=utf-8',
         'Content-Security-Policy': "connect-src 'none'; form-action 'none'; worker-src 'self'",
       })
+      if (request.headers['sec-fetch-dest'] === 'worker' || request.url?.includes('.worker-'))
+        response.write(observeWorker)
       response.end(file.body)
     }
   })

@@ -34,6 +34,49 @@ clipboard access, select either format and copy it manually. **Show code** gives
 the current inputs. After building, save it as `samples/study-designer/example.mts` and run
 `node samples/study-designer/example.mts` from the repository root to use the workspace library.
 
+## Edit a causal graph
+
+Add up to 15 variables. Names must be unique ignoring case and can have up to 40 characters.
+Use **Selection** to reach an item even if another covers it. Clear **Measured** to mark a variable as
+hidden. Only measured variables other than the cause and outcome can be adjustment variables.
+
+| Action | How to do it |
+| --- | --- |
+| Select and edit | Click an item or Tab to it and press Enter. Press Enter again to edit the name or effect. |
+| Move a variable | Drag it or use the arrow keys. Hold Shift for a larger step. Escape cancels a drag. |
+| Draw an arrow | Drag the plus on a variable to another variable, or use **Add arrow** and choose both ends. |
+| Reconnect an arrow | Drag either end of a selected arrow, or change **From** or **To**. The effect stays the same. |
+| Reverse or delete | Select the arrow and press R to reverse it. Delete removes an arrow or a variable and its arrows. |
+| Arrange | Place each cause above its effects. Moving variables leaves the results unchanged. |
+| Undo or redo | Use Ctrl or Command with Z to undo. Add Shift to redo. Opening a graph also counts as an edit. |
+
+Each arrow gives the change in the effect variable, in standard deviations, for a one-standard-deviation
+increase in its cause. Enter a value from −2 to 2. A new arrow starts at 0.2. An arrow that would make a
+loop leaves the graph unchanged. The editor shows the path that would close the loop.
+
+## Exchange graphs
+
+Use **Save graph** to download a version 1 `study-designer-causal-graph` JSON file for the
+[Windows app][files]. It keeps the names, measured states, positions, arrows, effects, cause, outcome,
+adjustments, number of people and target power. You can save a study before you finish choosing the variables.
+
+Use **Open** to choose a UTF-8 file or paste JSON or [DAGitty text][causal]. The limit is 1,000,000 bytes.
+The reader rejects duplicate JSON keys, unknown fields and missing references. DAGitty stores no effects,
+so check the initial value of 0.2 on each arrow. The editor fits a complete set of positions to the canvas.
+If any are missing, it arranges the whole graph. With multiple exposures or outcomes, the editor uses the
+first declared variable in each role.
+
+## Run locally
+
+Use Node.js 26 and the pnpm version in the root `package.json`. Run these commands at the repository root.
+
+```shell
+pnpm install --frozen-lockfile
+pnpm --filter study-designer dev
+```
+
+Open the local URL that Vite prints. The root path opens `/power`.
+
 ## Plan a regression
 
 Open **Causal graph**, choose **Compare** and select **Plan this study in Power and assurance**.
@@ -41,9 +84,9 @@ The action appears when the selected adjustment is valid, the spread is positive
 effect exceeds `1e-9` in magnitude. The planner starts with the same regression, number of people,
 target and one-sided p-value test at level 0.025.
 
-The planner uses its current score standard deviation to convert the effect to points. It uses
-10 points if that field is empty, outside the allowed range or would give a gain below `1e-9` or
-above 100,000 points.
+The planner converts the effect to points using the current score standard deviation. It uses a
+standard deviation of 10 points if the field is empty or invalid, or if the gain would fall outside
+the range from `1e-9` to 100,000 points.
 The standard deviation of plausible gains starts at half the gain, with a minimum of `1e-9` points.
 The planner keeps your choice of whether the gain is uncertain.
 
@@ -68,8 +111,8 @@ standard deviation of 10 gives 85.1% power at 150 people. If the gain has a norm
 mean 2 and standard deviation 1, assurance is 71.8%. The one-sided test at level 0.025 needs 132 people
 for 80% power or 231 for 80% assurance.
 
-To try the calculation on its own, save this example as `samples/study-designer/example.mts`
-and run it as above.
+To run this example on its own, save it as `samples/study-designer/example.mts` and run
+`pnpm build` followed by `node samples/study-designer/example.mts` at the repository root.
 
 ```ts
 import { NormalDistribution } from '@axiotypic/statistics'
@@ -81,25 +124,17 @@ console.log(test.getPower(150, 2), test.getProbabilityOfSuccess(150, gains))
 console.log(test.findSize(0.8, 2, 1_000_000).size, test.findSize(0.8, gains, 1_000_000).size)
 ```
 
-## Edit a causal graph
+## Build and serve the static files
 
-Add up to 15 variables. Names must be unique ignoring case and can have up to 40 characters.
-Use **Selection** to reach an item even if another covers it. Clear **Measured** to mark a variable as
-hidden. Only measured variables other than the cause and outcome can be adjustment variables.
+```shell
+pnpm build
+pnpm --filter study-designer preview
+```
 
-| Action | How to do it |
-| --- | --- |
-| Select and edit | Click an item or Tab to it and press Enter. Press Enter again to edit the name or effect. |
-| Move a variable | Drag it or use the arrow keys. Hold Shift for a larger step. Escape cancels a drag. |
-| Draw an arrow | Drag the plus on a variable to another variable, or use **Add arrow** and choose both ends. |
-| Reconnect an arrow | Drag either end of a selected arrow, or change **From** or **To**. The effect stays the same. |
-| Reverse or delete | Select the arrow and press R to reverse it. Delete removes an arrow or a variable and its arrows. |
-| Arrange | Place each cause above its effects. Moving variables leaves the results unchanged. |
-| Undo or redo | Use Ctrl or Command with Z to undo. Add Shift to redo. Opening a graph also counts as an edit. |
-
-Each arrow gives the change in the effect variable, in standard deviations, for a one-standard-deviation
-increase in its cause. Enter a value from −2 to 2. A new arrow starts at 0.2. An arrow that would make a
-loop leaves the graph unchanged. The editor shows the path that would close the loop.
+The preview serves `samples/study-designer/dist`. To use another static host, serve the contents of that
+directory at the site root. Return `index.html` for `/power` and `/causal` so that both links work on a
+fresh visit or reload. Serve the files under `/assets/` directly, including the worker scripts.
+The host needs no .NET or Node.js runtime.
 
 ## Compare adjustments
 
@@ -134,41 +169,6 @@ variables constant. The page and report flag partial results. **Copy report** in
 the selected analysis, the comparison and predictions. **Show code** reproduces the report from the
 graph in the workspace. It uses the same steps to run TypeScript as the power planner.
 
-## Exchange graphs
-
-Use **Save graph** to download a version 1 `study-designer-causal-graph` JSON file for the
-[Windows app][files]. It keeps the names, measured states, positions, arrows, effects, cause, outcome,
-adjustments, number of people and target power. You can save a study before you finish choosing the variables.
-
-Use **Open** to choose a UTF-8 file or paste JSON or [DAGitty text][causal]. The limit is 1,000,000 bytes.
-The reader rejects duplicate JSON keys, unknown fields and missing references. DAGitty stores no effects,
-so check the initial value of 0.2 on each arrow. The editor fits a complete set of positions to the canvas.
-If any are missing, it arranges the whole graph. With multiple exposures or outcomes, the editor uses the
-first declared variable in each role.
-
-## Run locally
-
-Use Node.js 26 and the pnpm version in the root `package.json`. Run these commands at the repository root.
-
-```shell
-pnpm install --frozen-lockfile
-pnpm --filter study-designer dev
-```
-
-Open the local URL that Vite prints. The root path opens `/power`.
-
-## Build and serve the static files
-
-```shell
-pnpm build
-pnpm --filter study-designer preview
-```
-
-The preview serves `samples/study-designer/dist`. To use another static host, serve the contents of that
-directory at the site root. Return `index.html` for `/power` and `/causal` so that both links work on a
-fresh visit or reload. Serve the files under `/assets/` directly, including the worker scripts.
-The host needs no .NET or Node.js runtime.
-
 ## Test the sample
 
 ```shell
@@ -180,10 +180,13 @@ pnpm test:browsers
 Node.js and the three browsers run the same tests of [the planner](src/planner.ts) against the
 [recorded .NET examples](../../docs/study-designer-references.md). [The worker](src/precision.worker.ts)
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
-Changing only the planned size reuses the previous size searches.
 The graph tests check the [file format][files] and all 32 choices in the recorded tutoring study.
+Changing only the planned size reuses the previous size searches.
+
 The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
 Moving a variable keeps the results. A new calculation stops the old worker and ignores late replies.
+The Chromium test checks that the generated TypeScript reproduces the comparison report.
+
 To repeat just the checks of the built pages, install the browsers as above, then run these commands.
 
 ```shell
@@ -194,9 +197,12 @@ pnpm exec vitest run --project static
 [Playwright](test/app.browser.ts) opens each workflow in a fresh browser context. The
 [test host](test/static-host.ts) serves only the built HTML, scripts and CSS on the local machine.
 It rejects query strings and accepts only GET requests for the page routes and assets. The page
-and workers run with `connect-src 'none'`. The tests check for unexpected requests, page errors
-and data left in cookies, local storage or IndexedDB. Navigation keeps edits in memory. Reloading
-starts over. Copying a report and saving a graph are explicit ways to take data out of the page.
+and workers run with `connect-src 'none'`. The test host adds a listener to each worker script
+to report blocked connections without logging the requested URL. A test in each browser checks
+that a worker that catches a blocked fetch still fails the privacy check. The tests also check
+for unexpected requests, page errors and data left in cookies, local storage or IndexedDB.
+Navigation keeps edits in memory. Reloading starts over. Copying a report and saving a graph
+are explicit ways to take data out of the page.
 
 The tests compile each distinct TypeScript example with the ES2024 libraries and run it with
 Node.js. They compare the results with the page, including the full graph report. They also run
@@ -238,7 +244,8 @@ CPU on a busy machine.
 
 Call [fitStudy](src/fit-study.ts) with observations, prior settings and an unsigned 64-bit analysis
 seed. Supply one array of measurements or paired changes in `changed` and set `usual` to `null`.
-For two groups, supply both arrays with the same length. The simulated gain stays with the caller.
+Supply at least two finite scores per group with no missing entries. For two groups, supply arrays
+of the same length. The simulated gain stays with the caller.
 
 ```ts
 const controller = new AbortController()
@@ -316,7 +323,7 @@ Changing it leaves the generated observations unchanged.
 
 Each [Philox stream](src/bayesian/philox.ts) depends on the seed, size and replicate index.
 The first value seeds the fit. Worker count and completion order do not affect the results.
-The runner uses up to four workers by default. Pass `workers` to set the count.
+The runner uses up to four workers. To set the count, pass an integer from 1 to 4 in `workers`.
 Call `controller.abort()` to stop. The promise resolves with `isStopped` and the completed
 sizes in `finished`. An unexpected error stops the workers and rejects the promise.
 

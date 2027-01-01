@@ -15,8 +15,15 @@ export type Vector = [number, number, number]
 
 function summarize(values: number[]) {
   const n = values.length
-  if (n < 2 || !values.every(Number.isFinite)) throw new RangeError('Supply at least two finite scores per group.')
-  const mean = values.reduce((a, b) => a + b, 0) / n
+  const message = 'Supply at least two finite scores per group.'
+  if (n < 2) throw new RangeError(message)
+  let total = 0
+  // Iteration visits empty slots as undefined, so a missing score cannot inflate the count.
+  for (const value of values) {
+    if (!Number.isFinite(value)) throw new RangeError(message)
+    total += value
+  }
+  const mean = total / n
   const squares = values.reduce((sum, x) => sum + (x - mean) ** 2, 0)
   return { n, mean, squares }
 }

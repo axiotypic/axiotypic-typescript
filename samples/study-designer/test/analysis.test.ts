@@ -86,6 +86,7 @@ test('impossible effects suppress estimates and power but preserve structural ch
   expect(result.impossible?.explained).toBeCloseTo(1.06, 12)
   const report = analysisReport(study, result)
   expect(report.markdown).toContain('106%')
+  expect(report.markdown).toContain('| Regression | Y ~ T |')
   expect(report.markdown).not.toContain('Estimated effect')
   expect(report.html).not.toContain('NaN')
   expect(result.effect).toBeNull()
