@@ -1,7 +1,6 @@
-import type { Scores } from './data.ts'
-import type { fit } from './trial.ts'
+import type { fit } from '../../src/bayesian/fit.ts'
+import type { Study as Job } from '../../src/bayesian/sampler.ts'
 
-type Job = { data: Scores; seed: number }
 type Result = ReturnType<typeof fit>
 
 // Playwright runs this function inside the page. Only the worker bundle does statistical work.

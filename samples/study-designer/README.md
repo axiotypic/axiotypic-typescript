@@ -190,8 +190,32 @@ The Chromium test checks that the generated TypeScript reproduces the comparison
 
 The app is a private workspace package. React and TanStack are dependencies of the sample alone.
 
-The [Bayesian benchmark](test/benchmark/README.md) measures the cost of fitting the two study
-models in browser workers. It runs separately from the app and the timed runs stay out of CI.
+## Fit one study in a browser worker
+
+Call [fitStudy](src/fit-study.ts) with observations, prior settings and an unsigned 64-bit analysis
+seed. Supply one array of measurements or paired changes in `changed` and set `usual` to `null`.
+Supply at least two finite scores per group with no missing entries. For two groups, supply arrays
+of the same length. The simulated gain stays with the caller.
+
+```ts
+const controller = new AbortController()
+const answer = await fitStudy(
+  {
+    data: { changed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], usual: null },
+    prior: { priorMean: 0, priorStandardDeviation: 5, standardDeviation: 10 },
+    seed: 1702n,
+  },
+  controller.signal,
+)
+```
+
+A sound fit gives `probability`, the share of retained gains above zero, and `width`, the width
+of the central 95% interval in score units. A failed or unavailable check gives `null`. Calling
+`controller.abort()` stops the worker and rejects the promise. Other errors also reject it.
+The planner page does not yet run batches of simulated studies.
+
+The [Bayesian benchmark](test/benchmark/README.md) runs the same worker in three browsers.
+CI tests the calculations and worker behavior. Run the timing measurements separately.
 
 [original]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner
 [causal]: ../../packages/causal/README.md

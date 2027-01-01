@@ -1,10 +1,8 @@
-import { randomSource, type Scores } from './data.ts'
-import { model, type Vector } from './model.ts'
+import { chainCount, drawCount, energyRatio } from './diagnostics.ts'
+import { model, type Prior, type Scores, type Vector } from './model.ts'
+import { randomSource } from './random.ts'
 
-// A timing trial for the two sample models. These summaries have not passed the full sampling checks.
-const chains = 4
 const warmup = 500
-const draws = 1000
 const maxDepth = 10
 const coordinates = [0, 1, 2] as const
 type Random = ReturnType<typeof randomSource>
@@ -35,10 +33,14 @@ function turns(left: State, right: State) {
   return !(start > 0 && end > 0)
 }
 
-function chain(evaluate: Model, two: boolean, random: Random, gains: Float64Array) {
+function chain(evaluate: Model, random: Random, parameters: Float64Array[], offset: number) {
+  const two = parameters.length === 3
+  const energies = new Float64Array(drawCount)
   const { normal, uniform } = random
   const mass: Vector = [1, 1, two ? 1 : 0] // Diagonal inverse mass. Zero freezes the unused center.
-  let position: Vector = [normal(), Math.log(10) + 0.1 * normal(), two ? normal() : 0]
+  const initial = () => uniform() * 4 - 2
+  let position: Vector = [initial(), initial(), two ? initial() : 0]
+  let selectedEnergy = 0
   let steps = 0
   let divergences = 0
   let depthHits = 0
@@ -94,10 +96,11 @@ function chain(evaluate: Model, two: boolean, random: Random, gains: Float64Arra
       const b = forward ? second : first
       const turn = turns(a.left, b.right) || turns(a.left, b.left) || turns(a.right, b.right)
       const peak = Math.max(first.logWeight, second.logWeight)
-      const logWeight = peak + Math.log1p(Math.exp(-Math.abs(first.logWeight - second.logWeight)))
-      const threshold = second.logWeight - (doubling ? first.logWeight : logWeight)
-      const selected = Math.log(uniform()) < threshold ? second.selected : first.selected
-      return { left: a.left, right: b.right, selected, logWeight, turn }
+      const left = Math.exp(first.logWeight - peak)
+      const right = Math.exp(second.logWeight - peak)
+      const probability = doubling ? Math.exp(Math.min(0, second.logWeight - first.logWeight)) : right / (left + right)
+      const selected = (doubling || !turn) && uniform() < probability ? second.selected : first.selected
+      return { left: a.left, right: b.right, selected, logWeight: peak + Math.log(left + right), turn }
     }
 
     function grow(edge: State, depth: number, forward: boolean): Tree | null {
@@ -132,6 +135,7 @@ function chain(evaluate: Model, two: boolean, random: Random, gains: Float64Arra
       if (keep && depth + 1 === maxDepth) depthHits++
     }
     position = tree.selected.position
+    selectedEnergy = tree.selected.energy
     return acceptance / (steps - before)
   }
 
@@ -177,42 +181,38 @@ function chain(evaluate: Model, two: boolean, random: Random, gains: Float64Arra
   const tuned = performance.now()
   const warmupSteps = steps
   step = Math.exp(average)
-  for (let i = 0; i < gains.length; i++) {
+  for (let i = 0; i < drawCount; i++) {
     transition(step, true)
-    gains[i] = position[0]
+    for (const j of coordinates) {
+      const draws = parameters[j]
+      if (draws) draws[offset + i] = j === 1 ? Math.exp(position[j]) : position[j]
+    }
+    energies[i] = selectedEnergy
   }
-  return { warmupMs: tuned - begin, drawMs: performance.now() - tuned, warmupSteps, steps, divergences, depthHits }
+  return {
+    warmupMs: tuned - begin,
+    drawMs: performance.now() - tuned,
+    warmupSteps,
+    steps,
+    divergences,
+    depthHits,
+    energyRatio: energyRatio(energies),
+  }
 }
 
-export function fit(data: Scores, seed: number) {
-  const begin = performance.now()
-  const evaluate = model(data)
-  const gains = new Float64Array(chains * draws)
-  const work = Array.from({ length: chains }, (_, i) =>
-    chain(evaluate, !!data.usual, randomSource(seed * chains + i), gains.subarray(i * draws, (i + 1) * draws)),
+export interface Study {
+  data: Scores
+  prior: Prior
+  seed: bigint
+}
+
+export function sample({ data, prior, seed }: Study) {
+  const evaluate = model(data, prior)
+  const gains = new Float64Array(chainCount * drawCount)
+  const parameters = [gains, new Float64Array(gains.length)]
+  if (data.usual) parameters.push(new Float64Array(gains.length))
+  const chains = Array.from({ length: chainCount }, (_, i) =>
+    chain(evaluate, randomSource(seed, i), parameters, i * drawCount),
   )
-  const sampled = performance.now()
-  gains.sort()
-  function quantile(p: number) {
-    const index = p * (gains.length - 1)
-    const low = Math.floor(index)
-    return (gains[low] as number) * (1 - index + low) + (gains[low + 1] as number) * (index - low)
-  }
-  const probability = gains.reduce((n, gain) => n + Number(gain > 0), 0) / gains.length
-  const width = quantile(0.975) - quantile(0.025)
-  if (!(width > 0 && Number.isFinite(width))) throw new Error('Invalid trial interval.')
-  const sum = (key: keyof (typeof work)[number]) => work.reduce((total, w) => total + w[key], 0)
-  return {
-    probability,
-    width,
-    warmupMs: sum('warmupMs'),
-    drawMs: sum('drawMs'),
-    summaryMs: performance.now() - sampled,
-    fitMs: performance.now() - begin,
-    steps: sum('steps'),
-    warmupSteps: sum('warmupSteps'),
-    divergences: sum('divergences'),
-    depthHits: sum('depthHits'),
-    drawBytes: gains.byteLength,
-  }
+  return { gains, parameters, chains }
 }
