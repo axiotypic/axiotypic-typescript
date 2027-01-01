@@ -11,7 +11,7 @@
       "project": ["src/**/*.ts", "test/**/*.ts"]
     },
     "samples/*": {
-      "entry": ["src/main.tsx", "src/*.worker.ts", "test/*.test.ts", "test/*.browser.ts"],
+      "entry": ["src/main.tsx", "src/*.worker.ts", "test/*.test.ts", "test/*.browser.ts", "test/benchmark/run.ts"],
       "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"]
     }
   }

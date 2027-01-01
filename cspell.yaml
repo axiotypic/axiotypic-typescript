@@ -45,13 +45,17 @@ words:
   - kronrod
   - lehmer
   - logit
+  - mktemp
   - mpmath
+  - multinomial
   - noda
   - nonblank
   - noncentrality
+  - nonfinite
   - nonpositive
   - npmjs
   - nums
+  - philox
   - publint
   - quadpack
   - quasipoisson
@@ -69,3 +73,4 @@ words:
   - vitejs
   - vitest
   - weideman
+  - xoshiro
