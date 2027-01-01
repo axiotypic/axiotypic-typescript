@@ -127,30 +127,30 @@ export function getColumn<D extends DataType>(frame: DataFrame, name: string, ty
 export function createLabelLookup<D extends DataType>(series: Series<D>): (value: ValueOf<D>) => string | undefined {
   const codec = codecFor(series.type)
   if (!codec) fail('Series', 'the type is not supported')
+  if (!series.labels?.size) return () => undefined
+  const { key } = codec
+  if (!key) {
+    const labels = new Map(series.labels)
+    return (value) => labels.get(value)
+  }
   // A caller can build a series by hand. Apply the same normalization as a round trip through JSON.
-  const key = (value: Value) => {
+  const lookupKey = (value: Value) => {
     const normalized = codec.read(codec.write(value))
-    return normalized === undefined ? undefined : codec.key(normalized)
+    return normalized === undefined ? undefined : key(normalized)
   }
   const labels = new Map<unknown, string>()
-  for (const [value, label] of series.labels ?? []) {
-    const id = key(value)
+  for (const [value, label] of series.labels) {
+    const id = lookupKey(value)
     if (id !== undefined) labels.set(id, label)
   }
-  return (value) => labels.get(key(value))
+  return (value) => labels.get(lookupKey(value))
 }
 
 function readColumn(json: unknown, where: string): Series {
   const { name, cat, lbl, vec } = readObject(json, ['name', 'cat', 'lbl', 'vec'], where)
-  const { type, codec, values } = readVector(vec, ['d', 'l', 'v'], where)
-  const categories = cat === undefined || cat === null ? undefined : readCategories(cat, type, `${where}, categories`)
+  const { type, values } = readVector(vec, ['d', 'l', 'v'], where)
+  const categories = cat === undefined || cat === null ? undefined : readCategories(cat, type, values, where)
   const labels = lbl === undefined || lbl === null ? undefined : readLabels(lbl, type, `${where}, labels`)
-
-  if (categories) {
-    const keys = new Set(categories.values.map((value) => codec.key(value)))
-    const other = values.findIndex((value) => !isMissing(value) && !keys.has(codec.key(value)))
-    if (other !== -1) fail(`${where}, value ${other}`, "it isn't one of the categories")
-  }
 
   // The codec of `type` read every value, which the compiler can't follow.
   return {
@@ -167,11 +167,17 @@ function checkColumns(columns: readonly Series[], where: string): void {
   if (columns.some((column) => column.values.length !== length)) fail(where, 'the columns have different lengths')
 }
 
-function readCategories(json: unknown, type: DataType, where: string): Categories {
+function readCategories(json: unknown, type: DataType, items: readonly Value[], column: string): Categories {
+  const where = `${column}, categories`
   const { codec, values, ord = false } = readVector(json, ['d', 'l', 'ord', 'v'], where, type)
   if (typeof ord !== 'boolean') fail(where, '"ord" must be true or false')
   if (ord && values.some(isMissing)) fail(where, 'an ordered set has no place for a missing value')
-  if (new Set(values.map((value) => codec.key(value))).size !== values.length) fail(where, 'a category is repeated')
+  const key = codec.key ?? ((value: Value) => value)
+  const keys = new Set<unknown>()
+  for (const value of values) keys.add(key(value))
+  if (keys.size !== values.length) fail(where, 'a category is repeated')
+  const other = items.findIndex((value) => !isMissing(value) && !keys.has(key(value)))
+  if (other !== -1) fail(`${column}, value ${other}`, "it isn't one of the categories")
   return { values, ordered: ord }
 }
 
@@ -180,17 +186,20 @@ function readLabels(json: unknown, type: DataType, where: string): ReadonlyMap<V
   const { codec } = readType(d, where, type)
   if (v === undefined ? l !== 0 : Object.keys(json as object).indexOf('v') !== 2)
     fail(where, '"d" and "l" must come before "v"')
-  const entries = Object.entries(v === undefined ? {} : readObject(v, undefined, where))
-  if (l !== entries.length) fail(where, '"l" must be the number of labels, and none can be repeated')
-  checkLength(entries.length, where)
+  if (typeof l === 'number') checkLength(l, where)
+  const items = v === undefined ? {} : readObject(v, undefined, where)
+  const names = Object.keys(items)
+  if (l !== names.length) fail(where, '"l" must be the number of labels, and none can be repeated')
 
   const labels = new Map<Value, string>()
-  for (const [label, item] of entries) {
+  const keys = codec.key && new Set<unknown>()
+  for (const label of names) {
     if (!label.isWellFormed()) fail(where, 'a label has half of a surrogate pair')
-    labels.set(readValue(item, type, codec, where), label)
+    const value = readValue(items[label], type, codec, where)
+    if (codec.key) keys?.add(codec.key(value))
+    labels.set(value, label)
   }
-  if (new Set([...labels.keys()].map((value) => codec.key(value))).size !== entries.length)
-    fail(where, 'a value is repeated')
+  if ((keys ?? labels).size !== names.length) fail(where, 'a value is repeated')
   return labels
 }
 
