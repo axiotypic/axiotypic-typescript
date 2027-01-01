@@ -558,10 +558,8 @@
 .analysis-table .heading {
   flex-wrap: wrap;
 }
-.selected-analysis .formula {
-  font:
-    600 15px/1.55 ui-monospace,
-    monospace;
+.selected-analysis .formula,
+.selected-analysis .graph-actions:not(:empty) {
   margin-top: 14px;
 }
 .selected-analysis > p {
@@ -572,7 +570,6 @@
   font-size: 14px;
 }
 .selected-analysis .outlined {
-  margin-top: 14px;
   color: var(--accent);
   text-align: left;
 }

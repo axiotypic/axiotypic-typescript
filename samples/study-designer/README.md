@@ -3,8 +3,8 @@
 This is the browser version of the [.NET Study Designer sample][original]. It runs entirely in TypeScript.
 The app keeps your entries in memory as you switch pages. Reloading starts a new study.
 
-- **Power and assurance** at `/power` compares sizes for two equal groups, one group or paired changes.
-  Start with a blank gain to compare precision. Enter the improvement you expect to see the full plan.
+- **Power and assurance** at `/power` compares sizes for two equal groups, one group, paired changes or
+  a regression from the graph. For the first three designs, leave the gain blank to compare precision.
 - **Causal graph** at `/causal` starts with the seven-variable tutoring example. Edit the graph or start
   a new one. Choose a cause, an outcome and the variables to adjust for. The [causal package][causal]
   checks whether this choice allows you to estimate the total effect under the assumptions in the graph.
@@ -34,6 +34,20 @@ the current inputs. After building, save it as `samples/study-designer/example.m
 `node samples/study-designer/example.mts` from the repository root to use the workspace library.
 
 ## Plan a regression
+
+Open **Causal graph**, choose **Compare** and select **Plan this study in Power and assurance**.
+The action appears when the selected adjustment is valid, the spread is positive and the total
+effect exceeds `1e-9` in magnitude. The planner starts with the same regression, number of people,
+target and one-sided p-value test at level 0.025.
+
+The planner uses its current score standard deviation to convert the effect to points. It uses
+10 points if that field is empty, outside the allowed range or would give a gain below `1e-9` points.
+The standard deviation of plausible gains starts at half the gain, with a minimum of `1e-9` points.
+The planner keeps your choice of whether the gain is uncertain.
+
+Switch pages to edit the graph or planner independently. Choose **Plan this study in Power and
+assurance** again to replace the plan with your latest selection. You can try another design in
+the planner and return to **From the causal graph**. **Reset** clears the plan and keeps the graph.
 
 The [regression calculation](src/regression.ts) takes the spread and the number of variables to adjust
 for from a causal graph. It needs no observations. The spread factor is the ratio of the remaining
@@ -169,8 +183,8 @@ The graph tests check the [file format][files] and all 32 choices in the recorde
 The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
 Moving a variable keeps the results. A new calculation stops the old worker and ignores late replies.
 Playwright opens the built app in each browser to test routes, validation, pointer and keyboard edits,
-undo and redo, and file uploads and downloads. The Chromium test also compiles and runs the
-code from the planner.
+undo and redo, file uploads and downloads, and the move from the graph to the planner.
+The Chromium test also runs the generated TypeScript from both pages.
 
 The app is a private workspace package. React and TanStack are dependencies of the sample alone.
 

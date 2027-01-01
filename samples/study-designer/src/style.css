@@ -490,6 +490,25 @@ dialog button {
   gap: 14px;
   align-self: start;
 }
+.formula {
+  font:
+    600 15px/1.55 ui-monospace,
+    monospace;
+}
+.regression {
+  padding: 12px 14px;
+  background: var(--soft);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.regression .formula {
+  color: var(--accent);
+  font-size: 14px;
+}
+.regression p {
+  margin-top: 6px;
+  font-size: 14px;
+}
 .planner .inputs input,
 .planner .inputs select {
   height: 39px;
