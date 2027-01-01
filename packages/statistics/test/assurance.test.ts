@@ -5,6 +5,27 @@ import { expectNear } from './accuracy.ts'
 const plan = PlannedTTest.twoSample(10, 'Greater', 0.025)
 const gains = new NormalDistribution(5, 3)
 
+// For independent standard normals Z and E, the fraction of the circle where Z and spread Z + E are positive.
+function bothPositive(spread: number): number {
+  return 0.25 + Math.atan(spread) / (2 * Math.PI)
+}
+
+test.each([
+  [0.01, 0.025],
+  [1, 0.025],
+  [100, 0.025],
+  [1000, 1e-6],
+])('assurance with two degrees of freedom, a spread of %d and a level of %d', (spread, level) => {
+  // With two per group the estimate Y = spread Z + E has standard error 1. Its squared estimated standard error is
+  // exponential with mean 1, so at Y > 0 the test succeeds with probability 1 - exp(-(Y / cutoff)²).
+  // Weighting the normal density by this exponential scales both its mass and its spread by k.
+  const cutoff = (1 - 2 * level) / Math.sqrt(2 * level * (1 - level))
+  const k = 1 / Math.sqrt(1 + (2 * (1 + spread ** 2)) / cutoff ** 2)
+  const expected = bothPositive(spread) - k * bothPositive(k * spread)
+  const unit = PlannedTTest.twoSample(1, 'Greater', level)
+  expectNear(unit.getProbabilityOfSuccess(2, new NormalDistribution(0, spread)), expected, 1e-13, 'assurance')
+})
+
 test('a gain of five points with a standard deviation of three first reaches 80% assurance at 148 per group', () => {
   expectNear(plan.getProbabilityOfSuccess(64, gains), 0.666861006247886, 1e-12, 'assurance at 64')
   const result = plan.findSize(0.8, gains)
