@@ -3,14 +3,34 @@
 This is the browser version of the [.NET Study Designer sample][original]. It runs entirely in TypeScript.
 The app keeps your entries in memory as you switch pages. Reloading starts a new study.
 
-- **Power and assurance** at `/power` currently compares the precision of different sample sizes.
-  The standard error describes how much the estimate would vary across repeated studies.
-  For two groups of 64 people and a score standard deviation of 10 points, it is 1.77 points.
-  For paired changes, enter the standard deviation of the changes within pairs.
+- **Power and assurance** at `/power` compares sizes for two equal groups, one group or paired changes.
+  Start with a blank gain to compare precision. Enter the improvement you expect to see the full plan.
 - **Causal graph** at `/causal` shows three variables from the tutoring example. Edit the labels to
   describe another study in which one variable affects both the cause and the outcome.
 
-The [power calculations][power] and [graph editor][graph] are separate parts of the port.
+## Plan a study
+
+Choose **Try a 5-point gain**. The example assumes a score standard deviation of 10 points, two groups
+of 64 people and a one-sided t-test at level 0.025. If the true gain is exactly 5 points, the test
+has an 80.1% chance of finding it. This is its **power**.
+
+Suppose the true gain could vary. The example uses a normal distribution with mean 5 and standard
+deviation 3. **Assurance** is the chance that the gain is real and the test finds it. At 64 people
+per group this chance is 66.7%. An 80% target needs 148 people per group. Try 98%. Only 95.2% of the
+plausible effects are gains, so even a study of unlimited size would fall short.
+
+The planner accepts up to 100,000 people per group, people in one group or pairs. For paired changes,
+enter the standard deviation of the changes within pairs. A size search stops at 1,000,000. If the
+target is possible beyond that limit, the page says so.
+
+For a two-sided test, power counts significant gains and losses. Assurance counts only a significant
+gain when the true effect is positive. The planner uses a one-sided test at half the level for that
+calculation. Clear **The gain is uncertain** to see the smallest gain detectable at the target power.
+
+**Copy report** copies Markdown as plain text and HTML for a document editor. If the browser blocks
+clipboard access, select either format and copy it manually. **Show code** gives the TypeScript for
+the current inputs. After building, save it as `samples/study-designer/example.mts` and run
+`node samples/study-designer/example.mts` from the repository root to use the workspace library.
 
 ## Run locally
 
@@ -43,13 +63,13 @@ pnpm exec playwright install --only-shell chromium firefox webkit
 pnpm test:browsers
 ```
 
-Node.js and the three browsers run the same tests of [the calculation](src/precision.ts) against the
+Node.js and the three browsers run the same tests of [the planner](src/planner.ts) against the
 [recorded .NET examples](../../docs/study-designer-references.md). [The worker](src/precision.worker.ts)
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
-Playwright also opens the built app in each browser to test the routes, validation and edits.
+Changing only the planned size reuses the previous size searches. Playwright opens the built app
+in each browser to test the routes, validation, edits and report formats. The Chromium test also
+compiles and runs the code from the page.
 
 The app is a private workspace package. React and TanStack are dependencies of the sample alone.
 
 [original]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner
-[power]: https://github.com/axiotypic/axiotypic-typescript/issues/26
-[graph]: https://github.com/axiotypic/axiotypic-typescript/issues/28
