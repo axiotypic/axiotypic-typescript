@@ -59,7 +59,12 @@ const SQRT_LOG_EIGHT = 1.4420268866008827
 
 /** Gets the probability above a `y` that isn't negative, as an exponent and what to multiply its exponential by. */
 export function getNormalTail(y: number): readonly [exponent: number, factor: number] {
-  return [getNormalExponent(y), (correctSquare(y) * sumChebyshev(SCALED_TAIL, 1 - 10 / (y + 5))) / (y + 5)]
+  return [getNormalExponent(y), getScaledNormalTail(y, correctSquare(y))]
+}
+
+/** Gets the upper probability at a nonnegative y times exp(y² / 2), even when the probability rounds to zero. */
+export function getScaledNormalTail(y: number, correction = 1): number {
+  return (correction * sumChebyshev(SCALED_TAIL, 1 - 10 / (y + 5))) / (y + 5)
 }
 
 /** Gets the density at `y` of the distribution with this standard deviation and a mean of 0, in units of it. */

@@ -1,7 +1,7 @@
 # @axiotypic/statistics
 
 Summarizes readings, fits a straight line to them, estimates how fast a running total grows, and calculates with the
-normal, Student t, beta and gamma distributions. The results are those of
+normal, Student t, noncentral t, beta and gamma distributions. The results are those of
 [Axiotypic.Statistics](https://github.com/axiotypic/axiotypic-dotnet), the .NET library, and match it closely. The
 package has no dependencies.
 
@@ -143,6 +143,7 @@ new BetaDistribution(8, 4).getInterval(0.95) // From 0.390 to 0.891
 | --- | --- |
 | `NormalDistribution` | The mean and the standard deviation, which are 0 and 1 if you give none |
 | `StudentTDistribution` | The degrees of freedom, from 0.01 to 1e15, then a location and a scale, which are 0 and 1 if you give none |
+| `NoncentralStudentTDistribution` | The degrees of freedom, from 0.01 to 1e15, and the noncentrality, from -1e15 to 1e15 |
 | `BetaDistribution` | The two shapes, each from 0.005 to 5e14 |
 | `GammaDistribution` | The shape, from 0.005 to 5e14, and the rate, which is 1 over the scale |
 
@@ -163,6 +164,25 @@ digits, and can be 0. Where a density or a probability is itself too small for a
 An argument of a distribution that is `NaN` gives `NaN`. A parameter, probability or level that isn't valid throws a
 `RangeError`. The message never contains the value.
 
+### Power of a t-test
+
+Power is the chance that a test detects a difference of a given size. Suppose two groups have 64 people each.
+The true difference in their means is half a population standard deviation. The standard error of the difference
+is `√(2 / 64)` in the same units. Dividing the difference by this standard error gives the noncentrality.
+
+```ts
+import { NoncentralStudentTDistribution, StudentTDistribution } from '@axiotypic/statistics'
+
+const degrees = 64 + 64 - 2
+const cutoff = new StudentTDistribution(degrees).upperQuantile(0.025)
+const t = new NoncentralStudentTDistribution(degrees, 0.5 / Math.sqrt(2 / 64))
+const power = t.upperProbability(cutoff) + t.cumulativeProbability(-cutoff) // About 0.8015
+```
+
+The two-sided test puts half of its 5% level in each tail. The central t gives the cutoff under no difference.
+The noncentral t gives the chance of crossing it in either direction when the difference is real. Both account
+for the fact that the test estimates the standard deviation from the samples.
+
 ## Accuracy
 
 Each number in a summary, for a line or for a growth rate is the exact result, rounded once to the nearest `number`. The
@@ -173,8 +193,15 @@ They compare growth rates with the `quasipoisson` family of `glm` in R.
 On a desktop computer, a line through 1,000 points takes about 0.3 ms, and one through 100,000 points about 40 ms.
 A growth rate takes about twice as long.
 
-The tests compare each distribution with values that mpmath calculated with at least 50 digits, for probabilities from
-1e-300, and with results recorded from .NET. They run in Node.js, Chromium, Firefox and WebKit.
+The tests run in Node.js, Chromium, Firefox and WebKit. For the noncentral t they use
+[reference values][noncentral] from the .NET repository. The tests compare both tails at 630 points, down to a
+probability of `4.6e-286`. The noncentrality in these cases ranges from -300 to 10 million. A large value can cost
+digits when the test statistic is close to it.
+
+[noncentral]: https://github.com/axiotypic/axiotypic-dotnet/blob/f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea/numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/noncentral_t.py
+
+For the other distributions, the tests compare results with values that mpmath calculated with at least 50 digits,
+for probabilities from 1e-300, and with results recorded from .NET.
 
 In 7,000 random cases, with parameters over the whole of each range, no relative error was larger than this:
 
@@ -188,8 +215,9 @@ changes with the value, such as with 0.01 degrees of freedom.
 
 ## Size
 
-After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB, and `fitLine`
-or `estimateGrowthRate` 5.2 KB, because their intervals need that distribution. The whole package adds 7.6 KB.
+After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB and
+`NoncentralStudentTDistribution` 5.8 KB. Each of `fitLine` and `estimateGrowthRate` adds 5.2 KB because its
+intervals need the central t distribution. The whole package adds 9.1 KB.
 
 ## Differences from .NET
 

@@ -4,6 +4,7 @@ import {
   BetaDistribution,
   type ContinuousDistribution,
   GammaDistribution,
+  NoncentralStudentTDistribution,
   NormalDistribution,
   StudentTDistribution,
 } from '../src/index.ts'
@@ -140,6 +141,7 @@ describe('arguments', () => {
   const all = [
     new NormalDistribution(),
     new StudentTDistribution(5),
+    new NoncentralStudentTDistribution(5, 2),
     new GammaDistribution(2, 1),
     new BetaDistribution(2, 3),
   ]
