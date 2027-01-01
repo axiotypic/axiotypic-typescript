@@ -11,7 +11,8 @@ export function sizeError(size: number, minimum = 2) {
 }
 
 export function spreadError(spread: number, minimum = 0.001) {
-  if (!(spread >= minimum && spread <= 100_000)) return `Enter a number from ${minimum} to 100,000.`
+  if (!Number.isFinite(spread) || spread < minimum || spread > 100_000)
+    return `Enter a number from ${minimum} to 100,000.`
   return undefined
 }
 

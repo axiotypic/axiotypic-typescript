@@ -42,10 +42,16 @@ export function simulationProblems(input: SimulationPlan, sizes: readonly number
     gain: spreadError(input.gain),
     standardDeviation: spreadError(input.standardDeviation),
     gainStandardDeviation: gainStandardDeviation === null ? undefined : spreadError(gainStandardDeviation),
-    priorMean: Math.abs(priorMean) <= 100000 ? undefined : 'Enter a number from -100,000 to 100,000.',
+    priorMean:
+      Number.isFinite(priorMean) && Math.abs(priorMean) <= 100000
+        ? undefined
+        : 'Enter a number from -100,000 to 100,000.',
     priorStandardDeviation: spreadError(input.priorStandardDeviation),
     narrowWidth: spreadError(input.narrowWidth),
-    claimAbove: claimAbove >= 0.5 && claimAbove <= 0.999 ? undefined : 'Enter a probability from 0.5 to 0.999.',
+    claimAbove:
+      Number.isFinite(claimAbove) && claimAbove >= 0.5 && claimAbove <= 0.999
+        ? undefined
+        : 'Enter a probability from 0.5 to 0.999.',
   }
 }
 
