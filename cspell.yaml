@@ -27,12 +27,14 @@ overrides:
 words:
   - arethetypeswrong
   - axiotypic
+  - catr
   - chebyshev
   - clenshaw
   - dagitty
   - dataframe
   - datetimeoffset
   - dlmf
+  - dtype
   - exponentials
   - feedz
   - frankbuckley
@@ -40,6 +42,7 @@ words:
   - kiritimati
   - knip
   - kronrod
+  - lehmer
   - logit
   - mpmath
   - noda
@@ -51,7 +54,9 @@ words:
   - publint
   - quadpack
   - quasipoisson
+  - rasch
   - roundings
+  - safetensors
   - scipy
   - tanstack
   - trefethen
