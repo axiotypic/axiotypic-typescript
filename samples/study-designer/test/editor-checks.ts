@@ -119,6 +119,7 @@ export async function checkEditor(page: Page) {
   await paste.fill('dag { A [e] B [o] A -> B }')
   await button('Open text').click()
   await page.getByText(/Each arrow starts at 0.2/).waitFor()
+  await page.locator('#add-variable:focus').waitFor()
   await button('Arrow from A to B').press('r')
   await button('Arrow from B to A').waitFor()
   await button('Delete arrow').click()
@@ -133,8 +134,19 @@ export async function checkEditor(page: Page) {
   await field('Variable name').fill('C')
   await field('Variable name').press('Enter')
   await button('Arrow from A to B').press('Enter')
-  await page.getByRole('combobox', { name: 'To', exact: true }).selectOption({ label: 'C' })
+  const to = page.getByRole('combobox', { name: 'To', exact: true })
+  // Move on before the next animation frame, while the diagram still has a pending focus request.
+  await to.evaluate((select) => {
+    select.addEventListener('change', () => queueMicrotask(() => document.getElementById('people')?.focus()), {
+      once: true,
+    })
+  })
+  await to.selectOption({ label: 'C' })
   await button('Arrow from A to C').waitFor()
+  const focused = await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => resolve(document.activeElement?.id))),
+  )
+  expect(focused).toBe('people')
   await page.getByRole('combobox', { name: 'Cause', exact: true }).selectOption({ label: 'B' })
   await page.getByRole('combobox', { name: 'Outcome', exact: true }).selectOption({ label: 'C' })
   await field('People').fill('321')

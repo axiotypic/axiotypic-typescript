@@ -29,7 +29,11 @@ interface DraftArrow {
 }
 
 function focus(id: string) {
+  const previous = document.activeElement
   requestAnimationFrame(() => {
+    // The user may already be editing another field by the time the graph renders.
+    const current = document.activeElement
+    if (current !== previous && current?.matches('input, select, textarea')) return
     const element = document.getElementById(id)
     element?.focus()
     if (element instanceof HTMLInputElement) element.select()
