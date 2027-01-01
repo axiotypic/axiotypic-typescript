@@ -76,6 +76,38 @@ pnpm --filter study-designer dev
 
 Open the local URL that Vite prints. The root path opens `/power`.
 
+## Plan a regression
+
+The [regression calculation](src/regression.ts) takes the spread and the number of variables to adjust
+for from a causal graph. It needs no observations. The spread factor is the ratio of the remaining
+variation in the outcome to that in the cause, measured in standard deviations after adjustment.
+Multiply it by the score standard deviation to plan a study in points. A gain is a positive improvement,
+even when a decrease in the outcome is better. Regression uses the p-value test only.
+
+With `n` people and `k` adjustment variables, the regression estimates an intercept, the effect of the
+cause and `k` other coefficients. That leaves `n - k - 2` degrees of freedom. The planned standard error
+is `spread / sqrt(n - k - 3)`, so the search starts at `k + 4` people. At every size the planner uses
+a one-sample t-test with the same degrees of freedom and standard error.
+
+In the [tutoring example](../../docs/study-designer-references.md#graphs-and-regression), adjusting for
+prior grade and exam version gives a spread factor of 0.79694. A gain of 2 points on a scale with a
+standard deviation of 10 gives 85.1% power at 150 people. If the gain has a normal distribution with
+mean 2 and standard deviation 1, assurance is 71.8%. The one-sided test at level 0.025 needs 132 people
+for 80% power or 231 for 80% assurance.
+
+To run this example on its own, save it as `samples/study-designer/example.mts` and run
+`pnpm build` followed by `node samples/study-designer/example.mts` at the repository root.
+
+```ts
+import { NormalDistribution } from '@axiotypic/statistics'
+import { regressionTest } from './src/regression.ts'
+
+const test = regressionTest(10 * 0.7969435661444589, 2, 'Greater', 0.025)
+const gains = new NormalDistribution(2, 1)
+console.log(test.getPower(150, 2), test.getProbabilityOfSuccess(150, gains))
+console.log(test.findSize(0.8, 2, 1_000_000).size, test.findSize(0.8, gains, 1_000_000).size)
+```
+
 ## Build and serve the static files
 
 ```shell
