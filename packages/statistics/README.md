@@ -1,6 +1,6 @@
 # @axiotypic/statistics
 
-Summarizes readings, fits a straight line to them, estimates how fast a running total grows, and calculates with the
+Summarizes readings, fits straight lines, estimates growth rates and plans t-tests. It also calculates with the
 normal, Student t, noncentral t, beta and gamma distributions. The results are those of
 [Axiotypic.Statistics](https://github.com/axiotypic/axiotypic-dotnet), the .NET library, and match it closely. The
 package has no dependencies.
@@ -122,6 +122,62 @@ To leave out missing values, filter them first. For a line, take out the whole p
 reading before you work out the gains, so that the next gain covers the longer time. If a total can fall,
 `estimateGrowthRate` doesn't suit it, and leaving out the falls would make the rate too high.
 
+## Plan a t-test
+
+Suppose scores in two groups have a standard deviation of 10 points. A gain of 5 points would matter.
+How many people does each group need for an 80% chance of detecting that gain?
+
+```ts
+import { PlannedTTest } from '@axiotypic/statistics'
+
+const plan = PlannedTTest.twoSample(10, 'Greater', 0.025)
+plan.getPower(63, 5) // 0.7952
+plan.getPower(64, 5) // 0.8015
+plan.findSize(0.8, 5).size // 64 per group, 128 in total
+plan.findEffect(64, 0.8) // 4.991 points
+```
+
+Choose the effect and standard deviation before the study. The calculations assume independent observations
+from normal populations. For pairs, these assumptions apply to the differences within pairs.
+
+| Method | Standard deviation to give | What size counts |
+| --- | --- | --- |
+| `PlannedTTest.oneSample` | Of the values compared with a fixed reference | Observations |
+| `PlannedTTest.paired` | Of the differences within pairs | Pairs |
+| `PlannedTTest.twoSample` | The same in both groups | Observations in each of two equal groups |
+
+The second argument selects the direction. `'Greater'` looks for a positive difference, `'Less'` a negative
+difference and `'TwoSided'` either sign. For two groups the difference is the first mean minus the second.
+The third argument is the significance level, the chance of a significant result when the true difference
+is zero. The defaults are `'TwoSided'` and `0.05`.
+
+`getPower(size, effect)` gives the probability of a significant result. `getResult(size, effect)` also gives
+the standard error, degrees of freedom and two measures of error among significant results. For example,
+with 20 people per group, a true difference of 2 points and a two-sided test at 5%:
+
+```ts
+const result = PlannedTTest.twoSample(10).getResult(20, 2)
+result.power // 0.0946
+result.wrongSignRate // 0.0527, about 1 in 19 significant estimates has the wrong sign
+result.exaggeration // 3.77, the average absolute significant estimate is about 7.54 points
+```
+
+Both error measures are `NaN` when the true effect is zero.
+
+`findEffect(size, target)` gives the smallest detectable effect in the original units. It returns a negative
+value for `'Less'` and a positive value otherwise. `findSize(target, effect, largestSize)` searches up to
+`largestSize`, which defaults to 1,000,000. Check the result's `status` before using its `size`.
+
+| Status | Size | Probability |
+| --- | --- | --- |
+| `Found` | First whole size that reaches the target | Power at that size |
+| `LargestSizeTooSmall` | `null`. A larger study could reach the target. | Power at the search limit |
+| `OutOfReach` | `null`. The effect is zero or points the wrong way for a one-sided test. | Power at the search limit |
+
+The standard deviation must be positive and finite. The effect must be finite. Sizes are whole numbers from
+2 to 2,147,483,647. The level must be at least `1e-12` and below 0.5. Target power must be above the level
+and below 1. Invalid arguments throw a `RangeError`.
+
 ## Distributions
 
 ```ts
@@ -217,7 +273,7 @@ changes with the value, such as with 0.01 degrees of freedom.
 
 After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB and
 `NoncentralStudentTDistribution` 5.8 KB. Each of `fitLine` and `estimateGrowthRate` adds 5.2 KB because its
-intervals need the central t distribution. The whole package adds 9.1 KB.
+intervals need the central t distribution. `PlannedTTest` adds 8.4 KB. The whole package adds 10.6 KB.
 
 ## Differences from .NET
 
@@ -227,6 +283,8 @@ intervals need the central t distribution. The whole package adds 9.1 KB.
   origin.
 - **Growth rates.** `estimateGrowthRate` is `GrowthRate.Estimate`. If the standard error is too large for a number, the
   upper end of the interval is `Infinity`, but .NET can give a finite one.
+- **Planned t-tests.** `PlannedTTest` covers a fixed effect. The .NET library also plans for uncertain effects,
+  interval widths and a known standard error.
 - **Rounding.** .NET rounds as it adds, so its last digits can differ. Where values nearly cancel, more can: the mean of
   `1e16`, `1` and `-1e16` is 1/3 here and 0 in .NET.
 - **Logarithms of probabilities.** .NET has none for these distributions.
