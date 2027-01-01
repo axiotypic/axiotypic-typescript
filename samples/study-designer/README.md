@@ -3,10 +3,11 @@
 This is the browser version of the [.NET Study Designer sample][original]. It runs entirely in TypeScript.
 The app keeps your entries in memory as you switch pages. Reloading starts a new study.
 
-- **Power and assurance** at `/power` compares sizes for two equal groups, one group or paired changes.
-  Start with a blank gain to compare precision. Enter the improvement you expect to see the full plan.
-- **Causal graph** at `/causal` shows three variables from the tutoring example. Edit the labels to
-  describe another study in which one variable affects both the cause and the outcome.
+- **Power and assurance** at `/power` compares sizes for two equal groups, one group, paired changes or
+  a regression from the graph. For the first three designs, leave the gain blank to compare precision.
+- **Causal graph** at `/causal` starts with the seven-variable tutoring example. Edit the graph or start
+  a new one. Choose a cause, an outcome and the variables to adjust for. The [causal package][causal]
+  checks whether this choice allows you to estimate the total effect under the assumptions in the graph.
 
 ## Plan a study
 
@@ -32,6 +33,38 @@ clipboard access, select either format and copy it manually. **Show code** gives
 the current inputs. After building, save it as `samples/study-designer/example.mts` and run
 `node samples/study-designer/example.mts` from the repository root to use the workspace library.
 
+## Edit a causal graph
+
+Add up to 15 variables. Names must be unique ignoring case and can have up to 40 characters.
+Use **Selection** to reach an item even if another covers it. Clear **Measured** to mark a variable as
+hidden. Only measured variables other than the cause and outcome can be adjustment variables.
+
+| Action | How to do it |
+| --- | --- |
+| Select and edit | Click an item or Tab to it and press Enter. Press Enter again to edit the name or effect. |
+| Move a variable | Drag it or use the arrow keys. Hold Shift for a larger step. Escape cancels a drag. |
+| Draw an arrow | Drag the plus on a variable to another variable, or use **Add arrow** and choose both ends. |
+| Reconnect an arrow | Drag either end of a selected arrow, or change **From** or **To**. The effect stays the same. |
+| Reverse or delete | Select the arrow and press R to reverse it. Delete removes an arrow or a variable and its arrows. |
+| Arrange | Place each cause above its effects. Moving variables leaves the results unchanged. |
+| Undo or redo | Use Ctrl or Command with Z to undo. Add Shift to redo. Opening a graph also counts as an edit. |
+
+Each arrow gives the change in the effect variable, in standard deviations, for a one-standard-deviation
+increase in its cause. Enter a value from −2 to 2. A new arrow starts at 0.2. An arrow that would make a
+loop leaves the graph unchanged. The editor shows the path that would close the loop.
+
+## Exchange graphs
+
+Use **Save graph** to download a version 1 `study-designer-causal-graph` JSON file for the
+[Windows app][files]. It keeps the names, measured states, positions, arrows, effects, cause, outcome,
+adjustments, number of people and target power. You can save a study before you finish choosing the variables.
+
+Use **Open** to choose a UTF-8 file or paste JSON or [DAGitty text][causal]. The limit is 1,000,000 bytes.
+The reader rejects duplicate JSON keys, unknown fields and missing references. DAGitty stores no effects,
+so check the initial value of 0.2 on each arrow. The editor fits a complete set of positions to the canvas.
+If any are missing, it arranges the whole graph. With multiple exposures or outcomes, the editor uses the
+first declared variable in each role.
+
 ## Run locally
 
 Use Node.js 26 and the pnpm version in the root `package.json`. Run these commands at the repository root.
@@ -42,6 +75,53 @@ pnpm --filter study-designer dev
 ```
 
 Open the local URL that Vite prints. The root path opens `/power`.
+
+## Plan a regression
+
+Open **Causal graph**, choose **Compare** and select **Plan this study in Power and assurance**.
+The action appears when the selected adjustment is valid, the spread is positive and the total
+effect exceeds `1e-9` in magnitude. The planner starts with the same regression, number of people,
+target and one-sided p-value test at level 0.025.
+
+The planner converts the effect to points using the current score standard deviation. It uses a
+standard deviation of 10 points if the field is empty or invalid, or if the gain would fall outside
+the range from `1e-9` to 100,000 points.
+The standard deviation of plausible gains starts at half the gain, with a minimum of `1e-9` points.
+The planner keeps your choice of whether the gain is uncertain.
+
+Switch pages to edit the graph or planner independently. Choose **Plan this study in Power and
+assurance** again to replace the plan with your latest selection. You can try another design in
+the planner and return to **From the causal graph**. **Reset** clears the plan and keeps the graph.
+
+The [regression calculation](src/regression.ts) takes the spread and the number of variables to adjust
+for from a causal graph. It needs no observations. The spread factor is the ratio of the remaining
+variation in the outcome to that in the cause, measured in standard deviations after adjustment.
+Multiply it by the score standard deviation to plan a study in points. A gain is a positive improvement,
+even when a decrease in the outcome is better. Regression uses the p-value test only.
+
+With `n` people and `k` adjustment variables, the regression estimates an intercept, the effect of the
+cause and `k` other coefficients. That leaves `n - k - 2` degrees of freedom. The planned standard error
+is `spread / sqrt(n - k - 3)`, so the search starts at `k + 4` people. At every size the planner uses
+a one-sample t-test with the same degrees of freedom and standard error.
+
+In the [tutoring example](../../docs/study-designer-references.md#graphs-and-regression), adjusting for
+prior grade and exam version gives a spread factor of 0.79694. A gain of 2 points on a scale with a
+standard deviation of 10 gives 85.1% power at 150 people. If the gain has a normal distribution with
+mean 2 and standard deviation 1, assurance is 71.8%. The one-sided test at level 0.025 needs 132 people
+for 80% power or 231 for 80% assurance.
+
+To run this example on its own, save it as `samples/study-designer/example.mts` and run
+`pnpm build` followed by `node samples/study-designer/example.mts` at the repository root.
+
+```ts
+import { NormalDistribution } from '@axiotypic/statistics'
+import { regressionTest } from './src/regression.ts'
+
+const test = regressionTest(10 * 0.7969435661444589, 2, 'Greater', 0.025)
+const gains = new NormalDistribution(2, 1)
+console.log(test.getPower(150, 2), test.getProbabilityOfSuccess(150, gains))
+console.log(test.findSize(0.8, 2, 1_000_000).size, test.findSize(0.8, gains, 1_000_000).size)
+```
 
 ## Build and serve the static files
 
@@ -55,6 +135,39 @@ directory at the site root. Return `index.html` for `/power` and `/causal` so th
 fresh visit or reload. Serve the files under `/assets/` directly, including the worker script.
 The host needs no .NET or Node.js runtime.
 
+## Compare adjustments
+
+Start with the tutoring graph and choose **Compare**. With prior grade and exam version, 132 people
+give 80% power. With prior grade alone, you need 178. Choose **Use** on the row with no adjustment.
+The estimate rises to 0.36 even though the total effect is 0.20. Prior grade affects both tutoring
+and score. Increasing the study size makes the wrong estimate more precise.
+
+Solid green arrows carry the effect. Dashed orange arrows show a path that explains the bias. Select
+**Prior grade** and clear **Measured**. No adjustment can then answer the question. Try measuring
+prior grade or assigning tutoring at random. Random assignment removes incoming arrows and changes
+the spread of some outcomes. The sample rescales the remaining effects to the new spreads.
+Use **Undo** to return to the original design.
+
+The [model](src/linear-model.ts) gives each variable variance one. It adds the products of the effects
+along all causal paths. It builds the covariance matrix in causal order and uses a Cholesky factorization
+to calculate the regression coefficient and spread after adjustment. If the causes of any variable
+explain more than 99.9% of its variance, the sample asks you to reduce their effects and withholds the
+estimates. The graph determines validity even when biases happen to cancel.
+
+The [comparison](src/analysis.ts) uses a one-sided test at level 0.025 in the direction of the
+estimated coefficient. A significant result can reflect bias. Only a valid choice with an effect
+larger than `1e-9` in magnitude gets a size search, up to 100,000 people.
+
+With up to ten eligible variables the sample checks every subset. For larger graphs it checks the
+current choice, no adjustment, each variable alone, up to 50 minimal valid sets, the optimal set when
+available and the measured causes of either endpoint that do not follow from the cause. A minimal
+set loses validity if you remove any member.
+
+**Predictions** lists up to 100 pairs that should be independent, sometimes only after holding other
+variables constant. The page and report flag partial results. **Copy report** includes the assumptions,
+the selected analysis, the comparison and predictions. **Show code** reproduces the report from the
+graph in the workspace. It uses the same steps to run TypeScript as the power planner.
+
 ## Test the sample
 
 ```shell
@@ -66,9 +179,14 @@ pnpm test:browsers
 Node.js and the three browsers run the same tests of [the planner](src/planner.ts) against the
 [recorded .NET examples](../../docs/study-designer-references.md). [The worker](src/precision.worker.ts)
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
+The graph tests check the [file format][files] and all 32 choices in the recorded tutoring study.
 Changing only the planned size reuses the previous size searches. Playwright opens the built app
-in each browser to test the routes, validation, edits and report formats. The Chromium test also
-compiles and runs the code from the page.
+in each browser to test the routes, validation, edits, report formats and the transfer from the graph
+to the planner. The Chromium test also runs the generated TypeScript from both pages.
+
+The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
+Moving a variable keeps the results. A new calculation stops the old worker and ignores late replies.
+The Chromium test checks that the generated TypeScript reproduces the comparison report.
 
 The app is a private workspace package. React and TanStack are dependencies of the sample alone.
 
@@ -76,7 +194,8 @@ The app is a private workspace package. React and TanStack are dependencies of t
 
 Call [fitStudy](src/fit-study.ts) with observations, prior settings and an unsigned 64-bit analysis
 seed. Supply one array of measurements or paired changes in `changed` and set `usual` to `null`.
-For two groups, supply both arrays with the same length. The simulated gain stays with the caller.
+Supply at least two finite scores per group with no missing entries. For two groups, supply arrays
+of the same length. The simulated gain stays with the caller.
 
 ```ts
 const controller = new AbortController()
@@ -99,3 +218,5 @@ The [Bayesian benchmark](test/benchmark/README.md) runs the same worker in three
 CI tests the calculations and worker behavior. Run the timing measurements separately.
 
 [original]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner
+[causal]: ../../packages/causal/README.md
+[files]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/src/StudyDesigner.Core/Causal/GraphFile.cs

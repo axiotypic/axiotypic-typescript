@@ -8,6 +8,7 @@ calculations.
 | --- | --- |
 | [`@axiotypic/causal`](packages/causal/README.md) | Reads DAGitty graphs and checks which variables to adjust for when estimating a total effect |
 | [`@axiotypic/data-frames`](packages/data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
+| [`@axiotypic/item-response`](packages/item-response/README.md) | Turns a person's answers to test items with known values into a score with an error |
 | [`@axiotypic/statistics`](packages/statistics/README.md) | Summarizes samples, fits straight lines, estimates growth rates, plans t-tests and calculates with the normal, Student t, noncentral t, beta and gamma distributions |
 | [`@axiotypic/values`](packages/values/README.md) | Reads, writes and calculates with dates, ages and decimals |
 
@@ -17,7 +18,7 @@ The packages have not reached version 1.0.0, so a new release can change an API.
 ## Try Study Designer
 
 [Study Designer](samples/study-designer/README.md) is a React and TanStack sample that runs in the browser.
-Compare the sizes needed to detect a gain, allow for uncertainty about the gain and explore a simple causal graph.
+Compare sizes for detecting a gain, allow for uncertainty and edit causal graphs that the Windows app can open.
 
 ## Install a package
 

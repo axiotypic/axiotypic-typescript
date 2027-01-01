@@ -14,6 +14,7 @@ export async function fitStudy(
   const worker = create()
   const cleanup = new AbortController()
   try {
+    signal?.throwIfAborted()
     return await new Promise<Result['answer']>((resolve, reject) => {
       // Ignore a late response once the promise has settled.
       signal?.addEventListener(
@@ -28,8 +29,9 @@ export async function fitStudy(
       })
       worker.addEventListener('error', (event) => reject(new Error(event.message)))
       worker.addEventListener('messageerror', () => reject(new Error('Could not read the fit result.')))
+      const { data, prior, seed } = study
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Dedicated worker.
-      worker.postMessage(study)
+      worker.postMessage({ data, prior, seed } satisfies Study)
     })
   } finally {
     cleanup.abort()

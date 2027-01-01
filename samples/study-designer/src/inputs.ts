@@ -1,10 +1,25 @@
-import { type Design, type Plan, sizeError, spreadError } from './precision.ts'
+import { type Plan, sizeError, spreadError } from './precision.ts'
+import { minimumSize, type RegressionDesign } from './regression.ts'
 
-export const designs = { TwoSample: 'Two equal groups', OneSample: 'One group', Paired: 'Paired changes' }
-export const units = { TwoSample: 'People per group', OneSample: 'People', Paired: 'Pairs' }
+export const designs = {
+  TwoSample: 'Two equal groups',
+  OneSample: 'One group',
+  Paired: 'Paired changes',
+  Regression: 'From the causal graph',
+}
+export const units = { TwoSample: 'People per group', OneSample: 'People', Paired: 'Pairs', Regression: 'People' }
+export const minimumRegressionAmount = 1e-9
 export const claims = { GainOnly: 'Gain only (one-sided)', GainOrLoss: 'Gain or loss (two-sided)' }
 
-export interface StudyInputs extends Plan {
+interface RegressionPlan {
+  design: 'Regression'
+  regression: RegressionDesign
+  analysis: 'PValue'
+  size: number
+  standardDeviation: number
+}
+
+export type StudyInputs = (Plan | RegressionPlan) & {
   gain: number
   gainStandardDeviation: number | null
   claim: keyof typeof claims
@@ -13,7 +28,8 @@ export interface StudyInputs extends Plan {
 }
 
 export const defaults = {
-  design: 'TwoSample' as Design,
+  design: 'TwoSample' as StudyInputs['design'],
+  regression: null as RegressionDesign | null,
   gain: '',
   uncertain: true,
   gainStandardDeviation: '3',
@@ -25,8 +41,8 @@ export const defaults = {
 }
 
 export function readInputs(values: typeof defaults): StudyInputs {
-  return {
-    design: values.design,
+  const { design, regression } = values
+  const fields = {
     claim: values.claim,
     gain: Number(values.gain),
     standardDeviation: Number(values.standardDeviation),
@@ -35,14 +51,26 @@ export function readInputs(values: typeof defaults): StudyInputs {
     level: Number(values.level),
     target: Number(values.targetPercent) / 100,
   }
+  if (design !== 'Regression') return { design, ...fields }
+  if (!regression) throw new RangeError('Choose a regression on the causal graph page.')
+  return { design, regression, analysis: 'PValue', ...fields }
+}
+
+export function smallestSize(input: StudyInputs) {
+  return input.design === 'Regression' ? minimumSize(input.regression.adjusted.length) : 2
 }
 
 export function problems(input: StudyInputs) {
+  // A chain of small effects in a graph can produce a gain below the usual input limit.
+  const minimum = input.design === 'Regression' ? minimumRegressionAmount : 0.001
   return {
-    size: sizeError(input.size),
-    gain: spreadError(input.gain) && 'Enter a gain from 0.001 to 100,000. If lower is better, enter the improvement.',
+    size: sizeError(input.size, smallestSize(input)),
+    gain:
+      spreadError(input.gain, minimum) &&
+      `Enter a gain from ${minimum} to 100,000. If lower is better, enter the improvement.`,
     standardDeviation: spreadError(input.standardDeviation),
-    gainStandardDeviation: input.gainStandardDeviation === null ? undefined : spreadError(input.gainStandardDeviation),
+    gainStandardDeviation:
+      input.gainStandardDeviation === null ? undefined : spreadError(input.gainStandardDeviation, minimum),
     level:
       input.level >= 0.000001 && input.level < 0.5 ? undefined : 'Enter a level from 0.000001 up to, but below, 0.5.',
     // Use the same conversion as the input. 99.9 / 100 rounds just above the literal 0.999.

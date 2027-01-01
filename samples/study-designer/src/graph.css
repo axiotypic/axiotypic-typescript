@@ -1,0 +1,466 @@
+.graph-header,
+.graph-actions,
+.graph-tools,
+.graph-meta,
+.edit-row,
+.file-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.graph-header {
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+.graph-header .intro {
+  margin-bottom: 0;
+}
+.graph-page button {
+  gap: 6px;
+}
+.graph-page button:disabled {
+  color: #8c9ba6;
+  cursor: default;
+  background: transparent;
+}
+.graph-page .filled,
+.graph-page .outlined {
+  padding: 9px 14px;
+  border: 1px solid #c8d5de;
+  background: white;
+  border-radius: 8px;
+}
+.graph-page .filled:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.graph-page .filled:hover:not(:disabled) {
+  background: #00665c;
+}
+.graph-page .outlined:hover {
+  border-color: var(--accent);
+}
+.graph-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: 20px;
+  align-items: start;
+}
+.graph-page .panel.graph-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.graph-tools {
+  padding: 12px 15px;
+  gap: 6px;
+}
+.graph-tools button,
+.edit-row button {
+  padding: 8px 9px;
+}
+.graph-tools button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.graph-tools button:first-child:not(:disabled) {
+  color: var(--accent);
+}
+.graph-tools .spacer {
+  flex: 1;
+}
+.graph-tools button:last-child {
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  padding-left: 16px;
+}
+.drawing {
+  position: relative;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+  background: radial-gradient(#d6e1ea 0.8px, transparent 1px) 1px 1px / 18px 18px #f9fbfd;
+}
+.empty-graph {
+  position: absolute;
+  top: 46%;
+  text-align: center;
+  width: 100%;
+  pointer-events: none;
+}
+.network {
+  display: block;
+  text-anchor: middle;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 14px;
+}
+.network text {
+  pointer-events: none;
+}
+.vertex {
+  cursor: grab;
+  touch-action: none;
+  color: #253f52;
+}
+.vertex:active {
+  cursor: grabbing;
+}
+.vertex.linking {
+  cursor: crosshair;
+}
+.vertex rect {
+  fill: white;
+  stroke: #a8bac9;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 2px 2px #1537580d);
+}
+.vertex text {
+  fill: currentColor;
+  font-weight: 650;
+}
+.vertex .caption {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.vertex.cause {
+  color: #00645a;
+}
+.vertex.cause rect {
+  stroke: #28968c;
+  fill: #e3f7f3;
+}
+.vertex.outcome {
+  color: #244f93;
+}
+.vertex.outcome rect {
+  stroke: #628bc8;
+  fill: #eaf2ff;
+}
+.vertex.adjusted {
+  color: #624798;
+}
+.vertex.adjusted rect {
+  stroke: #a494d0;
+  fill: #f4f0ff;
+}
+.vertex.hidden rect {
+  stroke-dasharray: 5 4;
+}
+.vertex:hover rect,
+.vertex.selected rect,
+.vertex:focus-visible rect {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 4px #00796f42);
+}
+.network [role='button']:focus-visible {
+  outline: none;
+}
+.edge {
+  cursor: pointer;
+  color: #647e92;
+}
+.edge .shaft,
+.network .preview {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  pointer-events: none;
+}
+.edge .coefficient {
+  fill: white;
+  stroke: #cfdae2;
+}
+.edge text {
+  font-size: 12px;
+  font-weight: 550;
+  fill: #40596d;
+  font-variant-numeric: tabular-nums;
+}
+.edge.accent,
+.edge:hover,
+.edge:focus-visible,
+.network .preview {
+  color: var(--accent);
+}
+.edge.accent .shaft,
+.edge:hover .shaft,
+.edge:focus-visible .shaft {
+  stroke-width: 2.5;
+}
+.edge.accent .coefficient,
+.edge:hover .coefficient,
+.edge:focus-visible .coefficient {
+  stroke: currentColor;
+  fill: var(--soft);
+}
+.edge.accent text {
+  fill: #00665b;
+}
+.edge[aria-pressed='true'] .coefficient,
+.edge:focus-visible .coefficient {
+  fill: var(--accent);
+}
+.edge[aria-pressed='true'] text,
+.edge:focus-visible text {
+  fill: white;
+}
+.grip {
+  cursor: crosshair;
+  touch-action: none;
+}
+.grip circle {
+  fill: var(--accent);
+  stroke: white;
+  stroke-width: 2;
+}
+.grip.add-link {
+  visibility: hidden;
+}
+.vertex:hover .grip,
+.vertex.selected .grip,
+.vertex:focus-visible .grip {
+  visibility: visible;
+}
+.network .preview {
+  stroke-dasharray: 6 4;
+}
+.inspector {
+  padding: 16px 20px 20px;
+}
+.inspector p {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.edit-row {
+  align-items: flex-end;
+}
+.edit-row > label:not(.tick-box),
+.edit-row .entry {
+  flex: 1;
+  min-width: 92px;
+}
+.edit-row > label:first-child {
+  max-width: 205px;
+}
+.edit-row:has(#effect) .entry {
+  flex: 0 1 86px;
+}
+.edit-row .tick-box {
+  margin: 0 10px;
+}
+.edit-row input,
+.edit-row select,
+.question input,
+.question select {
+  height: 39px;
+  font-size: 15px;
+}
+.edit-row input {
+  padding-right: 10px;
+}
+.edit-row .remove:hover {
+  background: #fff1ed;
+  color: #ad341b;
+}
+.edit-row p {
+  max-width: 350px;
+  margin: 0 0 0 12px;
+  align-self: center;
+  flex: 1;
+  min-width: 195px;
+}
+.graph-meta {
+  margin: 10px 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.graph-meta span {
+  margin-right: auto;
+}
+.graph-meta button {
+  font-size: 13px;
+}
+.graph-meta svg {
+  width: 15px;
+}
+.question {
+  display: grid;
+  gap: 16px;
+}
+.question > * {
+  min-width: 0;
+}
+.question h2 {
+  margin-bottom: 2px;
+}
+.question fieldset {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 0;
+  margin: 0;
+}
+.question legend {
+  float: left;
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 14px auto 6px;
+  padding: 0;
+}
+.tick-box {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-weight: 450;
+}
+.tick-box input {
+  margin: 0;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.tick-box small {
+  color: var(--muted);
+  margin-left: auto;
+}
+.study-size {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.study-size input {
+  padding-right: 30px;
+}
+.study-size .with-unit span {
+  top: 8px;
+  right: 12px;
+}
+.verdict {
+  border-radius: 9px;
+  background: #fff5de;
+  color: #795216;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.verdict.valid,
+.file-note {
+  background: var(--soft);
+  color: #006559;
+}
+.verdict p {
+  color: inherit;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.file-note {
+  padding: 9px 16px;
+  border: 1px solid #b6ddd6;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  justify-content: space-between;
+}
+.graph-page .open-study {
+  width: min(510px, 93%);
+  max-width: none;
+}
+.open-study button {
+  margin: 0;
+}
+.open-study .outlined {
+  margin: 14px 0 20px;
+}
+.open-study input[hidden] {
+  display: none;
+}
+.open-study textarea {
+  display: block;
+  width: 100%;
+  margin: 8px auto;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #c5d1d9;
+  resize: vertical;
+}
+.open-study .graph-actions {
+  margin-top: 18px;
+  justify-content: flex-end;
+}
+@media (max-width: 1000px) {
+  .graph-grid {
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 14px;
+  }
+  .graph-tools button {
+    font-size: 13px;
+    padding: 6px;
+  }
+}
+@media (max-width: 900px) {
+  .graph-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .graph-header {
+    gap: 16px;
+  }
+}
+@media (max-width: 620px) {
+  .graph-header .intro {
+    font-size: 14px;
+  }
+  .graph-page .graph-actions {
+    gap: 5px;
+  }
+  .graph-page button {
+    font-size: 13px;
+  }
+  .graph-page .outlined,
+  .graph-page .filled {
+    padding: 8px;
+  }
+  .graph-tools {
+    padding: 9px;
+    gap: 3px;
+  }
+  .graph-tools button {
+    padding: 6px 4px;
+  }
+  .graph-tools button:last-child {
+    padding-left: 6px;
+  }
+  .graph-tools button:first-child svg,
+  .graph-tools button:nth-child(2) svg,
+  .graph-tools button:last-child svg {
+    display: none;
+  }
+  .network {
+    font-size: 12px;
+  }
+  .vertex .caption {
+    font-size: 9px;
+    letter-spacing: 0.3px;
+  }
+  .edge text {
+    font-size: 11px;
+  }
+  .graph-meta span {
+    width: 100%;
+  }
+  .inspector {
+    padding: 12px;
+  }
+  .edit-row p {
+    margin: 0;
+  }
+}

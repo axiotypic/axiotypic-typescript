@@ -15,6 +15,12 @@
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/noncentral_t.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/ReferenceValues/catr.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/ReferenceValues/scores.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/ReferenceValues/shape.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/bent.v1.bank",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/mixture.v1.bank",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/normal.v1.bank",
     "values/test/Axiotypic.Values.Tests/Fixtures/values-cases.json"
   ]
 }

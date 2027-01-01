@@ -2,17 +2,19 @@ import { useSelector } from '@tanstack/react-form'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, Sizes } from './comparison.tsx'
 import { Icon } from './icon.tsx'
-import { claims, designs, problems, readInputs, units, type StudyInputs } from './inputs.ts'
+import { claims, type defaults, designs, problems, readInputs, units, type StudyInputs } from './inputs.ts'
 import type { Forms } from './main.tsx'
 import type { SavedWork } from './planner.ts'
-import { type Design, type Plan, sizeError } from './precision.ts'
+import type { Plan } from './precision.ts'
+import { formula, meaning } from './regression.ts'
 import { Results } from './results.tsx'
 import { Share } from './share.tsx'
+import { exampleCode, report } from './report.ts'
 import { startComparison, type Result } from './work.ts'
 
 function useCalculation(input: Plan | StudyInputs | null) {
   const saved = useRef<SavedWork>(undefined)
-  const [finished, setFinished] = useState<{ input: Plan; result: Result | null }>()
+  const [finished, setFinished] = useState<{ input: Plan | StudyInputs; result: Result | null }>()
   useEffect(() => {
     if (!input) return undefined
     return startComparison({ input, saved: saved.current }, (result) => {
@@ -24,25 +26,30 @@ function useCalculation(input: Plan | StudyInputs | null) {
   return finished?.input === input ? finished.result : undefined
 }
 
+function calculation(values: typeof defaults) {
+  const study = readInputs(values)
+  const { gain, ...other } = problems(study)
+  const { size, design, standardDeviation } = study
+  const total = other.size ? '–' : (design === 'TwoSample' ? 2 * size : size).toLocaleString('en-US')
+  if (Object.values(other).some(Boolean)) return { input: null, total }
+  if (values.gain === '' && design !== 'Regression') return { input: { design, size, standardDeviation }, total }
+  return { input: gain ? null : study, total }
+}
+
 export function Power({ form }: { form: Forms['power'] }) {
   const values = useSelector(form.store, (state) => state.values)
   const { design, uncertain } = values
+  const regression = design === 'Regression' ? values.regression : null
   const unit = units[design]
-  const input = useMemo(() => {
-    const study = readInputs(values)
-    const { gain, ...other } = problems(study)
-    if (Object.values(other).some(Boolean)) return null
-    if (values.gain === '')
-      return { design: study.design, size: study.size, standardDeviation: study.standardDeviation }
-    return gain ? null : study
-  }, [values])
+  const { input, total } = useMemo(() => calculation(values), [values])
   const result = useCalculation(input)
   const plan = result && 'planned' in result ? result : undefined
   const size = Number(values.size)
 
   function numberField(name: keyof ReturnType<typeof problems>, label: string, suffix?: string) {
     const validate = ({ value }: { value: string }) => {
-      if (name === 'gain' && value === '') return undefined
+      if (name === 'gain' && value === '')
+        return form.state.values.design === 'Regression' ? 'Enter the gain you expect.' : undefined
       return problems(readInputs({ ...form.state.values, [name]: value }))[name]
     }
     return (
@@ -51,7 +58,7 @@ export function Power({ form }: { form: Forms['power'] }) {
         validators={{
           onMount: validate,
           onChange: validate,
-          onChangeListenTo: name === 'targetPercent' ? ['level'] : [],
+          onChangeListenTo: name === 'targetPercent' ? ['level'] : ['design'],
         }}
       >
         {(field) => (
@@ -84,7 +91,10 @@ export function Power({ form }: { form: Forms['power'] }) {
       <title>Power and assurance | Study Designer</title>
       <div className="heading planner-heading">
         <h1>Power and assurance</h1>
-        <Share key={JSON.stringify(values)} plan={plan} />
+        <Share
+          key={JSON.stringify(values)}
+          content={plan ? { report: () => report(plan), code: () => exampleCode(plan) } : undefined}
+        />
       </div>
       <p className="intro">How likely is your study to find a gain, and how many people will it need?</p>
       <div className="grid planner">
@@ -105,17 +115,25 @@ export function Power({ form }: { form: Forms['power'] }) {
                 Study design
                 <select
                   value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value as Design)}
+                  onChange={(event) => field.handleChange(event.target.value as StudyInputs['design'])}
                 >
-                  {Object.entries(designs).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
+                  {Object.entries(designs).map(([key, label]) =>
+                    key !== 'Regression' || values.regression ? (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ) : null,
+                  )}
                 </select>
               </label>
             )}
           </form.Field>
+          {regression && (
+            <div className="regression">
+              <div className="formula">{formula(regression)}</div>
+              <p>{meaning(regression)}</p>
+            </div>
+          )}
           {numberField('gain', 'Expected gain', 'points')}
           <form.Field name="uncertain">
             {(field) => (
@@ -160,9 +178,7 @@ export function Power({ form }: { form: Forms['power'] }) {
           <div className="total">
             <Icon name="people" />
             Total participants
-            <strong>
-              {sizeError(size) ? '–' : (design === 'TwoSample' ? 2 * size : size).toLocaleString('en-US')}
-            </strong>
+            <strong>{total}</strong>
           </div>
         </section>
         {!input ? (

@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
-import type { StudyPlan } from './planner.ts'
-import { exampleCode, report } from './report.ts'
 
-export function Share({ plan }: { plan: StudyPlan | undefined }) {
+interface Content {
+  report: () => { markdown: string; html: string }
+  code: () => string
+}
+
+export function Share({ content }: { content: Content | undefined }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [message, setMessage] = useState('')
   const [format, setFormat] = useState<'code' | 'markdown' | 'html'>('code')
 
   async function copyReport() {
-    if (!plan) return
-    const { markdown, html } = report(plan)
+    if (!content) return
+    const { markdown, html } = content.report()
     try {
       const item = new ClipboardItem({
         'text/plain': new Blob([markdown], { type: 'text/plain' }),
@@ -34,13 +37,13 @@ export function Share({ plan }: { plan: StudyPlan | undefined }) {
   }
 
   const code = format === 'code'
-  const text = plan ? (code ? exampleCode(plan) : report(plan)[format]) : ''
+  const text = content ? (code ? content.code() : content.report()[format]) : ''
   return (
     <div className="actions">
       <span role="status">{message}</span>
       <button
         type="button"
-        disabled={!plan}
+        disabled={!content}
         onClick={() => {
           setFormat('code')
           setMessage('')
@@ -52,7 +55,7 @@ export function Share({ plan }: { plan: StudyPlan | undefined }) {
       <button
         type="button"
         className="primary"
-        disabled={!plan}
+        disabled={!content}
         onClick={() => {
           void copyReport()
         }}
@@ -68,7 +71,8 @@ export function Share({ plan }: { plan: StudyPlan | undefined }) {
         </div>
         {code ? (
           <p>
-            Run this example with the workspace version of <code>@axiotypic/statistics</code>.
+            After building the workspace, save this as <code>samples/study-designer/example.mts</code> and run
+            <code> node samples/study-designer/example.mts</code> from the repository root.
           </p>
         ) : (
           <p>Automatic copying is unavailable. Select a format and copy the text below.</p>
