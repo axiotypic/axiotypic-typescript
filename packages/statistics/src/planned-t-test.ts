@@ -1,4 +1,5 @@
-import { requireFinite, requirePositive } from './continuous-distribution.ts'
+import { type ContinuousDistribution, requireFinite, requirePositive } from './continuous-distribution.ts'
+import { averageProbability } from './gauss-kronrod.ts'
 import { getMeanAbove, getPartialMean, NoncentralStudentTDistribution } from './noncentral-student-t-distribution.ts'
 import { StudentTDistribution } from './student-t-distribution.ts'
 
@@ -33,19 +34,21 @@ export interface PlannedTTestResult {
  * The first whole size that reaches the target. The size is null if the search limit was too small
  * (`LargestSizeTooSmall`) or if the target is impossible at any size (`OutOfReach`).
  */
-export type PlannedSize = {
+export type PlannedSize<T extends number | ContinuousDistribution = number | ContinuousDistribution> = {
   readonly test: string
   readonly target: number
-  readonly effect: number
-  /** Power at the selected size, or at the search limit if the search found no size. */
+  /** Power or assurance at the selected size, or at the search limit if the search found no size. */
   readonly probability: number
-  /** An upper bound on the power for any size. */
+  /** An upper bound on the probability for any size. For assurance this is the chance of a relevant effect. */
   readonly ceiling: number
   readonly largestSize: number
-} & (
-  | { readonly status: 'Found'; readonly size: number }
-  | { readonly status: 'LargestSizeTooSmall' | 'OutOfReach'; readonly size: null }
-)
+} & (T extends number
+  ? { readonly effect: number; readonly effects: null; readonly relevant: null }
+  : { readonly effect: null; readonly effects: T; readonly relevant: number }) &
+  (
+    | { readonly status: 'Found'; readonly size: number }
+    | { readonly status: 'LargestSizeTooSmall' | 'OutOfReach'; readonly size: null }
+  )
 
 // The largest shift the noncentral t accepts. At the smallest allowed level even a test with one degree
 // of freedom detects an effect this large with probability indistinguishable from one.
@@ -124,6 +127,16 @@ export class PlannedTTest {
     return rule.tails(this.#shift(size, effect)).power
   }
 
+  /**
+   * Gets assurance, the chance that the effect is beyond `relevant` in the intended direction and the
+   * test is significant. The threshold defaults to zero. It must be finite and nonnegative for Greater
+   * or nonpositive for Less. For a gain in a two-sided test, use Greater at half the level.
+   */
+  getProbabilityOfSuccess(size: number, effects: ContinuousDistribution, relevant = 0): number {
+    requireSize(size, 'size')
+    return this.#assurance(effects, relevant).probabilityAt(size)
+  }
+
   /** Gets the power and the sign and size errors among significant estimates. */
   getResult(size: number, effect: number): PlannedTTestResult {
     requireFinite(effect, 'effect')
@@ -168,31 +181,47 @@ export class PlannedTTest {
   findEffect(size: number, target: number): number {
     requireTarget(target, this.level)
     const rule = this.#rule(size)
-    const scale = Math.sqrt(size / this.#groups)
-    const sign = this.alternative === 'Less' ? -1 : 1
-    const effect = (shift: number): number => ((sign * shift) / scale) * this.standardDeviation
     // Search in standard errors, but test the rounded effect that the caller will pass to getPower.
     // Rounding only after the search could put the power just below the target.
-    return effect(brent((x) => rule.tails(this.#shift(size, effect(x))).power - target))
+    const shift = brent((x) => rule.tails(this.#shift(size, this.#effect(size, x))).power - target)
+    return this.#effect(size, shift)
   }
 
   /**
    * Finds the first size that reaches the target power for a fixed effect. The target must be above the level
    * and below 1. The search considers up to one million observations, pairs or observations per group by default.
    */
-  findSize(target: number, effect: number, largestSize = 1_000_000): PlannedSize {
-    requireTarget(target, this.level)
-    requireFinite(effect, 'effect')
+  findSize(target: number, effect: number, largestSize?: number): PlannedSize<number>
+  /**
+   * Finds the first size that reaches the target assurance for a one-sided test. The target must be
+   * between 0 and 1, exclusive. The search limit defaults to one million. The threshold for a relevant
+   * effect is the same as in `getProbabilityOfSuccess`.
+   */
+  findSize<T extends ContinuousDistribution>(
+    target: number,
+    effects: T,
+    largestSize?: number,
+    relevant?: number,
+  ): PlannedSize<T>
+  findSize(
+    target: number,
+    effect: number | ContinuousDistribution,
+    largestSize = 1_000_000,
+    relevant = 0,
+  ): PlannedSize {
     requireSize(largestSize, 'largest size')
-    const ceiling = this.#oriented(effect) > 0 ? 1 : this.level
-    const result = { test: this.toString(), target, effect, ceiling, largestSize }
-    if (target >= ceiling) {
-      return { ...result, status: 'OutOfReach', size: null, probability: this.getPower(largestSize, effect) }
+    const result = { test: this.toString(), target, largestSize }
+    if (typeof effect === 'number') {
+      requireTarget(target, this.level)
+      requireFinite(effect, 'effect')
+      const ceiling = this.#oriented(effect) > 0 ? 1 : this.level
+      const search = firstSize(target, largestSize, ceiling, (n) => this.getPower(n, effect))
+      return { ...result, effect, effects: null, relevant: null, ceiling, ...search }
     }
-    const { size, probability } = firstSize(target, largestSize, (n) => this.getPower(n, effect))
-    return size === null
-      ? { ...result, status: 'LargestSizeTooSmall', size, probability }
-      : { ...result, status: 'Found', size, probability }
+    requireTarget(target, 0)
+    const { ceiling, probabilityAt } = this.#assurance(effect, relevant)
+    const search = firstSize(target, largestSize, ceiling, probabilityAt)
+    return { ...result, effect: null, effects: effect, relevant, ceiling, ...search }
   }
 
   /** Describes the test, its direction, level and assumed standard deviation. */
@@ -209,6 +238,46 @@ export class PlannedTTest {
   #shift(size: number, effect: number): number {
     // Even the standard error can round to zero in very small units.
     return (this.#oriented(effect) / this.standardDeviation) * Math.sqrt(size / this.#groups)
+  }
+
+  #effect(size: number, shift: number): number {
+    const signed = this.alternative === 'Less' ? -shift : shift
+    return (signed / Math.sqrt(size / this.#groups)) * this.standardDeviation
+  }
+
+  #assurance(effects: ContinuousDistribution, relevant: number) {
+    if (effects === null || effects === undefined) throw new TypeError('A distribution of effects is required.')
+    if (this.alternative === 'TwoSided') {
+      throw new RangeError(
+        'A two-sided test can be significant in the wrong direction. Use a one-sided test at half the level.',
+      )
+    }
+    if (!Number.isFinite(relevant) || this.#oriented(relevant) < 0) {
+      throw new RangeError('The relevant effect must be finite and in the direction of the test.')
+    }
+    const greater = this.alternative === 'Greater'
+    const beyond = (x: number) => (greater ? effects.upperProbability(x) : effects.cumulativeProbability(x))
+    const ceiling = beyond(relevant)
+    const probabilityAt = (size: number) => {
+      if (ceiling === 0) return 0
+      const rule = this.#rule(size)
+      // For a large study, power can rise from near zero to near one over a very narrow range.
+      // Sample both sides of the critical value so that the integration cannot miss that rise.
+      const spread = Math.sqrt(1 + (0.5 * rule.cutoff * rule.cutoff) / rule.degrees)
+      const points = [-8, -4, -2, 0, 2, 4, 8].map(
+        (distance) => beyond(this.#effect(size, rule.cutoff + distance * spread)) / ceiling,
+      )
+
+      // Average by probability within the relevant tail. This keeps the range finite even for an
+      // unbounded distribution and avoids subtracting a very small tail probability from one.
+      const average = averageProbability((share) => {
+        const p = share * ceiling
+        const effect = greater ? effects.upperQuantile(p) : effects.quantile(p)
+        return rule.tails(this.#shift(size, effect)).power
+      }, points)
+      return ceiling * Math.min(average, 1)
+    }
+    return { ceiling, probabilityAt }
   }
 
   #rule(size: number) {
@@ -234,12 +303,13 @@ function requireSize(size: number, name: string): void {
 
 function requireTarget(target: number, level: number): void {
   if (!Number.isFinite(target) || target <= level || target >= 1) {
-    throw new RangeError('The target must be above the level and below 1.')
+    throw new RangeError(`The target must be above ${level === 0 ? '0' : 'the level'} and below 1.`)
   }
 }
 
 // Double the size until it suffices, then keep the first sufficient size between low (excluded) and high (included).
-function firstSize(target: number, limit: number, probabilityAt: (size: number) => number) {
+function firstSize(target: number, limit: number, ceiling: number, probabilityAt: (size: number) => number) {
+  if (target >= ceiling) return { status: 'OutOfReach', size: null, probability: probabilityAt(limit) } as const
   let low = 1
   let high = 2
   let probability = probabilityAt(high)
@@ -248,7 +318,7 @@ function firstSize(target: number, limit: number, probabilityAt: (size: number) 
     high = Math.min(2 * high, limit)
     probability = probabilityAt(high)
   }
-  if (probability < target) return { size: null, probability }
+  if (probability < target) return { status: 'LargestSizeTooSmall', size: null, probability } as const
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2)
     const candidate = probabilityAt(middle)
@@ -257,7 +327,7 @@ function firstSize(target: number, limit: number, probabilityAt: (size: number) 
       probability = candidate
     } else low = middle
   }
-  return { size: high, probability }
+  return { status: 'Found', size: high, probability } as const
 }
 
 interface Point {

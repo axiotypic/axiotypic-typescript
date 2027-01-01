@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import reference from '../../../test-data/recorded/study-designer.json' with { type: 'json' }
-import { PlannedTTest, type AlternativeHypothesis } from '../src/index.ts'
+import { NormalDistribution, PlannedTTest, type AlternativeHypothesis } from '../src/index.ts'
 import { expectNear } from './accuracy.ts'
 
 test('a gain of five points first reaches 80% power at 64 people per group', () => {
@@ -16,10 +16,10 @@ test.each(reference.plans)(
     const { design, size, alternative, gain, level, target, largestSize, forPower } = row
     if (alternative !== 'Greater' && alternative !== 'Less' && alternative !== 'TwoSided')
       throw new Error('Unknown alternative.')
-    const create = (deviation: number) => {
-      if (design === 'OneSample') return PlannedTTest.oneSample(deviation, alternative, level)
-      if (design === 'Paired') return PlannedTTest.paired(deviation, alternative, level)
-      if (design === 'TwoSample') return PlannedTTest.twoSample(deviation, alternative, level)
+    const create = (deviation: number, direction: AlternativeHypothesis = alternative, alpha = level) => {
+      if (design === 'OneSample') return PlannedTTest.oneSample(deviation, direction, alpha)
+      if (design === 'Paired') return PlannedTTest.paired(deviation, direction, alpha)
+      if (design === 'TwoSample') return PlannedTTest.twoSample(deviation, direction, alpha)
       throw new Error('Unknown design.')
     }
     const plan = create(row.standardDeviation)
@@ -54,6 +54,23 @@ test.each(reference.plans)(
       const previous = plan.getPower(search.size - 1, gain)
       expect(previous).toBeLessThan(target)
       expectNear(previous, forPower.previous, 1e-9, 'power one below')
+    }
+
+    // Study Designer counts either direction for two-sided power, but only a significant gain for assurance.
+    const success = alternative === 'TwoSided' ? create(row.standardDeviation, 'Greater', level / 2) : plan
+    const effects = new NormalDistribution(gain, row.gainStandardDeviation)
+    expectNear(success.getProbabilityOfSuccess(size, effects), row.assurance, 1e-9, 'assurance')
+    const { forAssurance } = row
+    const required = success.findSize(target, effects, largestSize)
+    expect(required).toMatchObject({ status: forAssurance.status, size: forAssurance.size })
+    expectNear(required.ceiling, forAssurance.ceiling, 1e-12, 'chance of an effect in the right direction')
+    expectNear(required.probability, forAssurance.probability, 1e-9, 'assurance at the selected size or limit')
+    if (required.status === 'Found' && required.size > 2) {
+      if (forAssurance.previous === null) throw new Error('Missing assurance at the preceding size.')
+      expect(required.probability).toBeGreaterThanOrEqual(target)
+      const previous = success.getProbabilityOfSuccess(required.size - 1, effects)
+      expect(previous).toBeLessThan(target)
+      expectNear(previous, forAssurance.previous, 1e-9, 'assurance one below')
     }
   },
 )

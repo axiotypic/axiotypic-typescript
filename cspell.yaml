@@ -41,15 +41,18 @@ words:
   - hilferty
   - kiritimati
   - knip
+  - kronrod
   - lehmer
   - logit
   - mpmath
   - noda
+  - nonblank
   - noncentrality
   - nonpositive
   - npmjs
   - nums
   - publint
+  - quadpack
   - quasipoisson
   - rasch
   - roundings
