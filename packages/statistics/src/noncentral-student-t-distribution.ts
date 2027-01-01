@@ -79,7 +79,6 @@ export class NoncentralStudentTDistribution extends ContinuousDistribution {
 
   /** @internal */
   protected getQuantile(probability: number, isUpper: boolean): number {
-    if (probability === 0) return isUpper ? Infinity : -Infinity
     // Reflect a lower quantile. The normal numerator tells us which side of zero the answer lies on.
     const delta = isUpper ? this.noncentrality : -this.noncentrality
     const above = getUpperNormalQuantile(probability) + delta

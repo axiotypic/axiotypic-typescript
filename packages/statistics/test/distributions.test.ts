@@ -118,6 +118,15 @@ test('is symmetric at a very large value', () => {
   }
 })
 
+test('an interval in either tail keeps the probability lost in subtracting values near one', () => {
+  const normal = new NormalDistribution()
+  const expected = normal.upperProbability(9) - normal.upperProbability(10)
+  expect(expected).toBeGreaterThan(0)
+  expect(normal.probabilityBetween(9, 10)).toBe(expected)
+  expect(normal.probabilityBetween(-10, -9)).toBe(expected)
+  expect(normal.probabilityBetween(9, 9)).toBe(0)
+})
+
 test('keeps the digits of a gamma probability with a very large rate', () => {
   // From mpmath. The product of the rate and the value rounds by enough to change the probability.
   const distribution = new GammaDistribution(1e14, 1e305)
@@ -162,13 +171,14 @@ describe('arguments', () => {
   })
 
   test.each(all)('one that is not valid throws an error without the value', (distribution) => {
-    for (const probability of [-0.123, 1.123, -Infinity, Infinity]) {
+    const text = '0.5' as unknown as number
+    for (const probability of [-0.123, 1.123, -Infinity, Infinity, text, null as unknown as number]) {
       expect(() => distribution.quantile(probability)).toThrow(new RangeError('The probability must be from 0 to 1.'))
       expect(() => distribution.upperQuantile(probability)).toThrow(
         new RangeError('The probability must be from 0 to 1.'),
       )
     }
-    for (const level of [0, 1, -0.123, 1.123, NaN]) {
+    for (const level of [0, 1, -0.123, 1.123, NaN, text]) {
       expect(() => distribution.getInterval(level)).toThrow(
         new RangeError('The level must be between 0 and 1, and neither of them.'),
       )
@@ -177,6 +187,16 @@ describe('arguments', () => {
       new RangeError('The upper value must not be below the lower one.'),
     )
   })
+
+  test.each([new NormalDistribution(0, Number.MIN_VALUE), new StudentTDistribution(5, 0, Number.MIN_VALUE)])(
+    'returns the limits even when halving the scale gives zero',
+    (distribution) => {
+      expect(distribution.quantile(0)).toBe(-Infinity)
+      expect(distribution.quantile(1)).toBe(Infinity)
+      expect(distribution.upperQuantile(0)).toBe(Infinity)
+      expect(distribution.upperQuantile(1)).toBe(-Infinity)
+    },
+  )
 
   test('a parameter that is text throws an error', () => {
     expect(() => new BetaDistribution('5' as unknown as number, 3)).toThrow(RangeError)
