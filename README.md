@@ -18,7 +18,7 @@ The packages have not reached version 1.0.0, so a new release can change an API.
 ## Try Study Designer
 
 [Study Designer](samples/study-designer/README.md) is a React and TanStack sample that runs in the browser.
-Compare the sizes needed to detect a gain, allow for uncertainty about the gain and explore a simple causal graph.
+Compare sizes for detecting a gain, allow for uncertainty and edit causal graphs that the Windows app can open.
 
 ## Install a package
 

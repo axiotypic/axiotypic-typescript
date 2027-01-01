@@ -324,6 +324,9 @@ importers:
 
   samples/study-designer:
     dependencies:
+      '@axiotypic/causal':
+        specifier: workspace:*
+        version: link:../../packages/causal
       '@axiotypic/statistics':
         specifier: workspace:*
         version: link:../../packages/statistics

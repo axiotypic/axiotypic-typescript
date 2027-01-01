@@ -34,6 +34,7 @@ words:
   - dataframe
   - datetimeoffset
   - dlmf
+  - dotless
   - dtype
   - exponentials
   - feedz
@@ -58,6 +59,8 @@ words:
   - roundings
   - safetensors
   - scipy
+  - strasse
+  - straße
   - tanstack
   - trefethen
   - tsgolint
