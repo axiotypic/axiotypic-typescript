@@ -6,6 +6,7 @@ calculations.
 
 | Package | What it does |
 | --- | --- |
+| [`@axiotypic/causal`](packages/causal/README.md) | Reads DAGitty graphs and checks which variables to adjust for when estimating a total effect |
 | [`@axiotypic/data-frames`](packages/data-frames/README.md) | Reads and writes the JSON of Axiotypic data frames, with every value exact |
 | [`@axiotypic/statistics`](packages/statistics/README.md) | Summarizes samples, fits straight lines, estimates growth rates, plans t-tests and calculates with the normal, Student t, noncentral t, beta and gamma distributions |
 | [`@axiotypic/values`](packages/values/README.md) | Reads, writes and calculates with dates, ages and decimals |
