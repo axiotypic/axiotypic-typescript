@@ -2,6 +2,7 @@
   "files": [],
   "references": [
     { "path": "packages/data-frames" },
+    { "path": "packages/item-response" },
     { "path": "packages/statistics" },
     { "path": "packages/values" },
     { "path": "samples/study-designer" },

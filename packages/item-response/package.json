@@ -1,0 +1,36 @@
+{
+  "name": "@axiotypic/item-response",
+  "version": "0.2.0",
+  "description": "Scores a person from their answers to test items with known values, as Axiotypic.Statistics.ItemResponse for .NET does",
+  "keywords": [
+    "ability",
+    "axiotypic",
+    "item-response-theory",
+    "psychometrics",
+    "rasch",
+    "statistics",
+    "test-scores",
+    "two-parameter-logistic"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axiotypic/axiotypic-typescript.git",
+    "directory": "packages/item-response"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "registry": "https://f.feedz.io/axiotypic/axiotypic-typescript/npm/"
+  }
+}
