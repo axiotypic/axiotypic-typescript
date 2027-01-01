@@ -111,6 +111,27 @@ export interface LinearFit {
 }
 
 // @public
+export class NoncentralStudentTDistribution extends ContinuousDistribution {
+    constructor(degreesOfFreedom: number, noncentrality: number);
+    // (undocumented)
+    readonly degreesOfFreedom: number;
+    // (undocumented)
+    density(x: number): number;
+    // (undocumented)
+    logDensity(x: number): number;
+    // (undocumented)
+    readonly maximum: number;
+    readonly mean: number;
+    // (undocumented)
+    readonly minimum: number;
+    // (undocumented)
+    readonly noncentrality: number;
+    // (undocumented)
+    readonly standardDeviation: number;
+    readonly variance: number;
+}
+
+// @public
 export class NormalDistribution extends ContinuousDistribution {
     constructor(mean?: number, standardDeviation?: number);
     // (undocumented)

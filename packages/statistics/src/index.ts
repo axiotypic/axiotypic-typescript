@@ -3,6 +3,7 @@ export type { ContinuousDistribution, Interval } from './continuous-distribution
 export { GammaDistribution } from './gamma-distribution.ts'
 export { estimateGrowthRate, type GrowthRate } from './growth-rate.ts'
 export { fitLine, type LinearFit } from './linear-fit.ts'
+export { NoncentralStudentTDistribution } from './noncentral-student-t-distribution.ts'
 export { NormalDistribution } from './normal-distribution.ts'
 export { StudentTDistribution } from './student-t-distribution.ts'
 export { getQuantile, summarize, type Summary } from './summary.ts'

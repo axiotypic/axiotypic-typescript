@@ -92,20 +92,7 @@ export class GammaDistribution extends ContinuousDistribution {
     // The fraction is slow near zero.
     const isUpper = shape >= SMALLEST_CURVATURE ? excess > 0 : events > Math.max(shape, shape < 0.5 ? 0.25 : 1)
 
-    // This is over xᵃ exp(-x) / Γ(a).
-    const integral =
-      shape >= SMALLEST_CURVATURE
-        ? isUpper
-          ? integrateTail(0, shape, 1, 0, excess, shape)
-          : integrateTail(shape, 0, 0, 1, -excess, shape)
-        : isUpper
-          ? 1 /
-            continuedFraction(
-              excess + 1,
-              (n) => n * (shape - n),
-              (n) => excess + 1 + 2 * n,
-            )
-          : sumSeries((n) => events / (shape + n)) / shape
+    const integral = gammaIntegral(shape, events, excess, isUpper)
     return { isUpper, exponent, factor: (Math.sqrt(shape) / SQRT_TWO_PI) * integral, slope: 1 / integral }
   }
 
@@ -170,4 +157,24 @@ export class GammaDistribution extends ContinuousDistribution {
     const exponent = ratio < Infinity ? -shape * deviance(ratio, logarithm) : shape * logarithm - excess
     return exponent - this.#stirlingError
   }
+}
+
+/**
+ * Gets the gamma tail divided by the density times the argument, where `events` is the argument times the rate
+ * and `excess` is its difference from the shape. The noncentral t also needs this ratio when both round to zero.
+ * Use the lower tail below the shape and the upper above it, except near zero where the fraction is slow.
+ */
+export function gammaIntegral(shape: number, events: number, excess: number, isUpper: boolean): number {
+  return shape >= SMALLEST_CURVATURE
+    ? isUpper
+      ? integrateTail(0, shape, 1, 0, excess, shape)
+      : integrateTail(shape, 0, 0, 1, -excess, shape)
+    : isUpper
+      ? 1 /
+        continuedFraction(
+          excess + 1,
+          (n) => n * (shape - n),
+          (n) => excess + 1 + 2 * n,
+        )
+      : sumSeries((n) => events / (shape + n)) / shape
 }

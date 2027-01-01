@@ -32,6 +32,7 @@ words:
   - dataframe
   - datetimeoffset
   - dlmf
+  - exponentials
   - feedz
   - frankbuckley
   - hilferty
@@ -40,11 +41,15 @@ words:
   - logit
   - mpmath
   - noda
+  - noncentrality
+  - nonpositive
   - npmjs
   - publint
   - quasipoisson
   - roundings
   - scipy
+  - trefethen
   - tsgolint
   - userconfig
   - vitest
+  - weideman
