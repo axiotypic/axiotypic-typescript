@@ -1,6 +1,7 @@
 {
   "files": [],
   "references": [
+    { "path": "packages/causal" },
     { "path": "packages/data-frames" },
     { "path": "packages/statistics" },
     { "path": "packages/values" },

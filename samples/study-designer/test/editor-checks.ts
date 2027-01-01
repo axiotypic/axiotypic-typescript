@@ -1,0 +1,145 @@
+import { readFile } from 'node:fs/promises'
+import type { Locator, Page } from 'playwright'
+import { expect } from 'vitest'
+import { readGraph } from '../src/graph-file.ts'
+import { tutoring } from '../src/graph.ts'
+
+async function center(item: Locator) {
+  const rect = await item.boundingBox()
+  if (!rect) throw new Error('Missing graph item.')
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+}
+
+async function drag(page: Page, source: Locator, destination: Locator) {
+  const a = await center(source)
+  const b = await center(destination)
+  await page.mouse.move(a.x, a.y)
+  await page.mouse.down()
+  await page.mouse.move(b.x, b.y, { steps: 6 })
+  await page.mouse.up()
+}
+
+export async function checkEditor(page: Page) {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const field = (name: string) => page.getByLabel(name, { exact: true })
+  const distance = button('Variable Distance')
+  const start = await center(distance.locator('rect'))
+  async function checkPosition() {
+    const position = await center(distance.locator('rect'))
+    expect(position.x).toBeCloseTo(start.x, 2)
+    expect(position.y).toBeCloseTo(start.y, 2)
+  }
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 45, start.y + 38, { steps: 5 })
+  expect((await center(distance.locator('rect'))).x).toBeCloseTo(start.x + 45, 0)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await checkPosition()
+  expect(await button('Undo').isDisabled()).toBe(true)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  await page.mouse.move(start.x + 32, start.y + 40, { steps: 5 })
+  await page.mouse.up()
+  expect((await center(distance.locator('rect'))).x).toBeCloseTo(start.x + 32, 0)
+  await button('Undo').click()
+  await checkPosition()
+  await button('Redo').click()
+  expect((await center(distance.locator('rect'))).x).toBeCloseTo(start.x + 32, 0)
+  await page.keyboard.press('Control+z')
+  await checkPosition()
+
+  await distance.press('ArrowRight')
+  expect((await center(distance.locator('rect'))).x).toBeGreaterThan(start.x)
+  await button('Undo').click()
+  await distance.click()
+  await drag(page, distance.locator('.grip'), button('Variable Practice'))
+  const link = button('Arrow from Distance to Practice')
+  await link.waitFor()
+  expect(await field('Effect').inputValue()).toBe('0.2')
+  await field('Effect').fill('-0.65')
+  await field('Effect').press('Enter')
+  await drag(page, link.locator('[data-end="to"]'), button('Variable Score'))
+  const reconnected = button('Arrow from Distance to Score')
+  await reconnected.waitFor()
+  expect(await field('Effect').inputValue()).toBe('-0.65')
+  await button('Reverse arrow').click()
+  await page.getByText(/This would make a loop.*Distance → Tutoring → Score → Distance/).waitFor()
+  expect(await reconnected.count()).toBe(1)
+  await reconnected.press('Delete')
+  await page.locator('#node-2:focus').waitFor()
+  expect(await reconnected.count()).toBe(0)
+  await button('Add variable').click()
+  await field('Variable name').fill('Age')
+  await field('Variable name').press('Enter')
+  await field('Measured').uncheck()
+  const age = button('Variable Age')
+  expect(await age.textContent()).toContain('Hidden')
+  await age.press('Delete')
+  await page.locator('#node-6:focus').waitFor()
+  await page.keyboard.press('Control+z')
+  await age.waitFor()
+  await page.keyboard.press('Control+Shift+z')
+  expect(await age.count()).toBe(0)
+
+  await button('Arrange').click()
+  expect(await page.getByText('Valid adjustment').count()).toBe(1)
+  await button('Tutoring example').click()
+  await field('Prior grade').uncheck()
+  await page.getByText('Check the adjustment').waitFor()
+  await field('Prior grade').check()
+  const downloadEvent = page.waitForEvent('download')
+  await button('Save graph').click()
+  const file = await downloadEvent
+  const saved = await readFile(await file.path(), 'utf8')
+  expect(readGraph(saved).study).toEqual(tutoring)
+  await button('New graph').click()
+  expect(await page.locator('.vertex').count()).toBe(0)
+  await button('Open').click()
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'study.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
+  await distance.waitFor()
+  expect(await page.locator('.edge').count()).toBe(9)
+
+  await button('Open').click()
+  const paste = page.getByRole('textbox', { name: /paste DAGitty/ })
+  await paste.fill('{"version":1,"version":1}')
+  await button('Open text').click()
+  await page.getByText(/duplicate field/).waitFor()
+  expect(await page.locator('.vertex').count()).toBe(7)
+  await paste.fill('dag { A [e] B [o] A -> B }')
+  await button('Open text').click()
+  await page.getByText(/Each arrow starts at 0.2/).waitFor()
+  await button('Arrow from A to B').press('r')
+  await button('Arrow from B to A').waitFor()
+  await button('Delete arrow').click()
+  await page.locator('#node-1:focus').waitFor()
+  await button('Add arrow').press('Enter')
+  await page.getByRole('combobox', { name: 'From' }).selectOption({ label: 'A' })
+  await page.getByRole('combobox', { name: 'To', exact: true }).selectOption({ label: 'B' })
+  await button('Connect').press('Enter')
+  await button('Arrow from A to B').waitFor()
+  await button('Add variable').press('Enter')
+  await page.locator('#variable-name:focus').waitFor()
+  await field('Variable name').fill('C')
+  await field('Variable name').press('Enter')
+  await button('Arrow from A to B').press('Enter')
+  await page.getByRole('combobox', { name: 'To', exact: true }).selectOption({ label: 'C' })
+  await button('Arrow from A to C').waitFor()
+  await page.getByRole('combobox', { name: 'Cause', exact: true }).selectOption({ label: 'B' })
+  await page.getByRole('combobox', { name: 'Outcome', exact: true }).selectOption({ label: 'C' })
+  await field('People').fill('321')
+  await field('Target power').fill('90')
+  await field('Target power').press('Enter')
+  const editedDownload = page.waitForEvent('download')
+  await button('Save graph').click()
+  const edited = await readFile(await (await editedDownload).path(), 'utf8')
+  expect(readGraph(edited).study).toMatchObject({
+    cause: 1,
+    outcome: 2,
+    people: 321,
+    targetPercent: 90,
+    arrows: [{ from: 0, to: 2, effect: 0.2 }],
+  })
+}
