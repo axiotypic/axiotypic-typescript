@@ -4,9 +4,10 @@ import { NormalDistribution, PlannedTTest, type AlternativeHypothesis, type Plan
 import { expectNear } from './accuracy.ts'
 
 test('a fixed-effect PlannedSize still has a numeric effect without a type argument', () => {
-  const double = (result: PlannedSize) => 2 * result.effect
   const plan = PlannedTTest.oneSample(10, 'Greater', 0.025)
-  expect(double(plan.findSize(0.8, 5))).toBe(10)
+  const result: PlannedSize = plan.findSize(0.8, 5)
+  const effect: number = result.effect
+  expect(effect).toBe(5)
 })
 
 test('a gain of five points first reaches 80% power at 64 people per group', () => {

@@ -180,7 +180,7 @@ export type PlannedSize<T extends number | ContinuousDistribution = number> = {
 export class PlannedTTest {
     readonly alternative: AlternativeHypothesis;
     findEffect(size: number, target: number): number;
-    findSize(target: number, effect: number, largestSize?: number): PlannedSize<number>;
+    findSize(target: number, effect: number, largestSize?: number): PlannedSize;
     findSize<T extends ContinuousDistribution>(target: number, effects: T, largestSize?: number, relevant?: number): PlannedSize<T>;
     getPower(size: number, effect: number): number;
     getProbabilityOfSuccess(size: number, effects: ContinuousDistribution, relevant?: number): number;
