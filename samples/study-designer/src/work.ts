@@ -15,17 +15,19 @@ type CalculationWorker = Pick<Worker, 'addEventListener' | 'postMessage' | 'term
 export function startComparison(
   request: Request,
   complete: (result: Result | null) => void,
-  worker: CalculationWorker = new Worker(new URL('./precision.worker.ts', import.meta.url), { type: 'module' }),
+  create: () => CalculationWorker = () =>
+    new Worker(new URL('./precision.worker.ts', import.meta.url), { type: 'module' }),
 ) {
-  return calculate(request, complete, worker)
+  return calculate(request, complete, create)
 }
 
 export function startAnalysis(
   study: Study,
   complete: (result: Analysis | null) => void,
-  worker: CalculationWorker = new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' }),
+  create: () => CalculationWorker = () =>
+    new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' }),
 ) {
-  return calculate(study, complete, worker)
+  return calculate(study, complete, create)
 }
 
 type Reply<T> = T extends Study ? Analysis : Result
@@ -33,13 +35,14 @@ type Reply<T> = T extends Study ? Analysis : Result
 function calculate<T extends Request | Study>(
   request: T,
   complete: (result: Reply<T> | null) => void,
-  worker: CalculationWorker,
+  create: () => CalculationWorker,
 ) {
   let active = true
+  let worker: CalculationWorker | undefined
   function cancel() {
     if (!active) return
     active = false
-    worker.terminate()
+    worker?.terminate()
   }
   function finish(result: Reply<T> | null) {
     // A message or error may already be queued when the input changes.
@@ -47,9 +50,16 @@ function calculate<T extends Request | Study>(
     cancel()
     complete(result)
   }
-  worker.addEventListener('message', (event: MessageEvent<Reply<T>>) => finish(event.data))
-  worker.addEventListener('error', () => finish(null))
-  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Workers have no target origin argument.
-  worker.postMessage(request)
+  try {
+    worker = create()
+    worker.addEventListener('message', (event: MessageEvent<Reply<T>>) => finish(event.data))
+    worker.addEventListener('error', () => finish(null))
+    worker.addEventListener('messageerror', () => finish(null))
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Workers have no target origin argument.
+    worker.postMessage(request)
+  } catch {
+    // The browser can block worker creation or fail to copy the request before dispatch.
+    finish(null)
+  }
   return cancel
 }
