@@ -22,7 +22,9 @@ export function studyFromGraph(study: Study, result: Analysis, values: typeof de
   const scale = Number(values.standardDeviation)
   const magnitude = Math.abs(effect)
   const points =
-    spreadError(scale) || magnitude * scale < minimumRegressionAmount ? Number(defaults.standardDeviation) : scale
+    spreadError(scale) || spreadError(magnitude * scale, minimumRegressionAmount)
+      ? Number(defaults.standardDeviation)
+      : scale
   const gain = roundPoints(magnitude * points)
   const name = (id: number) => variable(study, id).name
   return {

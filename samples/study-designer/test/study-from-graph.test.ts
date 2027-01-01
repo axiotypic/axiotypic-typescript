@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { analyze } from '../src/analysis.ts'
 import { adjust, tutoring, type Study } from '../src/graph.ts'
 import { readGraph } from '../src/graph-file.ts'
-import { defaults, readInputs } from '../src/inputs.ts'
+import { defaults, problems, readInputs } from '../src/inputs.ts'
 import { planStudy } from '../src/planner.ts'
 import { exampleCode, report } from '../src/report.ts'
 import { studyFromGraph } from '../src/study-from-graph.ts'
@@ -115,4 +115,19 @@ test('rounding in points distinguishes an exact midpoint from one just below it'
   const halfway = simple(0.10078125)
   const exact = studyFromGraph(halfway, analyze(halfway), defaults)
   expect(exact?.gain).toBe('1.007812')
+})
+
+test('a converted gain above the planner limit falls back to the default scale', () => {
+  const { study } = readGraph('dag { Z T [exposure] Y [outcome] Z -> T Z -> Y T -> Y }')
+  const arrows = [
+    { from: 0, to: 1, effect: 0.9 },
+    { from: 0, to: 2, effect: -1.2 },
+    { from: 1, to: 2, effect: 1.2 },
+  ]
+  const adjusted = adjust({ ...study, arrows }, [0])
+  const values = studyFromGraph(adjusted, analyze(adjusted), { ...defaults, standardDeviation: '100000' })
+  if (!values) throw new Error('Expected a study to plan.')
+  const input = readInputs(values)
+  expect(input).toMatchObject({ gain: 12, standardDeviation: 10, gainStandardDeviation: 6 })
+  expect(Object.values(problems(input)).some(Boolean)).toBe(false)
 })
