@@ -1,6 +1,6 @@
 {
   "name": "@axiotypic/item-response",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Scores a person from their answers to test items with known values, as Axiotypic.Statistics.ItemResponse for .NET does",
   "keywords": [
     "ability",
