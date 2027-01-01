@@ -1,4 +1,5 @@
-// Checks that this package gives the results that eng/test-data/record-values.cs recorded from .NET.
+// Checks that this package gives the results that eng/test-data/record-values.cs recorded from .NET. The shared cases have
+// what an age or a date or year can look like.
 import { describe, expect, test } from 'vitest'
 import data from '../../../test-data/recorded/values.json' with { type: 'json' }
 import {
@@ -10,9 +11,7 @@ import {
   getDaysBetween,
   parseDecimal,
   readAge,
-  readYearDate,
   writeAge,
-  writeYearDate,
 } from '../src/index.ts'
 
 // .NET refuses the input where the data has no result.
@@ -29,32 +28,6 @@ describe('an age', () => {
   test.each(data.ages)('reads $json as $months months', ({ json, months, writes }) => {
     expect(readAge(json) ?? null).toBe(months)
     if (months !== null) expect(writeAge(months)).toBe(writes)
-  })
-})
-
-describe('a date or year', () => {
-  // .NET also reads other ways to write a date, but never writes them.
-  const REFUSED_HERE = new Set([
-    '"2020-5-17"',
-    '"2020-05-17 "',
-    '"17 May 2020"',
-    '"05/17/2020"',
-    '"2020/05/17"',
-    '"2020-05-17T01:00:00+05:00"',
-    '"2020-05-17T24:00"',
-    '"2020-05-17T10:00:00Z"',
-  ])
-  // JSON.parse gives the same number for these as for 2020.
-  const ACCEPTED_HERE = new Set(['2020.0', '2.02e3'])
-
-  test.each(data.yearDates)('reads $json', ({ json, text, writes }) => {
-    const value = readYearDate(JSON.parse(json))
-    if (REFUSED_HERE.has(json)) expect([value, text]).toEqual([undefined, '2020-05-17'])
-    else if (ACCEPTED_HERE.has(json)) expect([value, text]).toEqual(['2020', null])
-    else {
-      expect(value ?? null).toBe(text)
-      if (value !== undefined) expect(JSON.stringify(writeYearDate(value))).toBe(writes)
-    }
   })
 })
 

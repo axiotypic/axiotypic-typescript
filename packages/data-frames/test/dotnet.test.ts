@@ -25,7 +25,8 @@ interface Case {
 const seriesRoundTrip = (json: string): string => stringifyJson(writeSeries(readSeries(parseJson(json))))
 const frameRoundTrip = (json: string): string => stringifyDataFrame(parseDataFrame(json))
 
-// JSON.parse keeps the last of two properties with one name, and rounds a number that is almost whole.
+// JSON.parse keeps the last of two properties with one name, rounds a number that is almost whole, and gives the same
+// number for 1.0 and 1e0 as for 1.
 const ACCEPTED_HERE = new Set([
   'a repeated type',
   'repeated values',
@@ -34,12 +35,23 @@ const ACCEPTED_HERE = new Set([
   'int32: 1e-999999999',
   'int64: 1e-999999999',
   'int32: 1.00000000000000001',
+  ...['a length', 'a number of categories', 'a number of labels'].flatMap((length) => [
+    `${length} with a fraction`,
+    `${length} with an exponent`,
+  ]),
 ])
+
+// JSON.parse rounds the second category to a number that Math.fround then rounds to the first.
+const REJECTED_HERE = new Set(['float32 categories that are equal only if they are rounded twice'])
 
 // This package keeps the digits in the JSON, and .NET rounds them to the type.
 const NOT_ROUNDED_HERE = new Set([
   'numbers that a float32 rounds',
   'numbers that a float16 rounds',
+  'numbers in the middle of two float32 values',
+  'numbers in the middle of two float16 values',
+  'a number just above the middle of two float32 values',
+  'a number just above the middle of two float16 values',
   'float32 values that round to a category',
   'float16 values that round to a category',
   'a na_float16 value that rounds to a category',
@@ -57,14 +69,27 @@ describe.each([
   ['frame', cases.frames as readonly Case[], frameRoundTrip],
 ])('%s', (_, all, roundTrip) => {
   test.each(all.filter((c) => c.rejected !== true).map((c) => [c.name, c] as const))('accepts %s', (name, c) => {
-    const expected = NOT_ROUNDED_HERE.has(name) ? c.json : (c.writes ?? c.json)
-    expect(roundTrip(c.json)).toBe(normalize(expected))
+    if (REJECTED_HERE.has(name)) expect(() => roundTrip(c.json)).toThrow(DataFrameFormatError)
+    else if (NOT_ROUNDED_HERE.has(name)) expect(roundTrip(c.json)).toBe(JSON.stringify(JSON.parse(c.json)))
+    else expect(roundTrip(c.json)).toBe(normalize(c.writes ?? c.json))
   })
 
   test.each(all.filter((c) => c.rejected === true).map((c) => [c.name, c] as const))('rejects %s', (name, c) => {
     if (ACCEPTED_HERE.has(name)) expect(() => roundTrip(c.json)).not.toThrow()
     else expect(() => roundTrip(c.json)).toThrow(DataFrameFormatError)
   })
+})
+
+test('the lists of differences name real cases', () => {
+  const names = new Set([...cases.series, ...cases.frames].map(({ name }) => name))
+  expect([...ACCEPTED_HERE, ...REJECTED_HERE, ...NOT_ROUNDED_HERE].filter((name) => !names.has(name))).toEqual([])
+})
+
+test.each(cases.limits)('the limit: $name', ({ json, item, count, rejected }) => {
+  const items = Array.from({ length: count }, (_, i) => item.replaceAll('#', String(i))).join(',')
+  const read = (): unknown => readSeries(parseJson(json.replaceAll('$', () => items)))
+  if (rejected === true) expect(read).toThrow(DataFrameFormatError)
+  else expect(read).not.toThrow()
 })
 
 test.each([
