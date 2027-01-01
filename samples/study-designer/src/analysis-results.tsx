@@ -10,11 +10,13 @@ import { studyFromGraph } from './study-from-graph.ts'
 import { startAnalysis } from './work.ts'
 
 export function useAnalysis(study: Study) {
-  // Coordinates affect only the drawing. The key also hides a stale reply on the render before cleanup runs.
+  // The calculation uses IDs. A rename or move only changes how we display its result.
   const problem = questionProblem(study)
   const key = problem
     ? null
-    : JSON.stringify(study, (field, value: unknown) => (field === 'x' || field === 'y' ? undefined : value))
+    : JSON.stringify(study, (field, value: unknown) =>
+        field === 'x' || field === 'y' || field === 'name' ? undefined : value,
+      )
   const [last, setLast] = useState<{ key: string; result: Analysis | null }>()
   useEffect(() => {
     if (!key) return undefined

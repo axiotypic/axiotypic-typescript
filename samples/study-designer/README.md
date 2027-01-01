@@ -184,8 +184,7 @@ The graph tests check the [file format][files] and all 32 choices in the recorde
 Changing only the planned size reuses the previous size searches.
 
 The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
-Moving a variable keeps the results. A new calculation stops the old worker and ignores late replies.
-The Chromium test checks that the generated TypeScript reproduces the comparison report.
+Moving or renaming a variable keeps the results.
 
 To repeat just the checks of the built pages, install the browsers as above, then run these commands.
 
@@ -242,12 +241,14 @@ CPU on a busy machine.
 
 ## Fit one study in a browser worker
 
-Call [fitStudy](src/fit-study.ts) with observations, prior settings and an unsigned 64-bit analysis
-seed. Supply one array of measurements or paired changes in `changed` and set `usual` to `null`.
-Supply at least two finite scores per group with no missing entries. For two groups, supply arrays
-of the same length. The simulated gain stays with the caller.
+In the browser app, call [fitStudy](src/fit-study.ts) with observations, prior settings and an unsigned
+64-bit analysis seed. For one group or paired changes, supply scores in `changed` and set `usual`
+to `null`. For two groups, supply arrays of the same length. Each group needs at least two finite
+scores with no missing entries. The simulated gain stays with the caller.
 
 ```ts
+import { fitStudy } from './src/fit-study.ts'
+
 const controller = new AbortController()
 const answer = await fitStudy(
   {

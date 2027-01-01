@@ -4,7 +4,8 @@ import { formula, meaning } from './regression.ts'
 
 const formatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 })
 const chance = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
-export const count = (value: number) => value.toLocaleString('en-US', { maximumSignificantDigits: 17 })
+const precise = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 17 })
+export const count = (value: number) => precise.format(value)
 export const points = (value: number) => formatter.format(value)
 export function percent(value: number) {
   if (value > 0 && value < 0.0005) return '<0.1%'

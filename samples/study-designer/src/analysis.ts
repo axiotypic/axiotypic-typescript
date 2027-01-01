@@ -66,9 +66,15 @@ function comparisons(study: Complete) {
   const model = linearModel(study, order)
   const others = study.variables.filter((v) => v.id !== cause && v.id !== outcome)
   const candidates = others.filter((v) => v.isMeasured).map((v) => v.id)
-  const reaches = (a: number, b: number) => a === b || graph.canReach(String(a), String(b))
-  const measuredCauses = candidates.filter((id) => (reaches(id, cause) || reaches(id, outcome)) && !reaches(cause, id))
+  // Include both endpoints so the direct arrow also counts as an effect path.
+  const fromCause = new Set([cause, ...graph.descendants(String(cause)).map(Number)])
+  const toOutcome = new Set([outcome, ...graph.ancestors(String(outcome)).map(Number)])
+  const toCause = new Set(graph.ancestors(String(cause)).map(Number))
+  const measuredCauses = candidates.filter((id) => (toCause.has(id) || toOutcome.has(id)) && !fromCause.has(id))
   const inOrder = (ids: readonly number[]) => study.variables.filter((v) => ids.includes(v.id)).map((v) => v.id)
+  // Choices with unrelated variables can give identical regressions. The number of people
+  // and target are fixed for this comparison. Keep each choice's own graph diagnostics.
+  const estimates = new Map<string, Pick<Choice, 'power' | 'peopleNeeded'>>()
 
   function compare(ids: readonly number[]): Choice {
     const adjusted = inOrder(ids)
@@ -77,12 +83,18 @@ function comparisons(study: Complete) {
     const fit = model.regress?.(cause, outcome, adjusted)
     if (!fit) return { adjusted, valid, faults, finds: null, spread: null, power: null, peopleNeeded: null }
     const { finds, spread } = fit
-    const test = regressionTest(spread, adjusted.length, finds < 0 ? 'Less' : 'Greater', causalLevel)
-    const power = test.getPower(people, finds)
-    // Even a precise estimate can be biased. Only the graph can decide whether the choice works.
-    const peopleNeeded =
-      valid && Math.abs(finds) > smallestEffect ? test.findSize(targetPercent / 100, finds, peopleLimit).size : null
-    return { adjusted, valid, faults, finds, spread, power, peopleNeeded }
+    const key = [adjusted.length, finds, spread, valid].join(':')
+    let estimate = estimates.get(key)
+    if (!estimate) {
+      const test = regressionTest(spread, adjusted.length, finds < 0 ? 'Less' : 'Greater', causalLevel)
+      const power = test.getPower(people, finds)
+      // Even a precise estimate can be biased. Only the graph can decide whether the choice works.
+      const peopleNeeded =
+        valid && Math.abs(finds) > smallestEffect ? test.findSize(targetPercent / 100, finds, peopleLimit).size : null
+      estimate = { power, peopleNeeded }
+      estimates.set(key, estimate)
+    }
+    return { adjusted, valid, faults, finds, spread, ...estimate }
   }
 
   function recommendedSets() {
@@ -139,7 +151,7 @@ function comparisons(study: Complete) {
       faults.find((d) => d.code === 'OpenedCollider') ??
       faults[0] ??
       null
-    const effectArrows = study.arrows.filter((a) => reaches(cause, a.from) && reaches(a.to, outcome))
+    const effectArrows = study.arrows.filter((a) => fromCause.has(a.from) && toOutcome.has(a.to))
     return {
       cause,
       outcome,
