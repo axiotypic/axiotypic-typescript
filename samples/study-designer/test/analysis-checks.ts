@@ -30,7 +30,7 @@ export async function checkAnalysis(page: Page, runCode: boolean) {
   await metric('0.16')
   await metric('None')
   expect(await page.locator('.edge.bias').count()).toBe(2)
-  await page.getByText(/Tutoring ← Prior grade → Score/).waitFor()
+  await page.locator('p.caution').filter({ hasText: 'Tutoring ← Prior grade → Score' }).waitFor()
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined })
