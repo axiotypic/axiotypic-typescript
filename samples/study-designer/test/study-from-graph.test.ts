@@ -41,6 +41,9 @@ test('the tutoring graph and the planner agree on power and required size in poi
   })
   expect(plan.sizes.power.size).toBe(132)
   expect(plan.sizes.assurance?.size).toBe(231)
+})
+
+test('the planner converts the gain and its spread to the current score scale', () => {
   expect(transfer(tutoring, { ...defaults, standardDeviation: '15' }).input).toMatchObject({
     gain: 3,
     standardDeviation: 15,
