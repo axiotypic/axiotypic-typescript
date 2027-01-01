@@ -45,12 +45,16 @@ words:
   - noncentrality
   - nonpositive
   - npmjs
+  - nums
   - publint
   - quasipoisson
   - roundings
   - scipy
+  - tanstack
   - trefethen
   - tsgolint
   - userconfig
+  - vite
+  - vitejs
   - vitest
   - weideman

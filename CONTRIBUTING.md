@@ -17,11 +17,11 @@ pnpm check
 
 | Command | What it does |
 | --- | --- |
-| `pnpm build` | Compiles the packages and checks the types of the tests and scripts |
+| `pnpm build` | Compiles the packages, checks the types of the samples, tests and scripts, and builds the static apps |
 | `pnpm lint` | Checks code, format, Markdown, spelling and unused code |
 | `pnpm format` | Corrects the format, and what the linter can |
 | `pnpm test` | Runs the tests in Node.js |
-| `pnpm test:browsers` | Runs them in Chromium, Firefox and WebKit. First run `pnpm exec playwright install --only-shell`. |
+| `pnpm test:browsers` | Tests the libraries, sample calculations and built apps in Chromium, Firefox and WebKit. First run `pnpm exec playwright install --only-shell`. |
 | `pnpm check:packages` | Compares each public API with its record, then packs each package and checks the archive |
 | `pnpm api` | Updates the records of the public APIs |
 

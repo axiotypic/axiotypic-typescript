@@ -13,6 +13,11 @@ calculations.
 The packages have not reached version 1.0.0, so a new release can change an API. The
 [release notes](https://github.com/axiotypic/axiotypic-typescript/releases) describe each breaking change.
 
+## Try Study Designer
+
+[Study Designer](samples/study-designer/README.md) is a React and TanStack sample that runs in the browser.
+Compare the precision of different study sizes and explore a simple causal graph.
+
 ## Install a package
 
 Until version 1.0.0, the packages are on a public feed on feedz.io, not on npmjs.com. The feed needs no sign-in. Tell
