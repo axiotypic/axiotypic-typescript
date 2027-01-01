@@ -83,3 +83,19 @@ test('history groups repeated moves and a new edit clears redo', () => {
   const changed = edit(undo(second), blank, '')
   expect(redo(changed)).toBe(changed)
 })
+
+test('an invalid adjustment names the selected collider and shows the path it opens', () => {
+  const choice = checkChoice({
+    ...tutoring,
+    cause: 3,
+    outcome: 5,
+    adjusted: [6],
+    arrows: [
+      { from: 3, to: 6, effect: 0.2 },
+      { from: 5, to: 6, effect: 0.2 },
+    ],
+  })
+  expect(choice?.valid).toBe(false)
+  expect(choice?.message).toContain('Tutoring → Survey reply ← Score')
+  expect(choice?.message.match(/Survey reply/g)).toHaveLength(2)
+})
