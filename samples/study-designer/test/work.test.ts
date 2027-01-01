@@ -1,11 +1,31 @@
 import { expect, test, vi } from 'vitest'
 import { compareSizes } from '../src/precision.ts'
-import { startComparison } from '../src/work.ts'
+import { startAnalysis, startComparison } from '../src/work.ts'
+import { tutoring } from '../src/graph.ts'
+import { analyze } from '../src/analysis.ts'
 
 class PendingWorker extends EventTarget {
   postMessage = vi.fn()
   terminate = vi.fn()
 }
+
+test('an older graph cannot replace a new analysis even if a reply is already queued', () => {
+  const older = new PendingWorker()
+  const newer = new PendingWorker()
+  const display = vi.fn()
+  const stop = startAnalysis(tutoring, display, older)
+  stop()
+  const unadjusted = { ...tutoring, adjusted: [] }
+  startAnalysis(unadjusted, display, newer)
+  expect(newer.postMessage).toHaveBeenCalledWith(unadjusted)
+  const result = structuredClone(analyze(unadjusted))
+  newer.dispatchEvent(new MessageEvent('message', { data: result }))
+  older.dispatchEvent(new MessageEvent('message', { data: analyze(tutoring) }))
+  older.dispatchEvent(new Event('error'))
+  expect(older.terminate).toHaveBeenCalledOnce()
+  expect(newer.terminate).toHaveBeenCalledOnce()
+  expect(display).toHaveBeenCalledExactlyOnceWith(result)
+})
 
 test('a rapid edit stops the pending calculation and ignores its queued result and error', () => {
   const plan = { design: 'TwoSample', size: 64, standardDeviation: 10 } as const

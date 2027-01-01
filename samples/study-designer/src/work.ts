@@ -1,3 +1,5 @@
+import type { Analysis } from './analysis.ts'
+import type { Study } from './graph.ts'
 import type { StudyInputs } from './inputs.ts'
 import type { SavedWork, StudyPlan } from './planner.ts'
 import type { Comparison, Plan } from './precision.ts'
@@ -15,19 +17,37 @@ export function startComparison(
   complete: (result: Result | null) => void,
   worker: CalculationWorker = new Worker(new URL('./precision.worker.ts', import.meta.url), { type: 'module' }),
 ) {
+  return calculate(request, complete, worker)
+}
+
+export function startAnalysis(
+  study: Study,
+  complete: (result: Analysis | null) => void,
+  worker: CalculationWorker = new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' }),
+) {
+  return calculate(study, complete, worker)
+}
+
+type Reply<T> = T extends Study ? Analysis : Result
+
+function calculate<T extends Request | Study>(
+  request: T,
+  complete: (result: Reply<T> | null) => void,
+  worker: CalculationWorker,
+) {
   let active = true
   function cancel() {
     if (!active) return
     active = false
     worker.terminate()
   }
-  function finish(result: Result | null) {
+  function finish(result: Reply<T> | null) {
     // A message or error may already be queued when the input changes.
     if (!active) return
     cancel()
     complete(result)
   }
-  worker.addEventListener('message', (event: MessageEvent<Result>) => finish(event.data))
+  worker.addEventListener('message', (event: MessageEvent<Reply<T>>) => finish(event.data))
   worker.addEventListener('error', () => finish(null))
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Workers have no target origin argument.
   worker.postMessage(request)
