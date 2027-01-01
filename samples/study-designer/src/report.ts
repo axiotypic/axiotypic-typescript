@@ -5,7 +5,9 @@ function escapeHtml(text: string) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 }
 
-const line = (values: string[]) => '| ' + values.join(' | ') + ' |'
+// A graph can supply variable names containing table separators or markup.
+const line = (values: string[]) =>
+  '| ' + values.map((v) => escapeHtml(v).replaceAll(/[\\|`*_[\]]/g, '\\$&')).join(' | ') + ' |'
 
 const row = (values: string[], cell: string) =>
   '<tr>' + values.map((v) => `<${cell}>${escapeHtml(v)}</${cell}>`).join('') + '</tr>'
@@ -54,27 +56,38 @@ export function report(plan: StudyPlan) {
 
 export function exampleCode({ input }: StudyPlan) {
   const { design, size, standardDeviation, gain, gainStandardDeviation, claim, level, target } = input
-  const factory = 'PlannedTTest.' + factories[design]
+  const regression = input.design === 'Regression' ? input.regression : null
+  const imports = [
+    ...(gainStandardDeviation === null ? [] : ['NormalDistribution']),
+    ...(regression ? [] : ['PlannedTTest']),
+  ]
+  const factory =
+    design === 'Regression'
+      ? `regressionTest(${standardDeviation} * ${input.regression.spread}, ${input.regression.adjusted.length}`
+      : `PlannedTTest.${factories[design]}(${standardDeviation}`
+  const direction = regression?.lowersOutcome ? 'Less' : 'Greater'
   const both = claim === 'GainOrLoss'
   const lines = [
-    `import { ${gainStandardDeviation === null ? '' : 'NormalDistribution, '}PlannedTTest } from '@axiotypic/statistics'`,
+    ...(imports.length ? [`import { ${imports.join(', ')} } from '@axiotypic/statistics'`] : []),
+    ...(regression ? ["import { regressionTest } from './src/regression.ts'"] : []),
     '',
-    `const test = ${factory}(${standardDeviation}, '${both ? 'TwoSided' : 'Greater'}', ${level})`,
+    `const test = ${factory}, '${both ? 'TwoSided' : direction}', ${level})`,
     `const size = ${size}`,
-    `const gain = ${gain}`,
+    ...(regression?.lowersOutcome ? ['// A lower outcome is a gain, so the coefficient is negative.'] : []),
+    `const gain = ${regression?.lowersOutcome ? -gain : gain}`,
     `const target = ${target}`,
     'const { power, exaggeration } = test.getResult(size, gain)',
     `const forPower = test.findSize(target, gain, ${searchLimit})`,
     'console.log({ power, exaggeration, sizeForPower: forPower.size ?? forPower.status })',
   ]
   if (gainStandardDeviation === null) {
-    lines.push('console.log({ smallestGain: test.findEffect(size, target) })')
+    lines.push('console.log({ smallestGain: Math.abs(test.findEffect(size, target)) })')
   } else {
     lines.push('', `const gains = new NormalDistribution(gain, ${gainStandardDeviation})`)
     if (both)
       lines.push(
         '// Only significant gains count for assurance.',
-        `const gainTest = ${factory}(${standardDeviation}, 'Greater', ${level / 2})`,
+        `const gainTest = ${factory}, '${direction}', ${level / 2})`,
       )
     const success = both ? 'gainTest' : 'test'
     lines.push(

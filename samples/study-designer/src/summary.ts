@@ -1,5 +1,6 @@
 import { claims, designs, units } from './inputs.ts'
 import { searchLimit, type StudyPlan } from './planner.ts'
+import { formula, meaning } from './regression.ts'
 
 const formatter = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 4 })
 const chance = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 })
@@ -14,12 +15,19 @@ export function percent(value: number) {
 export function describePlan(plan: StudyPlan) {
   const { input, planned, sizes, assurance, bySize } = plan
   const { design, size, gain, gainStandardDeviation, standardDeviation, claim, level } = input
-  const unit = units[design]
+  const unit = design === 'Regression' ? 'People' : units[design]
   const sizeLabel = unit.toLowerCase()
   const target = input.target.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 12 })
   const spreadLabel = design === 'Paired' ? 'Standard deviation of changes' : 'Score standard deviation'
   const assumptions = [
-    ['Study design', designs[design]],
+    ['Study design', design === 'Regression' ? 'From the causal graph' : designs[design]],
+    ...(input.design === 'Regression'
+      ? [
+          ['Regression', formula(input.regression)],
+          ['Meaning of the gain', meaning(input.regression)],
+          ['Spread factor', count(input.regression.spread)],
+        ]
+      : []),
     [unit, count(size)],
     ['Expected gain', count(gain) + ' points'],
     [spreadLabel, count(standardDeviation) + ' points'],

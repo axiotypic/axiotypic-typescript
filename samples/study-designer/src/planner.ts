@@ -1,4 +1,5 @@
 import {
+  type AlternativeHypothesis,
   NoncentralStudentTDistribution,
   NormalDistribution,
   type PlannedSize,
@@ -6,13 +7,19 @@ import {
   type PlannedTTestResult,
   StudentTDistribution,
 } from '@axiotypic/statistics'
-import { problems, type StudyInputs } from './inputs.ts'
+import { problems, smallestSize, type StudyInputs } from './inputs.ts'
+import { regressionTest } from './regression.ts'
 
 export const factories = { TwoSample: 'twoSample', OneSample: 'oneSample', Paired: 'paired' } as const
 export const searchLimit = 1_000_000
 
 // Keep the worker message to plain data. Distribution instances cannot cross the worker boundary.
-function describe({ status, size, ceiling, probability }: PlannedSize) {
+function describe({
+  status,
+  size,
+  ceiling,
+  probability,
+}: Pick<PlannedSize, 'status' | 'size' | 'ceiling' | 'probability'>) {
   return { status, size, ceiling, probability }
 }
 
@@ -87,7 +94,7 @@ function estimates({ degreesOfFreedom, standardError }: PlannedTTestResult, gain
   return values.toSorted((a, b) => a - b).map((x) => ({ x, y: density(x) }))
 }
 
-function plausibleGains(size: number, test: PlannedTTest, beliefs: NormalDistribution) {
+function plausibleGains(size: number, test: Pick<PlannedTTest, 'getPower'>, beliefs: NormalDistribution) {
   const reach = 3.4 * beliefs.standardDeviation
   const values = grid(beliefs.mean - reach, beliefs.mean + reach, 121)
   if (beliefs.mean < reach && !values.includes(0)) values.push(0)
@@ -100,9 +107,19 @@ function plausibleGains(size: number, test: PlannedTTest, beliefs: NormalDistrib
 }
 
 export function planStudy(input: StudyInputs, saved?: SavedWork) {
+  if (input.design === 'Regression' && (!input.regression || input.analysis !== 'PValue'))
+    throw new RangeError('Choose a regression from the graph and use a p-value test.')
   if (Object.values(problems(input)).some(Boolean)) throw new RangeError('Check the study inputs.')
   const { design, size, standardDeviation, gain, gainStandardDeviation, claim, level, target } = input
-  const create = PlannedTTest[factories[design]]
+  const regression = input.design === 'Regression' ? input.regression : null
+  // The planner measures improvement as a positive gain even when a lower score is better.
+  function create(deviation: number, direction: AlternativeHypothesis, alpha: number) {
+    if (input.design === 'Regression') {
+      const { spread, adjusted } = input.regression
+      return regressionTest(deviation * spread, adjusted.length, direction, alpha)
+    }
+    return PlannedTTest[factories[input.design]](deviation, direction, alpha)
+  }
   const both = claim === 'GainOrLoss'
   const alternative = both ? 'TwoSided' : 'Greater'
   const test = create(standardDeviation, alternative, level)
@@ -112,7 +129,7 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
   const beliefs = gainStandardDeviation === null ? null : new NormalDistribution(gain, gainStandardDeviation)
   const assuranceAt = (n: number) => (beliefs ? success.getProbabilityOfSuccess(n, beliefs) : null)
 
-  const key = JSON.stringify([design, standardDeviation, gain, gainStandardDeviation, claim, level, target])
+  const key = JSON.stringify([design, regression, standardDeviation, gain, gainStandardDeviation, claim, level, target])
   const known = saved?.sizes.key === key ? saved : undefined
   const sizes = known?.sizes ?? {
     key,
@@ -120,15 +137,19 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
     assurance: beliefs ? describe(success.findSize(target, beliefs, searchLimit)) : null,
   }
   const largest = largestShown(size, sizes)
+  const first = smallestSize(input)
   // More samples near the small sizes, where the curves bend most.
   const bySize =
     known?.bySize.at(-1)?.size === largest
       ? known.bySize
-      : Array.from(new Set(grid(0, 1, 80).map((share) => 2 + Math.round((largest - 2) * share ** 1.7))), (n) => ({
-          size: n,
-          power: test.getPower(n, gain),
-          assurance: assuranceAt(n),
-        }))
+      : Array.from(
+          new Set(grid(0, 1, 80).map((share) => first + Math.round((largest - first) * share ** 1.7))),
+          (n) => ({
+            size: n,
+            power: test.getPower(n, gain),
+            assurance: assuranceAt(n),
+          }),
+        )
 
   const planned = test.getResult(size, gain)
   const assurance = bySize.find((p) => p.size === size)?.assurance ?? assuranceAt(size)
