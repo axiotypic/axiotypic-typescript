@@ -42,6 +42,7 @@ words:
   - logit
   - mpmath
   - noda
+  - nonblank
   - noncentrality
   - nonpositive
   - npmjs

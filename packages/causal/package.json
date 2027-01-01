@@ -1,0 +1,32 @@
+{
+  "name": "@axiotypic/causal",
+  "version": "0.2.0",
+  "description": "Checks adjustment sets for total effects in directed acyclic graphs",
+  "keywords": [
+    "axiotypic",
+    "causal",
+    "dag",
+    "dagitty"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/axiotypic/axiotypic-typescript.git",
+    "directory": "packages/causal"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "registry": "https://f.feedz.io/axiotypic/axiotypic-typescript/npm/"
+  }
+}
