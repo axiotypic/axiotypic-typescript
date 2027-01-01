@@ -3,8 +3,8 @@
 This is the browser version of the [.NET Study Designer sample][original]. It runs entirely in TypeScript.
 The app keeps your entries in memory as you switch pages. Reloading starts a new study.
 
-- **Power and assurance** at `/power` compares sizes for two equal groups, one group or paired changes.
-  Start with a blank gain to compare precision. Enter the improvement you expect to see the full plan.
+- **Power and assurance** at `/power` compares sizes for two equal groups, one group, paired changes or
+  a regression from the graph. For the first three designs, leave the gain blank to compare precision.
 - **Causal graph** at `/causal` starts with the seven-variable tutoring example. Edit the graph or start
   a new one. Choose a cause, an outcome and the variables to adjust for. The [causal package][causal]
   checks whether this choice allows you to estimate the total effect under the assumptions in the graph.
@@ -77,6 +77,21 @@ pnpm --filter study-designer dev
 Open the local URL that Vite prints. The root path opens `/power`.
 
 ## Plan a regression
+
+Open **Causal graph**, choose **Compare** and select **Plan this study in Power and assurance**.
+The action appears when the selected adjustment is valid, the spread is positive and the total
+effect exceeds `1e-9` in magnitude. The planner starts with the same regression, number of people,
+target and one-sided p-value test at level 0.025.
+
+The planner converts the effect to points using the current score standard deviation. It uses a
+standard deviation of 10 points if the field is empty or invalid, or if the gain would fall outside
+the range from `1e-9` to 100,000 points.
+The standard deviation of plausible gains starts at half the gain, with a minimum of `1e-9` points.
+The planner keeps your choice of whether the gain is uncertain.
+
+Switch pages to edit the graph or planner independently. Choose **Plan this study in Power and
+assurance** again to replace the plan with your latest selection. You can try another design in
+the planner and return to **From the causal graph**. **Reset** clears the plan and keeps the graph.
 
 The [regression calculation](src/regression.ts) takes the spread and the number of variables to adjust
 for from a causal graph. It needs no observations. The spread factor is the ratio of the remaining
@@ -166,8 +181,8 @@ Node.js and the three browsers run the same tests of [the planner](src/planner.t
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
 The graph tests check the [file format][files] and all 32 choices in the recorded tutoring study.
 Changing only the planned size reuses the previous size searches. Playwright opens the built app
-in each browser to test the routes, validation, edits and report formats. The Chromium test also
-compiles and runs the code from the page.
+in each browser to test the routes, validation, edits, report formats and the transfer from the graph
+to the planner. The Chromium test also runs the generated TypeScript from both pages.
 
 The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
 Moving a variable keeps the results. A new calculation stops the old worker and ignores late replies.

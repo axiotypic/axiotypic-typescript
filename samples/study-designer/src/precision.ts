@@ -1,7 +1,5 @@
-export type Design = 'TwoSample' | 'OneSample' | 'Paired'
-
 export interface Plan {
-  design: Design
+  design: 'TwoSample' | 'OneSample' | 'Paired'
   size: number
   standardDeviation: number
 }

@@ -3,7 +3,7 @@ import { adjust, toDag, variable, type Arrow, type Study } from './graph.ts'
 import { linearModel, rounded, totalEffect } from './linear-model.ts'
 import { regressionTest } from './regression.ts'
 
-const level = 0.025
+export const causalLevel = 0.025
 export const peopleLimit = 100_000
 export const smallestEffect = 1e-9
 
@@ -14,7 +14,7 @@ export function questionProblem(study: Study) {
     return 'Measure both the cause and the outcome.'
   if (people === null || !Number.isInteger(people) || people < 20 || people > peopleLimit)
     return 'Enter a whole number of people from 20 to 100,000.'
-  if (targetPercent === null || !(targetPercent > 2.5 && targetPercent <= 99.9))
+  if (targetPercent === null || !(targetPercent > causalLevel * 100 && targetPercent <= 99.9))
     return 'Enter a target above 2.5%, up to 99.9%.'
   return null
 }
@@ -77,7 +77,7 @@ function comparisons(study: Complete) {
     const fit = model.regress?.(cause, outcome, adjusted)
     if (!fit) return { adjusted, valid, faults, finds: null, spread: null, power: null, peopleNeeded: null }
     const { finds, spread } = fit
-    const test = regressionTest(spread, adjusted.length, finds < 0 ? 'Less' : 'Greater', level)
+    const test = regressionTest(spread, adjusted.length, finds < 0 ? 'Less' : 'Greater', causalLevel)
     const power = test.getPower(people, finds)
     // Even a precise estimate can be biased. Only the graph can decide whether the choice works.
     const peopleNeeded =

@@ -1,10 +1,12 @@
 import { createColumnHelper, FlexRender, tableFeatures, useTable } from '@tanstack/react-table'
+import { useNavigate, useRouteContext } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { applyRemedy, questionProblem, type Analysis } from './analysis.ts'
 import { analysisCode, analysisReport, type describeAnalysis } from './analysis-report.ts'
 import { adjust, type Study } from './graph.ts'
 import { Icon } from './icon.tsx'
 import { Share } from './share.tsx'
+import { studyFromGraph } from './study-from-graph.ts'
 import { startAnalysis } from './work.ts'
 
 export function useAnalysis(study: Study) {
@@ -170,7 +172,16 @@ export function AnalysisResults({
   view: View
   change: (study: Study) => void
 }) {
+  const { power } = useRouteContext({ from: '/causal' })
+  const navigate = useNavigate()
+  const next = studyFromGraph(study, result, power.state.values)
   const best = result.choices[0]
+  function planStudy() {
+    if (!next) return
+    power.reset(next, { keepDefaultValues: true })
+    void navigate({ to: '/power' })
+  }
+
   function choose(index: number) {
     const row = result.choices[index]
     if (row) change(adjust(study, row.adjusted))
@@ -190,11 +201,18 @@ export function AnalysisResults({
         {!result.impossible && (
           <>
             <p>{view.note}</p>
-            {best?.valid && result.current !== best && best.peopleNeeded !== null && (
-              <button type="button" className="outlined" onClick={() => choose(0)}>
-                Use the smallest study shown · {view.names(best.adjusted)} · {best.peopleNeeded} people
-              </button>
-            )}
+            <div className="graph-actions">
+              {next && (
+                <button type="button" className="filled" onClick={planStudy}>
+                  <Icon name="chart" /> Plan this study in Power and assurance
+                </button>
+              )}
+              {best?.valid && result.current !== best && best.peopleNeeded !== null && (
+                <button type="button" className="outlined" onClick={() => choose(0)}>
+                  Use the smallest study shown · {view.names(best.adjusted)} · {best.peopleNeeded} people
+                </button>
+              )}
+            </div>
             {result.remedies.length > 0 && (
               <div className="remedies">
                 <h3>Changes that would make the study answerable</h3>

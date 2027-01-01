@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, firefox, webkit, type Page } from 'playwright'
 import { preview, type PreviewServer } from 'vite'
-import { checkAnalysis } from './analysis-checks.ts'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
 import { checkEditor } from './editor-checks.ts'
 
 let server: PreviewServer
@@ -145,6 +145,7 @@ test.each(browsers)(
       await checkPlanner(page, engine === chromium)
       await page.goto('/causal')
       await checkAnalysis(page, engine === chromium)
+      await checkTransfer(page, engine === chromium)
       expect(errors).toEqual([])
       expect([...requests]).toEqual([new URL(baseURL).origin])
     } finally {

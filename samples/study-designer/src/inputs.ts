@@ -1,8 +1,14 @@
-import { type Design, type Plan, sizeError, spreadError } from './precision.ts'
+import { type Plan, sizeError, spreadError } from './precision.ts'
 import { minimumSize, type RegressionDesign } from './regression.ts'
 
-export const designs = { TwoSample: 'Two equal groups', OneSample: 'One group', Paired: 'Paired changes' }
-export const units = { TwoSample: 'People per group', OneSample: 'People', Paired: 'Pairs' }
+export const designs = {
+  TwoSample: 'Two equal groups',
+  OneSample: 'One group',
+  Paired: 'Paired changes',
+  Regression: 'From the causal graph',
+}
+export const units = { TwoSample: 'People per group', OneSample: 'People', Paired: 'Pairs', Regression: 'People' }
+export const minimumRegressionAmount = 1e-9
 export const claims = { GainOnly: 'Gain only (one-sided)', GainOrLoss: 'Gain or loss (two-sided)' }
 
 interface RegressionPlan {
@@ -22,7 +28,8 @@ export type StudyInputs = (Plan | RegressionPlan) & {
 }
 
 export const defaults = {
-  design: 'TwoSample' as Design,
+  design: 'TwoSample' as StudyInputs['design'],
+  regression: null as RegressionDesign | null,
   gain: '',
   uncertain: true,
   gainStandardDeviation: '3',
@@ -33,9 +40,9 @@ export const defaults = {
   targetPercent: '80',
 }
 
-export function readInputs(values: typeof defaults) {
-  return {
-    design: values.design,
+export function readInputs(values: typeof defaults): StudyInputs {
+  const { design, regression } = values
+  const fields = {
     claim: values.claim,
     gain: Number(values.gain),
     standardDeviation: Number(values.standardDeviation),
@@ -43,7 +50,10 @@ export function readInputs(values: typeof defaults) {
     size: Number(values.size),
     level: Number(values.level),
     target: Number(values.targetPercent) / 100,
-  } satisfies StudyInputs
+  }
+  if (design !== 'Regression') return { design, ...fields }
+  if (!regression) throw new RangeError('Choose a regression on the causal graph page.')
+  return { design, regression, analysis: 'PValue', ...fields }
 }
 
 export function smallestSize(input: StudyInputs) {
@@ -52,7 +62,7 @@ export function smallestSize(input: StudyInputs) {
 
 export function problems(input: StudyInputs) {
   // A chain of small effects in a graph can produce a gain below the usual input limit.
-  const minimum = input.design === 'Regression' ? 1e-9 : 0.001
+  const minimum = input.design === 'Regression' ? minimumRegressionAmount : 0.001
   return {
     size: sizeError(input.size, smallestSize(input)),
     gain:

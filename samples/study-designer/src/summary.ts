@@ -15,12 +15,12 @@ export function percent(value: number) {
 export function describePlan(plan: StudyPlan) {
   const { input, planned, sizes, assurance, bySize } = plan
   const { design, size, gain, gainStandardDeviation, standardDeviation, claim, level } = input
-  const unit = design === 'Regression' ? 'People' : units[design]
+  const unit = units[design]
   const sizeLabel = unit.toLowerCase()
   const target = input.target.toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 12 })
   const spreadLabel = design === 'Paired' ? 'Standard deviation of changes' : 'Score standard deviation'
   const assumptions = [
-    ['Study design', design === 'Regression' ? 'From the causal graph' : designs[design]],
+    ['Study design', designs[design]],
     ...(input.design === 'Regression'
       ? [
           ['Regression', formula(input.regression)],
