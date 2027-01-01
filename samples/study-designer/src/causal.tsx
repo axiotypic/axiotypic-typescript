@@ -5,8 +5,6 @@ import { Icon } from './icon.tsx'
 import { edit, undo, redo, edgeKey, nodeKey, type Editor } from './editor.ts'
 import { GraphCanvas } from './graph-canvas.tsx'
 import { Entry, GraphFiles, Question, VariablePicker } from './graph-controls.tsx'
-import { AnalysisResults, AnalysisSummary, useAnalysis } from './analysis-results.tsx'
-import { describeAnalysis } from './analysis-report.ts'
 import {
   addVariable,
   arrange,
@@ -45,8 +43,6 @@ function focus(id: string) {
 export function Causal({ form }: { form: Forms['causal'] }) {
   const editor = useSelector(form.store, (state) => state.values.editor)
   const { study, selection } = editor
-  const { result, message, problem: inputProblem } = useAnalysis(study)
-  const view = result ? describeAnalysis(study, result) : null
   const [draft, setDraft] = useState<DraftArrow | null>(null)
   const [problem, setProblem] = useState('')
   const help = useRef<HTMLDialogElement>(null)
@@ -188,7 +184,7 @@ export function Causal({ form }: { form: Forms['causal'] }) {
       <div className="graph-header">
         <div>
           <h1>Causal graph</h1>
-          <p className="intro">Choose what to adjust for and compare the effect, bias and study size.</p>
+          <p className="intro">Draw what affects what and choose which variables to adjust for.</p>
         </div>
         <div className="graph-actions">
           <button type="button" onClick={() => open(blank)}>
@@ -206,11 +202,6 @@ export function Causal({ form }: { form: Forms['causal'] }) {
           </button>
         </p>
       )}
-      <AnalysisSummary
-        view={result?.impossible ? null : view}
-        message={result?.impossible && view ? view.notice : message}
-        warning={!!result?.fault}
-      />
       <div className="graph-grid">
         <div>
           <section className="panel graph-panel" aria-label="Graph editor">
@@ -254,7 +245,6 @@ export function Causal({ form }: { form: Forms['causal'] }) {
             </div>
             <GraphCanvas
               study={study}
-              result={result}
               readStudy={() => form.getFieldValue('editor').study}
               selection={selection}
               source={from}
@@ -397,8 +387,6 @@ export function Causal({ form }: { form: Forms['causal'] }) {
             <span>
               {study.variables.length} / {maxVariables} variables · {study.arrows.length} arrows
             </span>
-            <span className="path-key effect-path">Effect path</span>
-            <span className="path-key bias-path">Bias path</span>
             <button type="button" onClick={() => help.current?.showModal()}>
               <Icon name="help" />
               Controls
@@ -410,17 +398,6 @@ export function Causal({ form }: { form: Forms['causal'] }) {
           </div>
         </div>
         <Question study={study} change={(next) => change(next)} />
-      </div>
-      <div id="selected-analysis" tabIndex={-1}>
-        {result && view ? (
-          <AnalysisResults study={study} result={result} view={view} change={(next) => change(next, '')} />
-        ) : (
-          !inputProblem && (
-            <div className="analysis-wait">
-              <p>{message}</p>
-            </div>
-          )
-        )}
       </div>
       <dialog ref={help} aria-labelledby="controls-title">
         <h2 id="controls-title">Graph controls</h2>

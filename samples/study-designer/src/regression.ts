@@ -15,7 +15,7 @@ function inSentence(name: string) {
   return name.replace(/^\p{Lu}(?=[^\p{Lu}\p{Nd} ])/u, (letter) => letter.toLowerCase())
 }
 
-export function formula({ cause, outcome, adjusted }: Pick<RegressionDesign, 'cause' | 'outcome' | 'adjusted'>) {
+export function formula({ cause, outcome, adjusted }: RegressionDesign) {
   return inSentence(outcome) + ' ~ ' + [cause, ...adjusted].map(inSentence).join(' + ')
 }
 

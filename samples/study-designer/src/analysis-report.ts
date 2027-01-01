@@ -20,7 +20,13 @@ export function describeAnalysis(study: Study, result: Analysis) {
   const { cause, outcome, people, targetPercent, current, impossible, effect, fault } = result
   const name = (id: number) => variable(study, id).name
   const names = (ids: number[]) => (ids.length ? ids.map(name).join(', ') : 'None')
-  const regression = formula({ cause: name(cause), outcome: name(outcome), adjusted: current.adjusted.map(name) })
+  const regression = formula({
+    cause: name(cause),
+    outcome: name(outcome),
+    adjusted: current.adjusted.map(name),
+    // The formula still describes the variables when the spread cannot be estimated.
+    spread: current.spread ?? Number.NaN,
+  })
   const target = count(targetPercent) + '%'
   const difference = (choice: Choice) => (effect === null || choice.finds === null ? null : choice.finds - effect)
   const zero = effect !== null && Math.abs(effect) <= smallestEffect
