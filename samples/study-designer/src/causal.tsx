@@ -251,6 +251,7 @@ export function Causal({ form }: { form: Forms['causal'] }) {
             <GraphCanvas
               study={study}
               result={result}
+              readStudy={() => form.getFieldValue('editor').study}
               selection={selection}
               source={from}
               select={select}

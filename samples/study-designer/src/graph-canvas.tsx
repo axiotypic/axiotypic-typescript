@@ -7,6 +7,7 @@ import type { Analysis } from './analysis.ts'
 interface Props {
   study: Study
   result: Analysis | null | undefined
+  readStudy: () => Study
   selection: string
   source: number | null | undefined
   select: (key: string) => void
@@ -40,7 +41,7 @@ function role(study: Study, id: number) {
 
 const effectText = (value: number) => Number(value.toPrecision(3)).toString().replace('-', '−')
 
-export function GraphCanvas({ study, result, selection, source, select, move, connect, cancel, inspect }: Props) {
+export function GraphCanvas({ study, readStudy, result, selection, source, select, move, connect, cancel, inspect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(720)
   const [drag, setDrag] = useState<Gesture | null>(null)
@@ -79,9 +80,18 @@ export function GraphCanvas({ study, result, selection, source, select, move, co
     select(key)
     if (source !== undefined) return
     document.getElementById(key)?.focus({ preventScroll: true })
+    // Moving focus commits an inspector edit before React renders the new study.
+    // A changed effect also replaces the arrow we need to reconnect.
+    const committed = readStudy()
+    let currentGrip = grip
+    if (grip.kind === 'link' && grip.old) {
+      const old = committed.arrows[study.arrows.indexOf(grip.old)]
+      if (!old || old.from !== grip.old.from || old.to !== grip.old.to) return
+      currentGrip = { ...grip, old }
+    }
     svg.setPointerCapture(event.pointerId)
     const start = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM()?.inverse())
-    setDrag({ grip, pointer: event.pointerId, start, now: start, study })
+    setDrag({ grip: currentGrip, pointer: event.pointerId, start, now: start, study: committed })
   }
 
   function preview(g: Gesture) {
