@@ -10,6 +10,8 @@ import { formula, meaning } from './regression.ts'
 import { Results } from './results.tsx'
 import { Share } from './share.tsx'
 import { exampleCode, report } from './report.ts'
+import { readSimulation } from './simulation-inputs.ts'
+import { Simulation } from './simulation-page.tsx'
 import { startComparison, type Result } from './work.ts'
 
 function useCalculation(input: Plan | StudyInputs | null) {
@@ -41,16 +43,29 @@ export function Power({ form }: { form: Forms['power'] }) {
   const { design, uncertain } = values
   const regression = design === 'Regression' ? values.regression : null
   const unit = units[design]
-  const { input, total } = useMemo(() => calculation(values), [values])
+  const simulation = useMemo(
+    () => (values.analysis === 'PosteriorProbability' ? readSimulation(values) : null),
+    [values],
+  )
+  const { input, total } = useMemo(
+    () => (simulation ? { input: null, total: '' } : calculation(values)),
+    [values, simulation],
+  )
   const result = useCalculation(input)
   const plan = result && 'planned' in result ? result : undefined
   const size = Number(values.size)
 
-  function numberField(name: keyof ReturnType<typeof problems>, label: string, suffix?: string) {
+  type Name = keyof ReturnType<typeof problems> | keyof ReturnType<typeof readSimulation>['errors']
+  function numberField(name: Name, label: string, suffix?: string) {
     const validate = ({ value }: { value: string }) => {
-      if (name === 'gain' && value === '')
-        return form.state.values.design === 'Regression' ? 'Enter the gain you expect.' : undefined
-      return problems(readInputs({ ...form.state.values, [name]: value }))[name]
+      const current = { ...form.state.values, [name]: value }
+      const bayesian = current.analysis === 'PosteriorProbability'
+      if (name === 'gain' && value === '' && !bayesian)
+        return current.design === 'Regression' ? 'Enter the gain you expect.' : undefined
+      const errors: Partial<Record<Name, string | undefined>> = bayesian
+        ? readSimulation(current).errors
+        : problems(readInputs(current))
+      return errors[name]
     }
     return (
       <form.Field
@@ -58,7 +73,7 @@ export function Power({ form }: { form: Forms['power'] }) {
         validators={{
           onMount: validate,
           onChange: validate,
-          onChangeListenTo: name === 'targetPercent' ? ['level'] : ['design'],
+          onChangeListenTo: name === 'targetPercent' ? ['level', 'analysis'] : ['design', 'analysis'],
         }}
       >
         {(field) => (
@@ -67,8 +82,8 @@ export function Power({ form }: { form: Forms['power'] }) {
             <div className={suffix ? 'with-unit' : undefined}>
               <input
                 id={name}
-                type="number"
-                step={name === 'size' ? '1' : 'any'}
+                type={name === 'sizes' ? 'text' : 'number'}
+                step={['size', 'seed', 'studies'].includes(name) ? '1' : 'any'}
                 placeholder={name === 'gain' ? 'Enter a gain' : undefined}
                 value={field.state.value}
                 onChange={(event) => field.handleChange(event.target.value)}
@@ -91,10 +106,12 @@ export function Power({ form }: { form: Forms['power'] }) {
       <title>Power and assurance | Study Designer</title>
       <div className="heading planner-heading">
         <h1>Power and assurance</h1>
-        <Share
-          key={JSON.stringify(values)}
-          content={plan ? { report: () => report(plan), code: () => exampleCode(plan) } : undefined}
-        />
+        {!simulation && (
+          <Share
+            key={JSON.stringify(values)}
+            content={plan ? { report: () => report(plan), code: () => exampleCode(plan) } : undefined}
+          />
+        )}
       </div>
       <p className="intro">How likely is your study to find a gain, and how many people will it need?</p>
       <div className="grid planner">
@@ -109,6 +126,25 @@ export function Power({ form }: { form: Forms['power'] }) {
               Reset
             </button>
           </div>
+          <form.Field name="analysis">
+            {(field) => (
+              <label>
+                Analysis
+                <select
+                  value={field.state.value}
+                  disabled={!!regression}
+                  onChange={(event) =>
+                    field.handleChange(
+                      event.target.value === 'PosteriorProbability' ? 'PosteriorProbability' : 'PValue',
+                    )
+                  }
+                >
+                  <option value="PValue">p-value</option>
+                  <option value="PosteriorProbability">Posterior probability</option>
+                </select>
+              </label>
+            )}
+          </form.Field>
           <form.Field name="design">
             {(field) => (
               <label>
@@ -118,7 +154,7 @@ export function Power({ form }: { form: Forms['power'] }) {
                   onChange={(event) => field.handleChange(event.target.value as StudyInputs['design'])}
                 >
                   {Object.entries(designs).map(([key, label]) =>
-                    key !== 'Regression' || values.regression ? (
+                    key !== 'Regression' || (values.regression && !simulation) ? (
                       <option key={key} value={key}>
                         {label}
                       </option>
@@ -153,35 +189,61 @@ export function Power({ form }: { form: Forms['power'] }) {
             design === 'Paired' ? 'Standard deviation of changes' : 'Score standard deviation',
             'points',
           )}
-          {numberField('size', unit)}
-          <form.Field name="claim">
-            {(field) => (
-              <label>
-                What counts as significant?
-                <select
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value as StudyInputs['claim'])}
-                >
-                  {Object.entries(claims).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </form.Field>
-          <div className="pair">
-            {numberField('level', 'Significance level')}
-            {numberField('targetPercent', 'Target', '%')}
-          </div>
-          <div className="total">
-            <Icon name="people" />
-            Total participants
-            <strong>{total}</strong>
-          </div>
+          {simulation ? (
+            <>
+              <h3>Prior for the analysis</h3>
+              {numberField('priorMean', 'Prior mean', 'points')}
+              {numberField('priorStandardDeviation', 'Prior standard deviation', 'points')}
+              <h3>Decision rule</h3>
+              {numberField('claimAbove', 'Claim a gain above this probability')}
+              {numberField('narrowWidth', 'Maximum width of the 95% interval', 'points')}
+              <h3>Simulation</h3>
+              {numberField('sizes', unit + ' (comma-separated sizes)')}
+              {numberField('studies', 'Studies per assumption')}
+              <div className="pair">
+                {numberField('seed', 'Seed')}
+                {numberField('targetPercent', 'Target', '%')}
+              </div>
+            </>
+          ) : (
+            <>
+              {numberField('size', unit)}
+              <form.Field name="claim">
+                {(field) => (
+                  <label>
+                    What counts as significant?
+                    <select
+                      value={field.state.value}
+                      onChange={(event) => field.handleChange(event.target.value as StudyInputs['claim'])}
+                    >
+                      {Object.entries(claims).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </form.Field>
+              <div className="pair">
+                {numberField('level', 'Significance level')}
+                {numberField('targetPercent', 'Target', '%')}
+              </div>
+              <div className="total">
+                <Icon name="people" />
+                Total participants
+                <strong>{total}</strong>
+              </div>
+            </>
+          )}
         </section>
-        {!input ? (
+        {simulation ? (
+          <Simulation
+            key={JSON.stringify(values)}
+            request={simulation.request}
+            tryGain={values.gain === '' ? () => form.setFieldValue('gain', '5') : undefined}
+          />
+        ) : !input ? (
           <p className="panel message">Check the study inputs to see the results.</p>
         ) : !result ? (
           <p className="panel message" role="status">

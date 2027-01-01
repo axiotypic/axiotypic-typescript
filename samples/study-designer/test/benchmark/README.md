@@ -189,6 +189,32 @@ node "$bench/run.ts" --scores | dotnet run --project "$project" -c Release
 dotnet run --project "$project" -c Release -- --diagnostics
 ```
 
+## Full planner run
+
+On the same machine, the built [planner](../../README.md#simulate-a-set-of-study-sizes) ran
+1,800 fits in each headless browser. The timer started with the click on **Run simulation** and
+stopped when the page reported completion. This includes starting four workers, generating observations,
+checking the fits and updating the page. The browser could load only local assets.
+
+The run used a gain of 5, a standard deviation of 3 for plausible gains and 10 for scores, and
+seed 1702. With 50, 70 and 90 people per group, each size has 200 studies with zero gain,
+200 with a gain of 5 and 200 with a gain drawn from the plausible gains.
+
+| Browser | Trial projection (s) | With fit checks, projected (s) | Planner, measured (s) | Without an answer |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium | 3.78 | 7.15 | 7.09 | 0 |
+| Firefox | 6.20 | 119.08 | 120.32 | 0 |
+| WebKit | 4.26 | 7.58 | 7.85 | 0 |
+
+The projections multiply the four-worker median for 90 two-group fits by 20. The
+[original trial][trial] omitted some of the checks described above. The second projection
+uses the complete worker measurements above. The planner times are single runs under
+heavy CPU load. At the start of the three runs, the one-minute load averages ranged from 251
+to 292. The timings include time waiting for CPU, so they cannot isolate the cost of the
+checks or predict performance on an idle machine.
+
+[trial]: https://github.com/axiotypic/axiotypic-typescript/blob/9040c56b07bec4dd924af3a19cd5457b461310211ba33b97425d8ef9f15c78ec/samples/study-designer/test/benchmark/README.md
+
 [source]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057
 [simulation]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/src/StudyDesigner.Core/Simulation/PosteriorSimulation.cs
 [settings]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/bayesian/src/Axiotypic.Statistics.Bayesian/NutsOptions.cs

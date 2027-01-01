@@ -24,41 +24,39 @@ interface Options {
   createWorker?: () => FitWorker
 }
 
+export function simulationProblems(input: SimulationPlan, sizes: readonly number[]) {
+  const { seed, studies, gainStandardDeviation, priorMean, claimAbove } = input
+  return {
+    sizes:
+      sizes.length < 1 || sizes.length > 6 || sizes.some((n) => !Number.isInteger(n) || n < 2 || n > 1000)
+        ? 'Enter one to six whole numbers from 2 to 1,000, separated by commas.'
+        : undefined,
+    seed:
+      Number.isInteger(seed) && seed >= 0 && seed <= 2147483647
+        ? undefined
+        : 'Enter a whole number from 0 to 2,147,483,647.',
+    studies:
+      Number.isInteger(studies) && studies >= 20 && studies <= 10000
+        ? undefined
+        : 'Enter a whole number from 20 to 10,000.',
+    gain: spreadError(input.gain),
+    standardDeviation: spreadError(input.standardDeviation),
+    gainStandardDeviation: gainStandardDeviation === null ? undefined : spreadError(gainStandardDeviation),
+    priorMean: Math.abs(priorMean) <= 100000 ? undefined : 'Enter a number from -100,000 to 100,000.',
+    priorStandardDeviation: spreadError(input.priorStandardDeviation),
+    narrowWidth: spreadError(input.narrowWidth),
+    claimAbove: claimAbove >= 0.5 && claimAbove <= 0.999 ? undefined : 'Enter a probability from 0.5 to 0.999.',
+  }
+}
+
 function validate(input: SimulationPlan, sizes: number[], workers: number) {
   if (!Number.isInteger(workers) || workers < 1 || workers > maxWorkers)
     throw new RangeError(`Use between 1 and ${maxWorkers} workers.`)
-  if (sizes.length < 1 || sizes.length > 6 || sizes.some((n) => !Number.isInteger(n) || n < 2 || n > 1000)) {
-    throw new RangeError('Supply one to six sizes from 2 to 1,000.')
-  }
-  const {
-    seed,
-    studies,
-    gain,
-    standardDeviation,
-    gainStandardDeviation,
-    priorMean,
-    priorStandardDeviation,
-    narrowWidth,
-    claimAbove,
-  } = input
-  if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647)
-    throw new RangeError('Supply a nonnegative 32-bit seed.')
-  if (!Number.isInteger(studies) || studies < 20 || studies > 10000)
-    throw new RangeError('Use 20 to 10,000 studies per assumption.')
   if (input.design !== 'TwoSample' && input.design !== 'OneSample' && input.design !== 'Paired') {
     throw new RangeError('Choose one group, paired changes or two groups.')
   }
-  if (
-    spreadError(gain) ||
-    spreadError(standardDeviation) ||
-    (gainStandardDeviation !== null && spreadError(gainStandardDeviation))
-  ) {
-    throw new RangeError('Check the expected gain and standard deviations.')
-  }
-  if (!(Math.abs(priorMean) <= 100000) || spreadError(priorStandardDeviation))
-    throw new RangeError('Check the gain prior.')
-  if (spreadError(narrowWidth) || !(claimAbove >= 0.5 && claimAbove <= 0.999))
-    throw new RangeError('Check the claim probability and width.')
+  const problem = Object.values(simulationProblems(input, sizes)).find(Boolean)
+  if (problem) throw new RangeError(problem)
 }
 
 // A worker handles one job at a time. Its reply belongs to the index it took,
