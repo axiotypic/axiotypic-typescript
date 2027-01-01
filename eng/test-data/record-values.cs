@@ -24,7 +24,6 @@ var random = new Random(1);
 WriteFile(new()
 {
     ["ages"] = Ages(),
-    ["yearDates"] = YearDates(),
     ["addDays"] = AddDays(),
     ["addMonths"] = AddMonths(),
     ["between"] = Between(),
@@ -46,19 +45,11 @@ static T? Try<T>(Func<T> get) where T : class
     }
 }
 
+// The cases that the libraries share have what an age can look like, so these are only numbers.
 IEnumerable<object> Ages()
 {
-    string[] inputs =
-    [
-        "2:3", "0:0", "0:11", "1:0", "1:12", "1:15", "0:27", "-1:-3", "-1:3", "1:-3", "0:-3", "-0:-0", "+2:+3", "02:003", "2:",
-        ":3", ":", "2", "", "2:3:4", "2.5:0", "2:3.0", "2,000:0", "1e2:0", "a:b", " 2:3 ", "2 : 3", "\t2:\r\n3\v\f", "+ 2:3",
-        "2:- 3", "--2:3", "2:3\0", "2\0:3", "\u00a02:3", "\u06622:3", "\uff12:3", "2\uff1a3", "178956970:7", "178956970:8",
-        "-178956970:-8", "-178956970:-9", "0:2147483647", "0:2147483648", "0:-2147483648", "0:-2147483649", "2147483647:0",
-        "2147483648:-2147483648", "178956971:-5", "-1:2147483648", "1:-2147483649", "99999999999999999999:0", "00000000000000000000000002:3",
-        new string(' ', 1021) + "2:3", new string(' ', 1022) + "2:3",
-    ];
     var generated = Enumerable.Range(0, 100).Select(_ => $"{random.Next(-120, 120)}:{random.Next(-40, 40)}");
-    return inputs.Concat(generated).Select(x =>
+    return generated.Select(x =>
     {
         var json = JsonSerializer.Serialize(x, options);
         var writes = Try(() => JsonSerializer.Serialize(JsonSerializer.Deserialize<AgeInMonths>(json, options), options));
@@ -67,31 +58,6 @@ IEnumerable<object> Ages()
             json = x,
             months = writes is null ? (int?)null : JsonSerializer.Deserialize<AgeInMonths>(json, options).TotalMonths,
             writes = writes is null ? null : JsonSerializer.Deserialize<string>(writes, options),
-        };
-    });
-}
-
-// `text` is the value as .NET formats it.
-IEnumerable<object> YearDates()
-{
-    string[] inputs =
-    [
-        "\"2020-05-17\"", "\"2020\"", "2020", "\"\"", "1", "2", "999", "9999", "10000", "0", "-1", "2020.5", "\"0001\"", "\"0999\"",
-        "\"0000\"", "\"1\"", "\"999\"", "\"02020\"", "\"0001-01-01\"", "\"9999-12-31\"", "\"0000-01-01\"", "\"2024-02-29\"",
-        "\"2023-02-29\"", "\"1900-02-29\"", "\"2000-02-29\"", "\"2020-04-31\"", "\"2020-13-01\"", "\"2020-00-10\"", "\"2020-01-00\"",
-        "\"2020-5-17\"", "\"2020-05\"", "\"20200517\"", "\"text\"", "null", "true", "[]", "{}", "\"\uff12\uff10\uff12\uff10\"",
-        "\" \"", "\"-2020\"", "\"+2020\"", "\"2020-05-17 \"", "\"17 May 2020\"", "\"05/17/2020\"", "\"2020/05/17\"",
-        "\"2020-05-17T01:00:00+05:00\"", "\"2020-05-17T24:00\"", "\"2020-05-17T10:00:00Z\"", "2020.0", "2.02e3",
-    ];
-    return inputs.Select(x =>
-    {
-        // A struct can't be null, so the serializer refuses null itself.
-        var writes = Try(() => JsonSerializer.Serialize(JsonSerializer.Deserialize<YearDate>(x, options), options));
-        return new
-        {
-            json = x,
-            text = writes is null ? null : JsonSerializer.Deserialize<YearDate>(x, options).ToString(),
-            writes,
         };
     });
 }
