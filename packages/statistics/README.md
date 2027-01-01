@@ -178,6 +178,39 @@ The standard deviation must be positive and finite. The effect must be finite. S
 2 to 2,147,483,647. The level must be at least `1e-12` and below 0.5. Target power must be above the level
 and below 1. Invalid arguments throw a `RangeError`.
 
+### When the effect is uncertain
+
+The calculation above assumes the true gain is 5 points. Suppose instead that plausible gains follow a
+normal distribution with a mean of 5 points and a standard deviation of 3 points. The 3 describes uncertainty
+about the true gain. Scores within each group still have a standard deviation of 10.
+
+**Assurance** is the chance that the gain is real and the test finds it. The calculation averages power
+over the possible gains and counts a true loss as a failure, even if the test reports a significant gain.
+
+```ts
+import { NormalDistribution, PlannedTTest } from '@axiotypic/statistics'
+
+const plan = PlannedTTest.twoSample(10, 'Greater', 0.025)
+const gains = new NormalDistribution(5, 3)
+plan.getProbabilityOfSuccess(64, gains) // 0.6669
+plan.getProbabilityOfSuccess(147, gains) // 0.7994
+plan.findSize(0.8, gains).size // 148 per group, 296 in total
+plan.findSize(0.8, gains, 147).status // 'LargestSizeTooSmall'
+plan.findSize(0.98, gains).status // 'OutOfReach'
+```
+
+The chance of a positive gain is 95.221%. This is the `ceiling` for assurance. A larger search can find
+the size needed for 80%, but no study can reach 98%. Target assurance must be above 0 and below 1.
+
+Use `getProbabilityOfSuccess(size, effects, relevant)` or `findSize(target, effects, largestSize, relevant)`
+to count only effects beyond a threshold. For example, pass `1` to count true gains above one point.
+The threshold defaults to zero. It must be finite and nonnegative for `'Greater'` or nonpositive for `'Less'`.
+The search reports assurance at the selected size or, if there is none, at the search limit.
+
+A two-sided test counts either direction for power. To count only gains for assurance, use a separate
+`'Greater'` plan at half the level, as above for a two-sided test at 0.05. Asking a `'TwoSided'` plan for
+assurance throws a `RangeError`.
+
 ## Distributions
 
 ```ts
@@ -273,7 +306,7 @@ changes with the value, such as with 0.01 degrees of freedom.
 
 After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB and
 `NoncentralStudentTDistribution` 5.8 KB. Each of `fitLine` and `estimateGrowthRate` adds 5.2 KB because its
-intervals need the central t distribution. `PlannedTTest` adds 8.4 KB. The whole package adds 10.6 KB.
+intervals need the central t distribution. `PlannedTTest` adds 9.3 KB. The whole package adds 11.5 KB.
 
 ## Differences from .NET
 
@@ -283,8 +316,7 @@ intervals need the central t distribution. `PlannedTTest` adds 8.4 KB. The whole
   origin.
 - **Growth rates.** `estimateGrowthRate` is `GrowthRate.Estimate`. If the standard error is too large for a number, the
   upper end of the interval is `Infinity`, but .NET can give a finite one.
-- **Planned t-tests.** `PlannedTTest` covers a fixed effect. The .NET library also plans for uncertain effects,
-  interval widths and a known standard error.
+- **Planned t-tests.** The .NET library also plans for interval widths and a known standard error.
 - **Rounding.** .NET rounds as it adds, so its last digits can differ. Where values nearly cancel, more can: the mean of
   `1e16`, `1` and `-1e16` is 1/3 here and 0 in .NET.
 - **Logarithms of probabilities.** .NET has none for these distributions.
