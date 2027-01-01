@@ -271,7 +271,7 @@ test('a small weight needs its logarithm', () => {
 })
 
 test('any name that .NET can save survives', () => {
-  const odd = [' ', '"quoted"\\', 'ball\0', 'café 😀 100%', 'a\nb', 'A', '__proto__', '{"a":[']
+  const odd = [' ', '"quoted"\\', 'ball\0', 'café 😀 100%', 'a\nb', 'A', '__proto__', '{"a":[', 'a":']
   const content = replace(makeContent(NORMAL), '["ball","dog","milk"]', JSON.stringify(odd))
   const ones = odd.map(() => 1)
   const bank = readItemBank(makeFile(content, { arrays: { discrimination: ones, difficulty: ones } }))

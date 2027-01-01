@@ -119,10 +119,18 @@ function decodeUtf8(bytes: Uint8Array, path: string): string {
 function checkStructure(text: string, value: unknown, path: string): void {
   let depth = 0
   let names = 0
-  for (const [token] of text.matchAll(/"[^"\\]*(?:\\.[^"\\]*)*"(?:\s*:)?|[[\]{}]/g)) {
-    if (token === '{' || token === '[') depth++
-    else if (token === '}' || token === ']') depth--
-    else if (token.endsWith(':')) names++
+  let isInText = false
+  let isEscaped = false
+  // The text is valid JSON, so outside its strings there is one colon for each field.
+  for (const character of text) {
+    if (isEscaped) isEscaped = false
+    else if (isInText) {
+      if (character === '\\') isEscaped = true
+      else if (character === '"') isInText = false
+    } else if (character === '"') isInText = true
+    else if (character === '{' || character === '[') depth++
+    else if (character === '}' || character === ']') depth--
+    else if (character === ':') names++
     if (depth > MAXIMUM_DEPTH) {
       throw new ItemBankFormatError(`LimitExceeded. The values at ${path} are nested too deeply.`)
     }
