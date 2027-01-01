@@ -6,6 +6,7 @@ import { chromium, firefox, webkit, type Page } from 'playwright'
 import { preview, type PreviewServer } from 'vite'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { checkEditor } from './editor-checks.ts'
+import { checkAnalysis } from './analysis-checks.ts'
 
 let server: PreviewServer
 beforeAll(async () => {
@@ -138,6 +139,8 @@ test.each(browsers)(
       await page.goto('/causal')
       expect(await outcome.locator('option:checked').textContent()).toBe('Score')
       await checkEditor(page)
+      await page.goto('/causal')
+      await checkAnalysis(page, engine === chromium)
       await page.goto('/')
       await page.waitForURL('**/power')
       await planned.waitFor()

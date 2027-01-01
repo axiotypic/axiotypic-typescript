@@ -52,8 +52,8 @@ standard deviation of 10 gives 85.1% power at 150 people. If the gain has a norm
 mean 2 and standard deviation 1, assurance is 71.8%. The one-sided test at level 0.025 needs 132 people
 for 80% power or 231 for 80% assurance.
 
-You can run the calculation before the graph and planner pages are connected. Save this example as
-`samples/study-designer/example.mts` and run it as above.
+To try the calculation on its own, save this example as `samples/study-designer/example.mts`
+and run it as above.
 
 ```ts
 import { NormalDistribution } from '@axiotypic/statistics'
@@ -84,6 +84,39 @@ hidden. Only measured variables other than the cause and outcome can be adjustme
 Each arrow gives the change in the effect variable, in standard deviations, for a one-standard-deviation
 increase in its cause. Enter a value from −2 to 2. A new arrow starts at 0.2. An arrow that would make a
 loop leaves the graph unchanged. The editor shows the path that would close the loop.
+
+## Compare adjustments
+
+Start with the tutoring graph and choose **Compare**. With prior grade and exam version, 132 people
+give 80% power. With prior grade alone, you need 178. Choose **Use** on the row with no adjustment.
+The estimate rises to 0.36 even though the total effect is 0.20. Prior grade affects both tutoring
+and score. Increasing the study size makes the wrong estimate more precise.
+
+Solid green arrows carry the effect. Dashed orange arrows show a path that explains the bias. Select
+**Prior grade** and clear **Measured**. No adjustment can then answer the question. Try measuring
+prior grade or assigning tutoring at random. Random assignment removes incoming arrows and changes
+the spread of some outcomes. The sample rescales the remaining effects to the new spreads.
+Use **Undo** to return to the original design.
+
+The [model](src/linear-model.ts) gives each variable variance one. It adds the products of the effects
+along all causal paths. It builds the covariance matrix in causal order and uses a Cholesky factorization
+to calculate the regression coefficient and spread after adjustment. If the causes of any variable
+explain more than 99.9% of its variance, the sample asks you to reduce their effects and withholds the
+estimates. The graph determines validity even when biases happen to cancel.
+
+The [comparison](src/analysis.ts) uses a one-sided test at level 0.025 in the direction of the
+estimated coefficient. A significant result can reflect bias. Only a valid choice with an effect
+larger than `1e-9` in magnitude gets a size search, up to 100,000 people.
+
+With up to ten eligible variables the sample checks every subset. For larger graphs it checks the
+current choice, no adjustment, each variable alone, up to 50 minimal valid sets, the optimal set when
+available and the measured causes of either endpoint that do not follow from the cause. A minimal
+set loses validity if you remove any member.
+
+**Predictions** lists up to 100 pairs that should be independent, sometimes only after holding other
+variables constant. The page and report flag partial results. **Copy report** includes the assumptions,
+the selected analysis, the comparison and predictions. **Show code** reproduces the report from the
+graph in the workspace. It uses the same steps to run TypeScript as the power planner.
 
 ## Exchange graphs
 
@@ -133,6 +166,8 @@ Node.js and the three browsers run the same tests of [the planner](src/planner.t
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
 Changing only the planned size reuses the previous size searches.
 The graph tests check the [file format][files] and all 32 choices in the recorded tutoring study.
+The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
+Moving a variable keeps the results. A new calculation stops the old worker and ignores late replies.
 Playwright opens the built app in each browser to test routes, validation, pointer and keyboard edits,
 undo and redo, and file uploads and downloads. The Chromium test also compiles and runs the
 code from the planner.

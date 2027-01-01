@@ -6,15 +6,14 @@ function escapeHtml(text: string) {
 }
 
 // A graph can supply variable names containing table separators or markup.
-const line = (values: string[]) =>
-  '| ' + values.map((v) => escapeHtml(v).replaceAll(/[\\|`*_[\]]/g, '\\$&')).join(' | ') + ' |'
+const escapeMarkdown = (v: string) => escapeHtml(v).replaceAll(/[\\|`*_[\]]/g, '\\$&')
+const line = (values: string[]) => '| ' + values.map(escapeMarkdown).join(' | ') + ' |'
 
 const row = (values: string[], cell: string) =>
   '<tr>' + values.map((v) => `<${cell}>${escapeHtml(v)}</${cell}>`).join('') + '</tr>'
 
 // Both clipboard formats describe the same figures and include the same rows as the page.
-export function report(plan: StudyPlan) {
-  const { assumptions, metrics, goals, notices, headings, table, descriptions } = describePlan(plan)
+export function reportWriter() {
   const markdown: string[] = []
   const html: string[] = []
   function heading(depth: number, text: string) {
@@ -22,7 +21,7 @@ export function report(plan: StudyPlan) {
     html.push(`<h${depth}>${escapeHtml(text)}</h${depth}>`)
   }
   function paragraph(text: string) {
-    markdown.push(text)
+    markdown.push(escapeMarkdown(text))
     html.push('<p>' + escapeHtml(text) + '</p>')
   }
   function addTable(labels: string[], rows: string[][]) {
@@ -36,6 +35,15 @@ export function report(plan: StudyPlan) {
     )
   }
 
+  function finish() {
+    return { markdown: markdown.join('\n\n'), html: html.join('\n') }
+  }
+  return { heading, paragraph, addTable, finish }
+}
+
+export function report(plan: StudyPlan) {
+  const { assumptions, metrics, goals, notices, headings, table, descriptions } = describePlan(plan)
+  const { heading, paragraph, addTable, finish } = reportWriter()
   heading(1, 'Power and assurance')
   heading(2, 'Assumptions')
   addTable(['Assumption', 'Value'], assumptions)
@@ -51,7 +59,7 @@ export function report(plan: StudyPlan) {
   heading(2, 'Chances by size')
   paragraph(descriptions.chances)
   addTable(headings, table)
-  return { markdown: markdown.join('\n\n'), html: html.join('\n') }
+  return finish()
 }
 
 export function exampleCode({ input }: StudyPlan) {

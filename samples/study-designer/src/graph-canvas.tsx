@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { atPoint, draw, frame, place } from './drawing.ts'
 import { nodeKey, edgeKey } from './editor.ts'
 import { defaultEffect, updateVariable, variable, type Arrow, type Point, type Study } from './graph.ts'
+import type { Analysis } from './analysis.ts'
 
 interface Props {
   study: Study
+  result: Analysis | null | undefined
   selection: string
   source: number | null | undefined
   select: (key: string) => void
@@ -38,7 +40,7 @@ function role(study: Study, id: number) {
 
 const effectText = (value: number) => Number(value.toPrecision(3)).toString().replace('-', '−')
 
-export function GraphCanvas({ study, selection, source, select, move, connect, cancel, inspect }: Props) {
+export function GraphCanvas({ study, result, selection, source, select, move, connect, cancel, inspect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(720)
   const [drag, setDrag] = useState<Gesture | null>(null)
@@ -107,9 +109,9 @@ export function GraphCanvas({ study, selection, source, select, move, connect, c
   function finish(event: PointerEvent<SVGSVGElement>) {
     if (!gesture || event.pointerId !== gesture.pointer) return
     setDrag(null)
-    const result = preview({ ...gesture, now: coordinates(event) })
-    if (result?.moved) move(result.moved)
-    else if (result?.next) connect(result.next, result.old)
+    const dropped = preview({ ...gesture, now: coordinates(event) })
+    if (dropped?.moved) move(dropped.moved)
+    else if (dropped?.next) connect(dropped.next, dropped.old)
   }
 
   const pending = gesture ? preview(gesture) : null
@@ -154,7 +156,7 @@ export function GraphCanvas({ study, selection, source, select, move, connect, c
         }}
       >
         <defs>
-          {['normal', 'accent'].map((kind) => (
+          {['normal', 'accent', 'bias'].map((kind) => (
             <marker
               key={kind}
               id={'tip-' + kind}
@@ -165,7 +167,10 @@ export function GraphCanvas({ study, selection, source, select, move, connect, c
               orient="auto"
               markerUnits="userSpaceOnUse"
             >
-              <path d="M0 0 L8 4 L0 8 Z" fill={kind === 'accent' ? '#00796f' : '#647e92'} />
+              <path
+                d="M0 0 L8 4 L0 8 Z"
+                fill={kind === 'accent' ? '#00796f' : kind === 'bias' ? '#ae4a17' : '#647e92'}
+              />
             </marker>
           ))}
         </defs>
@@ -176,12 +181,14 @@ export function GraphCanvas({ study, selection, source, select, move, connect, c
           if (!shape) return null
           const start = variable(current, arrow.from).name
           const end = variable(current, arrow.to).name
-          const active = focused || (arrow.from === current.cause && arrow.to === current.outcome)
+          const bias = result?.fault?.arrows.some((a) => Number(a.from) === arrow.from && Number(a.to) === arrow.to)
+          const effect = result?.effectArrows.some((a) => a.from === arrow.from && a.to === arrow.to)
+          const kind = bias ? 'bias' : effect ? 'accent' : 'normal'
           return (
             <g
               key={key}
               {...interactive(key, 'Arrow from ' + start + ' to ' + end)}
-              className={'edge' + (active ? ' accent' : '')}
+              className={'edge ' + kind}
               onPointerDown={(event) => {
                 event.stopPropagation()
                 if (source !== undefined) return
@@ -191,9 +198,10 @@ export function GraphCanvas({ study, selection, source, select, move, connect, c
             >
               <title>
                 {start} → {end}, effect {arrow.effect}
+                {bias ? ', bias path' : effect ? ', effect path' : ''}
               </title>
               <path d={shape.path} fill="none" stroke="transparent" strokeWidth={18} />
-              <path d={shape.path} className="shaft" markerEnd={'url(#tip-' + (active ? 'accent' : 'normal') + ')'} />
+              <path d={shape.path} className="shaft" markerEnd={'url(#tip-' + kind + ')'} />
               <g transform={'translate(' + shape.label.x + ' ' + shape.label.y + ')'}>
                 <rect className="coefficient" x="-22" y="-11" width="44" height="22" rx="7" />
                 <text y="4">{effectText(arrow.effect)}</text>

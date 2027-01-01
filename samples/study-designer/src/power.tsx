@@ -8,6 +8,7 @@ import type { SavedWork } from './planner.ts'
 import { type Design, type Plan, sizeError } from './precision.ts'
 import { Results } from './results.tsx'
 import { Share } from './share.tsx'
+import { exampleCode, report } from './report.ts'
 import { startComparison, type Result } from './work.ts'
 
 function useCalculation(input: Plan | StudyInputs | null) {
@@ -84,7 +85,10 @@ export function Power({ form }: { form: Forms['power'] }) {
       <title>Power and assurance | Study Designer</title>
       <div className="heading planner-heading">
         <h1>Power and assurance</h1>
-        <Share key={JSON.stringify(values)} plan={plan} />
+        <Share
+          key={JSON.stringify(values)}
+          content={plan ? { report: () => report(plan), code: () => exampleCode(plan) } : undefined}
+        />
       </div>
       <p className="intro">How likely is your study to find a gain, and how many people will it need?</p>
       <div className="grid planner">
