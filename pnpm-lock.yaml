@@ -316,6 +316,8 @@ importers:
 
   packages/data-frames: {}
 
+  packages/item-response: {}
+
   packages/statistics: {}
 
   packages/values: {}

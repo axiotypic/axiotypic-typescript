@@ -220,7 +220,19 @@ export function checkChoice(study: Study) {
   if (cause === null || outcome === null) return null
   const result = toDag(study).totalEffect(String(cause), String(outcome)).checkAdjustment(study.adjusted.map(String))
   const issue = result.diagnostics.find((d) => !d.isAdvisory) ?? result.diagnostics[0]
-  return { valid: result.valid, message: issue?.message ?? 'This choice allows you to estimate the total effect.' }
+  if (!issue) return { valid: result.valid, message: 'This choice allows you to estimate the total effect.' }
+  const name = (id: string) => variable(study, Number(id)).name
+  const parts = [issue.message]
+  if (issue.variables.length) parts.push('Variables: ' + issue.variables.map(name).join(', ') + '.')
+  if (issue.path.length) {
+    const path = issue.path.map((id, i) => {
+      if (i === 0) return name(id)
+      const forward = study.arrows.some((a) => a.from === Number(issue.path[i - 1]) && a.to === Number(id))
+      return (forward ? ' → ' : ' ← ') + name(id)
+    })
+    parts.push('Path: ' + path.join('') + '.')
+  }
+  return { valid: result.valid, message: parts.join(' ') }
 }
 
 // Put every child below its latest parent. Spread wide layers over several rows.

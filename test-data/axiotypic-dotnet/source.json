@@ -1,6 +1,6 @@
 {
   "repository": "axiotypic/axiotypic-dotnet",
-  "commit": "f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea",
+  "commit": "48e92458dffcd0a9810b135e61b1dca5a1341d9f3c84d4918bec1628db3c6188",
   "files": [
     "causal/test/Axiotypic.Causal.Tests/ReferenceValues/dagitty.json",
     "causal/test/Axiotypic.Causal.Tests/ReferenceValues/graphs.json",
@@ -14,6 +14,13 @@
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/noncentral_t.json",
-    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json"
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/ReferenceValues/catr.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/ReferenceValues/scores.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/ReferenceValues/shape.json",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/bent.v1.bank",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/mixture.v1.bank",
+    "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/normal.v1.bank",
+    "values/test/Axiotypic.Values.Tests/Fixtures/values-cases.json"
   ]
 }

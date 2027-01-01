@@ -34,7 +34,7 @@ export interface PlannedTTestResult {
  * The first whole size that reaches the target. The size is null if the search limit was too small
  * (`LargestSizeTooSmall`) or if the target is impossible at any size (`OutOfReach`).
  */
-export type PlannedSize<T extends number | ContinuousDistribution = number | ContinuousDistribution> = {
+export type PlannedSize<T extends number | ContinuousDistribution = number> = {
   readonly test: string
   readonly target: number
   /** Power or assurance at the selected size, or at the search limit if the search found no size. */
@@ -208,7 +208,7 @@ export class PlannedTTest {
     effect: number | ContinuousDistribution,
     largestSize = 1_000_000,
     relevant = 0,
-  ): PlannedSize {
+  ): PlannedSize<number | ContinuousDistribution> {
     requireSize(largestSize, 'largest size')
     const result = { test: this.toString(), target, largestSize }
     if (typeof effect === 'number') {
