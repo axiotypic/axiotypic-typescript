@@ -17,7 +17,7 @@ const double Max = double.MaxValue;
 const double Tiny = double.Epsilon;
 const double Infinity = double.PositiveInfinity;
 
-// The same seed gives the same values in every version of .NET.
+// A fixed seed lets us repeat the draws with the same .NET runtime.
 var random = new Random(20261230);
 double[] Draw(int count, double center, double spread) =>
     [.. Enumerable.Range(0, count).Select(_ => center + (spread * (random.NextDouble() - random.NextDouble())))];

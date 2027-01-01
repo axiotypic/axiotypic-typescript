@@ -34,7 +34,7 @@ catalog:
 # Every dependency comes from the catalog, so `pnpm add` cannot introduce a second version.
 catalogMode: strict
 
-# A bad release is usually withdrawn within a day.
+# Wait one day before installing a new release.
 minimumReleaseAge: 1440
 
 # Install scripts run only for the packages named here.

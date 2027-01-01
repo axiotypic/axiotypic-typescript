@@ -4,8 +4,8 @@ This is the browser version of the [.NET Study Designer sample][original]. It ru
 The app keeps your entries in memory as you switch pages. Reloading starts a new study.
 
 - **Power and assurance** at `/power` compares sizes for two equal groups, one group, paired changes or
-  a regression from the graph. For the first three designs, leave the gain blank to compare precision
-  or [simulate a Bayesian decision](#simulate-a-set-of-study-sizes).
+  a regression from the graph. For the first three designs, leave the gain blank to compare precision.
+  Enter a gain to [simulate a Bayesian decision](#simulate-a-set-of-study-sizes).
 - **Causal graph** at `/causal` starts with the seven-variable tutoring example. Edit the graph or start
   a new one. Choose a cause, an outcome and the variables to adjust for. The [causal package][causal]
   checks whether this choice allows you to estimate the total effect under the assumptions in the graph.
