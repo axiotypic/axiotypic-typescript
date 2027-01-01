@@ -82,12 +82,19 @@ export function getAgeInMonths(birthDate: string, on: string): number {
  *
  * @param timeZone - The name of the zone, such as `Europe/London` or `UTC`.
  * @param time - The moment. For today's date, pass `new Date()`.
- * @throws RangeError - The zone isn't known, or the date there is outside the years 1 to 9999.
+ * @throws RangeError - The zone or time isn't valid, or the date there is outside the years 1 to 9999.
  */
 export function getDateIn(timeZone: string, time: Date): string {
-  const format = createFormat(timeZone)
-  if (Number.isNaN(time.getTime())) throw outOfRange()
-  const parts = format.formatToParts(time)
+  const format = getFormat(timeZone)
+  let instant: number
+  try {
+    // A Date from another window passes this check too.
+    instant = Date.prototype.getTime.call(time)
+  } catch {
+    throw new RangeError('Expected a Date.')
+  }
+  if (Number.isNaN(instant)) throw outOfRange()
+  const parts = format.formatToParts(instant)
   const read = (type: string): string => parts.find((part) => part.type === type)?.value ?? ''
   const date = [read('year').padStart(4, '0'), read('month').padStart(2, '0'), read('day').padStart(2, '0')].join('-')
   // The year before year 1 is 1 BC, so only the era tells them apart.
@@ -103,19 +110,27 @@ function countComplete(from: string, to: string, count: number, length: number):
   return end < to ? count + 1 : count
 }
 
-function createFormat(timeZone: string | undefined): Intl.DateTimeFormat {
+// Reuse the formatter across a series of dates in one zone.
+let lastFormat: { timeZone: string; format: Intl.DateTimeFormat } | undefined
+
+function getFormat(timeZone: string): Intl.DateTimeFormat {
+  const message = 'Expected the name of a known time zone.'
+  // Intl takes undefined to mean the zone of the device.
+  if (typeof timeZone !== 'string') throw new RangeError(message)
+  if (lastFormat?.timeZone === timeZone) return lastFormat.format
   try {
-    return new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
-      // Intl takes undefined to mean the zone of the device. As text, it is a zone that isn't known.
-      timeZone: String(timeZone),
+    const format = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
+      timeZone,
       era: 'short',
       year: 'numeric',
       month: 'numeric',
       day: 'numeric',
     })
+    lastFormat = { timeZone, format }
+    return format
   } catch {
     // The error of the browser quotes the name.
-    throw new RangeError('Expected the name of a known time zone.')
+    throw new RangeError(message)
   }
 }
 

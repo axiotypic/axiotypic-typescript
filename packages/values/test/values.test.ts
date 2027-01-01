@@ -136,8 +136,26 @@ describe('dates', () => {
     }
   })
 
+  test('uses the time and zone of each call', () => {
+    const before = new Date('2026-03-29T22:59:59Z')
+    const after = new Date('2026-03-29T23:00:00Z')
+    expect(getDateIn('Europe/London', before)).toBe('2026-03-29')
+    expect(getDateIn('Europe/London', after)).toBe('2026-03-30')
+    expect(getDateIn('UTC', after)).toBe('2026-03-29')
+    expect(getDateIn('Europe/London', after)).toBe('2026-03-30')
+  })
+
+  test.each([undefined, null, 0, '2026-01-01'])('refuses a time that is not a Date: %j', (time: unknown) => {
+    expect(() => getDateIn('UTC', time as Date)).toThrow(RangeError)
+  })
+
   test.each([undefined, null, '', 'Europe', 'Europe/London '])('refuses the time zone %j', (zone) => {
     expect(() => getDateIn(zone as string, new Date(0))).toThrow('Expected the name of a known time zone.')
+  })
+
+  test('requires the name of the zone as text', () => {
+    // @ts-expect-error A JavaScript caller can pass a list of names.
+    expect(() => getDateIn(['UTC'], new Date(0))).toThrow(RangeError)
   })
 })
 
@@ -201,6 +219,14 @@ describe('dates of which only the year may be known', () => {
 })
 
 describe('decimals', () => {
+  test('requires text, even if converting a value to text would give digits', () => {
+    const values: unknown[] = [undefined, null, 1, ['1'], new Uint8Array([1])]
+    for (const value of values) {
+      expect(parseDecimal(value as string)).toBeUndefined()
+      expect(() => compareDecimals(value as string, '1')).toThrow(RangeError)
+    }
+  })
+
   test.each([
     '',
     ' 1',

@@ -46,8 +46,9 @@ export function compareDecimals(left: string, right: string): number {
 
 // Applies the exponent, and drops zeros at the end only where the number would not fit without that.
 function read(text: string): Decimal | undefined {
+  if (typeof text !== 'string' || text.length > MAX_LENGTH) return undefined
   // The digits can all be on one side of the point.
-  const match = text.length <= MAX_LENGTH ? /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text) : null
+  const match = /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text)
   if (!match) return undefined
   const [, sign, whole = '', fraction = '', exponent = '0'] = match
   let coefficient = BigInt(whole + fraction)
