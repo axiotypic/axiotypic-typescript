@@ -12,7 +12,7 @@ import { startComparison, type Result } from './work.ts'
 
 function useCalculation(input: Plan | StudyInputs | null) {
   const saved = useRef<SavedWork>(undefined)
-  const [finished, setFinished] = useState<{ input: Plan; result: Result | null }>()
+  const [finished, setFinished] = useState<{ input: Plan | StudyInputs; result: Result | null }>()
   useEffect(() => {
     if (!input) return undefined
     return startComparison({ input, saved: saved.current }, (result) => {

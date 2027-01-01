@@ -120,3 +120,12 @@ test('the gain starts blank and only active fields affect validation', () => {
   })
   expect(Object.values(problems(limit)).some(Boolean)).toBe(false)
 })
+
+test('a large one-group plan keeps the expected density and the significant region', () => {
+  const input = readInputs({ ...defaults, design: 'OneSample', gain: '5', size: '100000', uncertain: false })
+  const plan = planStudy(input)
+  const peak = plan.expected.reduce((best, point) => (point.y > best.y ? point : best))
+  expect(peak.x).toBeCloseTo(5, 2)
+  expect(peak.y).toBeGreaterThan(0)
+  expect(peak.x).toBeGreaterThan(plan.cutoff)
+})
