@@ -7,6 +7,10 @@ still needs checks before the planner can use the results.
 
 ## Repeat the measurement
 
+Use `node samples/study-designer/test/benchmark/run.ts --full` to time 1,800 fits directly
+with four workers in each browser. The [repeat measurements and independent calculation](verification.md)
+show why the original trial projections depend on the machine and its load.
+
 From the repository root with Node.js 26 and the repository's version of pnpm, run the following commands.
 
 ```shell

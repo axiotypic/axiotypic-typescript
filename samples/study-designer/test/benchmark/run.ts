@@ -1,7 +1,7 @@
 /* oxlint-disable no-await-in-loop -- Time each batch and browser alone to avoid contention. */
 import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
-import { cpus, platform, release, totalmem } from 'node:os'
+import { cpus, loadavg, platform, release, totalmem } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { chromium, firefox, webkit, type Browser } from 'playwright'
@@ -76,6 +76,18 @@ async function measure(browser: Browser, source: string, pid: number | undefined
     }
     const median = elapsedMs.toSorted((a, b) => a - b)[Math.floor(passes / 2)]
     if (!median) throw new Error('Missing batch timing.')
+    // Check the projection against 200 distinct studies per size and assumption.
+    // Time the same work as the short batches, with the same four warmed workers.
+    let full
+    if (count === 4 && process.argv.includes('--full')) {
+      const studies = batch(two, 200)
+      const load = loadavg()[0]
+      const { elapsed, results } = await run(studies)
+      if (results.length !== 1800 || results.filter((fit) => Number.isFinite(fit.fitMs)).length !== 1800) {
+        throw new Error('Incomplete full batch.')
+      }
+      full = { fits: results.length, elapsedMs: elapsed, load, profile: averages(results) }
+    }
     // Keep memory probes and keyboard automation out of the timed batches.
     await bench.evaluate((b, job) => b.load(job), single)
     const busyKiB = await residentKiB(pid)
@@ -97,6 +109,7 @@ async function measure(browser: Browser, source: string, pid: number | undefined
       elapsedMs,
       projectedSeconds: ((median / jobs.length) * 1800) / 1000,
       profile: averages(fits),
+      full,
       idleKiB,
       busyKiB,
       inputMs,
