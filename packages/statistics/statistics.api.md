@@ -5,6 +5,9 @@
 ```ts
 
 // @public
+export type AlternativeHypothesis = 'Greater' | 'Less' | 'TwoSided';
+
+// @public
 export class BetaDistribution extends ContinuousDistribution {
     constructor(alpha: number, beta: number);
     // (undocumented)
@@ -148,6 +151,51 @@ export class NormalDistribution extends ContinuousDistribution {
     readonly standardDeviation: number;
     // (undocumented)
     readonly variance: number;
+}
+
+// @public
+export type PlannedSize = {
+    readonly test: string;
+    readonly target: number;
+    readonly effect: number;
+    readonly probability: number;
+    readonly ceiling: number;
+    readonly largestSize: number;
+} & ({
+    readonly status: 'Found';
+    readonly size: number;
+} | {
+    readonly status: 'LargestSizeTooSmall' | 'OutOfReach';
+    readonly size: null;
+});
+
+// @public
+export class PlannedTTest {
+    readonly alternative: AlternativeHypothesis;
+    findEffect(size: number, target: number): number;
+    findSize(target: number, effect: number, largestSize?: number): PlannedSize;
+    getPower(size: number, effect: number): number;
+    getResult(size: number, effect: number): PlannedTTestResult;
+    readonly level: number;
+    static oneSample(standardDeviation: number, alternative?: AlternativeHypothesis, level?: number): PlannedTTest;
+    static paired(standardDeviation: number, alternative?: AlternativeHypothesis, level?: number): PlannedTTest;
+    readonly standardDeviation: number;
+    toString(): string;
+    static twoSample(standardDeviation: number, alternative?: AlternativeHypothesis, level?: number): PlannedTTest;
+}
+
+// @public
+export interface PlannedTTestResult {
+    readonly alternative: AlternativeHypothesis;
+    readonly degreesOfFreedom: number;
+    readonly effect: number;
+    readonly exaggeration: number;
+    readonly level: number;
+    readonly power: number;
+    readonly size: number;
+    readonly standardError: number;
+    readonly test: string;
+    readonly wrongSignRate: number;
 }
 
 // @public

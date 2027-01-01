@@ -1,7 +1,7 @@
 {
   "name": "@axiotypic/statistics",
   "version": "0.2.0",
-  "description": "Summaries of samples, straight lines and growth rates with intervals, and the normal, Student t, noncentral t, beta and gamma distributions, as Axiotypic.Statistics gives them in .NET",
+  "description": "Sample summaries, straight lines, growth rates, planned t-tests and the normal, Student t, noncentral t, beta and gamma distributions from Axiotypic.Statistics for .NET",
   "keywords": [
     "axiotypic",
     "beta-distribution",
@@ -10,7 +10,9 @@
     "linear-regression",
     "noncentral-t",
     "normal-distribution",
+    "power-analysis",
     "quantile",
+    "sample-size",
     "statistics",
     "student-t"
   ],
