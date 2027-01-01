@@ -2,6 +2,8 @@
   "repository": "axiotypic/axiotypic-dotnet",
   "commit": "f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea",
   "files": [
+    "causal/test/Axiotypic.Causal.Tests/ReferenceValues/dagitty.json",
+    "causal/test/Axiotypic.Causal.Tests/ReferenceValues/graphs.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/json-cases.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/na-decimal.json",
     "numerics/test/Axiotypic.DataFrames.Tests/Serialization/Fixtures/records-analysis-frame.json",
@@ -11,6 +13,7 @@
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/growth_rate.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/nist_univariate.json",
+    "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/noncentral_t.json",
     "numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/regression_normality.json"
   ]
 }

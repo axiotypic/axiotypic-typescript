@@ -29,6 +29,7 @@ words:
   - axiotypic
   - chebyshev
   - clenshaw
+  - dagitty
   - dataframe
   - datetimeoffset
   - dlmf
@@ -40,6 +41,8 @@ words:
   - logit
   - mpmath
   - noda
+  - noncentrality
+  - nonpositive
   - npmjs
   - publint
   - quasipoisson

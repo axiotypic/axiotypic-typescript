@@ -1,0 +1,880 @@
+{
+  "sources": [
+    "Axiotypic.Statistics 0.27.0",
+    "Axiotypic.Causal 0.27.0"
+  ],
+  "plans": [
+    {
+      "design": "TwoSample",
+      "size": 64,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "alternative": "Greater",
+      "level": 0.025,
+      "target": 0.8,
+      "largestSize": 1000000,
+      "standardError": 1.7677669529663689,
+      "degreesOfFreedom": 126,
+      "power": 0.8014586233679301,
+      "wrongSignRate": 0,
+      "exaggeration": 1.1220117483295782,
+      "powerWithLargerSpread": 0.6476796279065046,
+      "shareBelowZero": 0.047790352272814696,
+      "criticalMagnitude": 3.4983588310909934,
+      "detectableEffect": 4.990697882638887,
+      "assurance": 0.6668610062478857,
+      "forPower": {
+        "status": "Found",
+        "size": 64,
+        "probability": 0.8014586233679301,
+        "ceiling": 1,
+        "previous": 0.7951672941974026
+      },
+      "forAssurance": {
+        "status": "Found",
+        "size": 148,
+        "probability": 0.8001539263921998,
+        "ceiling": 0.9522096477271853,
+        "previous": 0.7993678970839185
+      }
+    },
+    {
+      "design": "TwoSample",
+      "size": 40,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "alternative": "Greater",
+      "level": 0.05,
+      "target": 0.8,
+      "largestSize": 1000000,
+      "standardError": 2.23606797749979,
+      "degreesOfFreedom": 78,
+      "power": 0.716254868650098,
+      "wrongSignRate": 0,
+      "exaggeration": 1.2096745413926677,
+      "powerWithLargerSpread": 0.5801739365730368,
+      "shareBelowZero": 0.047790352272814696,
+      "criticalMagnitude": 3.722213862138215,
+      "detectableEffect": 5.608792061555059,
+      "assurance": 0.6334121711375326,
+      "forPower": {
+        "status": "Found",
+        "size": 51,
+        "probability": 0.8058985990939888,
+        "ceiling": 1,
+        "previous": 0.7989361641501764
+      },
+      "forAssurance": {
+        "status": "Found",
+        "size": 111,
+        "probability": 0.8007954883696006,
+        "ceiling": 0.9522096477271853,
+        "previous": 0.7997546468346038
+      }
+    },
+    {
+      "design": "OneSample",
+      "size": 40,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "alternative": "Greater",
+      "level": 0.025,
+      "target": 0.8,
+      "largestSize": 1000000,
+      "standardError": 1.5811388300841898,
+      "degreesOfFreedom": 39,
+      "power": 0.8693979112082975,
+      "wrongSignRate": 0,
+      "exaggeration": 1.0752203783205911,
+      "powerWithLargerSpread": 0.7290392011379401,
+      "shareBelowZero": 0.047790352272814696,
+      "criticalMagnitude": 3.198155154928838,
+      "detectableEffect": 4.542574872547402,
+      "assurance": 0.7030747521536734,
+      "forPower": {
+        "status": "Found",
+        "size": 34,
+        "probability": 0.8077766855149762,
+        "ceiling": 1,
+        "previous": 0.7953648244333404
+      },
+      "forAssurance": {
+        "status": "Found",
+        "size": 76,
+        "probability": 0.8009943397864019,
+        "ceiling": 0.9522096477271853,
+        "previous": 0.7994328909102398
+      }
+    },
+    {
+      "design": "Paired",
+      "size": 40,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "alternative": "Greater",
+      "level": 0.025,
+      "target": 0.8,
+      "largestSize": 1000000,
+      "standardError": 1.5811388300841898,
+      "degreesOfFreedom": 39,
+      "power": 0.8693979112082975,
+      "wrongSignRate": 0,
+      "exaggeration": 1.0752203783205911,
+      "powerWithLargerSpread": 0.7290392011379401,
+      "shareBelowZero": 0.047790352272814696,
+      "criticalMagnitude": 3.198155154928838,
+      "detectableEffect": 4.542574872547402,
+      "assurance": 0.7030747521536734,
+      "forPower": {
+        "status": "Found",
+        "size": 34,
+        "probability": 0.8077766855149762,
+        "ceiling": 1,
+        "previous": 0.7953648244333404
+      },
+      "forAssurance": {
+        "status": "Found",
+        "size": 76,
+        "probability": 0.8009943397864019,
+        "ceiling": 0.9522096477271853,
+        "previous": 0.7994328909102398
+      }
+    },
+    {
+      "design": "TwoSample",
+      "size": 64,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "alternative": "TwoSided",
+      "level": 0.05,
+      "target": 0.8,
+      "largestSize": 1000000,
+      "standardError": 1.7677669529663689,
+      "degreesOfFreedom": 126,
+      "power": 0.8014595579222544,
+      "wrongSignRate": 1.166065480312913E-06,
+      "exaggeration": 1.12201130409329,
+      "powerWithLargerSpread": 0.6476881983315664,
+      "shareBelowZero": 0.047790352272814696,
+      "criticalMagnitude": 3.4983588310909934,
+      "detectableEffect": 4.990691779658212,
+      "assurance": 0.6668610062478857,
+      "forPower": {
+        "status": "Found",
+        "size": 64,
+        "probability": 0.8014595579222544,
+        "ceiling": 1,
+        "previous": 0.795168338123338
+      },
+      "forAssurance": {
+        "status": "Found",
+        "size": 148,
+        "probability": 0.8001539263921998,
+        "ceiling": 0.9522096477271853,
+        "previous": 0.7993678970839185
+      }
+    },
+    {
+      "design": "TwoSample",
+      "size": 64,
+      "standardDeviation": 10,
+      "gain": -5,
+      "gainStandardDeviation": 3,
+      "alternative": "Less",
+      "level": 0.025,
+      "target": 0.8,
+      "largestSize": 1000000,
+      "standardError": 1.7677669529663689,
+      "degreesOfFreedom": 126,
+      "power": 0.8014586233679301,
+      "wrongSignRate": 0,
+      "exaggeration": 1.1220117483295782,
+      "powerWithLargerSpread": 0.6476796279065046,
+      "shareBelowZero": 0.9522096477271853,
+      "criticalMagnitude": 3.4983588310909934,
+      "detectableEffect": -4.990697882638887,
+      "assurance": 0.6668610062478857,
+      "forPower": {
+        "status": "Found",
+        "size": 64,
+        "probability": 0.8014586233679301,
+        "ceiling": 1,
+        "previous": 0.7951672941974026
+      },
+      "forAssurance": {
+        "status": "Found",
+        "size": 148,
+        "probability": 0.8001539263921998,
+        "ceiling": 0.9522096477271853,
+        "previous": 0.7993678970839185
+      }
+    },
+    {
+      "design": "TwoSample",
+      "size": 64,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "alternative": "Greater",
+      "level": 0.025,
+      "target": 0.98,
+      "largestSize": 1000000,
+      "standardError": 1.7677669529663689,
+      "degreesOfFreedom": 126,
+      "power": 0.8014586233679301,
+      "wrongSignRate": 0,
+      "exaggeration": 1.1220117483295782,
+      "powerWithLargerSpread": 0.6476796279065046,
+      "shareBelowZero": 0.047790352272814696,
+      "criticalMagnitude": 3.4983588310909934,
+      "detectableEffect": 7.150134816687427,
+      "assurance": 0.6668610062478857,
+      "forPower": {
+        "status": "Found",
+        "size": 130,
+        "probability": 0.9801143040699745,
+        "ceiling": 1,
+        "previous": 0.9793508178513591
+      },
+      "forAssurance": {
+        "status": "OutOfReach",
+        "size": null,
+        "probability": 0.951277164476857,
+        "ceiling": 0.9522096477271853,
+        "previous": null
+      }
+    },
+    {
+      "design": "TwoSample",
+      "size": 64,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "alternative": "Greater",
+      "level": 0.025,
+      "target": 0.8,
+      "largestSize": 63,
+      "standardError": 1.7677669529663689,
+      "degreesOfFreedom": 126,
+      "power": 0.8014586233679301,
+      "wrongSignRate": 0,
+      "exaggeration": 1.1220117483295782,
+      "powerWithLargerSpread": 0.6476796279065046,
+      "shareBelowZero": 0.047790352272814696,
+      "criticalMagnitude": 3.4983588310909934,
+      "detectableEffect": 4.990697882638887,
+      "assurance": 0.6668610062478857,
+      "forPower": {
+        "status": "LargestSizeTooSmall",
+        "size": null,
+        "probability": 0.7951672941974026,
+        "ceiling": 1,
+        "previous": null
+      },
+      "forAssurance": {
+        "status": "LargestSizeTooSmall",
+        "size": null,
+        "probability": 0.6636096080517087,
+        "ceiling": 0.9522096477271853,
+        "previous": null
+      }
+    }
+  ],
+  "tutoring": {
+    "text": "dag {\n  \u0022Prior grade\u0022 [adjusted] \u0022Exam version\u0022 [adjusted] Distance\n  Tutoring [exposure] Practice Score [outcome] \u0022Survey reply\u0022\n  \u0022Prior grade\u0022 -\u003E Tutoring Distance -\u003E Tutoring Tutoring -\u003E Practice\n  \u0022Prior grade\u0022 -\u003E Score \u0022Exam version\u0022 -\u003E Score Practice -\u003E Score Tutoring -\u003E Score\n  Tutoring -\u003E \u0022Survey reply\u0022 Score -\u003E \u0022Survey reply\u0022\n}",
+    "cause": "Tutoring",
+    "outcome": "Score",
+    "adjusted": [
+      "Prior grade",
+      "Exam version"
+    ],
+    "choices": [
+      {
+        "adjusted": [],
+        "valid": false,
+        "faults": [
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade"
+        ],
+        "valid": true,
+        "faults": []
+      },
+      {
+        "adjusted": [
+          "Exam version"
+        ],
+        "valid": false,
+        "faults": [
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version"
+        ],
+        "valid": true,
+        "faults": []
+      },
+      {
+        "adjusted": [
+          "Distance"
+        ],
+        "valid": false,
+        "faults": [
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Distance"
+        ],
+        "valid": true,
+        "faults": []
+      },
+      {
+        "adjusted": [
+          "Exam version",
+          "Distance"
+        ],
+        "valid": false,
+        "faults": [
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version",
+          "Distance"
+        ],
+        "valid": true,
+        "faults": []
+      },
+      {
+        "adjusted": [
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath"
+        ]
+      },
+      {
+        "adjusted": [
+          "Exam version",
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version",
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath"
+        ]
+      },
+      {
+        "adjusted": [
+          "Distance",
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Distance",
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath"
+        ]
+      },
+      {
+        "adjusted": [
+          "Exam version",
+          "Distance",
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OpenBackDoor"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version",
+          "Distance",
+          "Practice"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath"
+        ]
+      },
+      {
+        "adjusted": [
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Exam version",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Distance",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Distance",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Exam version",
+          "Distance",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version",
+          "Distance",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Exam version",
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version",
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Distance",
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Distance",
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Exam version",
+          "Distance",
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenBackDoor",
+          "OpenedCollider"
+        ]
+      },
+      {
+        "adjusted": [
+          "Prior grade",
+          "Exam version",
+          "Distance",
+          "Practice",
+          "Survey reply"
+        ],
+        "valid": false,
+        "faults": [
+          "BlockedCausalPath",
+          "OutcomeDescendant",
+          "OpenedCollider"
+        ]
+      }
+    ]
+  },
+  "regression": [
+    {
+      "adjusted": [
+        "Prior grade",
+        "Exam version"
+      ],
+      "spread": 0.7969435661444589,
+      "points": 10,
+      "gain": 2,
+      "gainStandardDeviation": 1,
+      "level": 0.025,
+      "target": 0.8,
+      "results": [
+        {
+          "people": 131,
+          "standardError": 0.7099737574062815,
+          "degreesOfFreedom": 127,
+          "power": 0.7983322847872905,
+          "powerWithLargerSpread": 0.6442193028260814,
+          "criticalMagnitude": 1.4049099402819356,
+          "detectableEffect": 2.004251196664517,
+          "assurance": 0.6863640184261737
+        },
+        {
+          "people": 132,
+          "standardError": 0.7071730610555769,
+          "degreesOfFreedom": 128,
+          "power": 0.8014797125157309,
+          "powerWithLargerSpread": 0.6477027869989351,
+          "criticalMagnitude": 1.3992627217012623,
+          "detectableEffect": 1.9962253438148767,
+          "assurance": 0.6882166971393072
+        },
+        {
+          "people": 150,
+          "standardError": 0.6618256086681734,
+          "degreesOfFreedom": 146,
+          "power": 0.8513043590237261,
+          "powerWithLargerSpread": 0.7059970092233913,
+          "criticalMagnitude": 1.30799616579025,
+          "detectableEffect": 1.866468654798253,
+          "assurance": 0.7180619292197249
+        },
+        {
+          "people": 230,
+          "standardError": 0.5312957107629728,
+          "degreesOfFreedom": 226,
+          "power": 0.9631421573560196,
+          "powerWithLargerSpread": 0.8777197065696218,
+          "criticalMagnitude": 1.0469268277263324,
+          "detectableEffect": 1.4948325648706626,
+          "assurance": 0.7998794657667516
+        },
+        {
+          "people": 231,
+          "standardError": 0.530118974632172,
+          "degreesOfFreedom": 227,
+          "power": 0.9638135543143386,
+          "powerWithLargerSpread": 0.8791314040906163,
+          "criticalMagnitude": 1.0445832775907558,
+          "detectableEffect": 1.491493617095152,
+          "assurance": 0.8005727649408398
+        }
+      ]
+    },
+    {
+      "adjusted": [
+        "Prior grade"
+      ],
+      "spread": 0.9360504666899516,
+      "points": 10,
+      "gain": 2,
+      "gainStandardDeviation": 1,
+      "level": 0.025,
+      "target": 0.8,
+      "results": [
+        {
+          "people": 150,
+          "standardError": 0.7746808782615987,
+          "degreesOfFreedom": 147,
+          "power": 0.7273590023377774,
+          "powerWithLargerSpread": 0.5703990413180622,
+          "criticalMagnitude": 1.5309501553848583,
+          "detectableEffect": 2.184642161461801,
+          "assurance": 0.6447812670099361
+        },
+        {
+          "people": 177,
+          "standardError": 0.7116659914223077,
+          "degreesOfFreedom": 174,
+          "power": 0.7980848233874686,
+          "powerWithLargerSpread": 0.6439425727800779,
+          "criticalMagnitude": 1.4046090752357279,
+          "detectableEffect": 2.0048816153776245,
+          "assurance": 0.6862173504742289
+        },
+        {
+          "people": 178,
+          "standardError": 0.7096180274887718,
+          "degreesOfFreedom": 175,
+          "power": 0.8003731064339229,
+          "powerWithLargerSpread": 0.6464719701433853,
+          "criticalMagnitude": 1.4005109822793287,
+          "detectableEffect": 1.999048498209351,
+          "assurance": 0.6875639379016075
+        }
+      ]
+    }
+  ],
+  "simulations": [
+    {
+      "twoGroups": false,
+      "seed": 1702,
+      "size": 4,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "studies": [
+        {
+          "index": 0,
+          "analysisSeed": "5307758723274386041",
+          "truth": 4.149560628184256,
+          "usual": null,
+          "changed": [
+            0.17546690606330262,
+            6.043045001545446,
+            21.60461684240652,
+            28.75182169714613
+          ]
+        },
+        {
+          "index": 1,
+          "analysisSeed": "17104365828548895845",
+          "truth": 5.088544607479414,
+          "usual": null,
+          "changed": [
+            13.585150206919312,
+            3.7736666597896407,
+            6.332995277648083,
+            13.347607364563377
+          ]
+        },
+        {
+          "index": 2,
+          "analysisSeed": "15944774650631472937",
+          "truth": 2.41440132999972,
+          "usual": null,
+          "changed": [
+            13.841595258887246,
+            11.63807428529044,
+            0.8275118228120968,
+            9.492350002864239
+          ]
+        }
+      ]
+    },
+    {
+      "twoGroups": true,
+      "seed": 1702,
+      "size": 4,
+      "standardDeviation": 10,
+      "gain": 5,
+      "gainStandardDeviation": 3,
+      "studies": [
+        {
+          "index": 0,
+          "analysisSeed": "5307758723274386041",
+          "truth": 4.149560628184256,
+          "usual": [
+            -6.048874036213081,
+            -0.1812959407309382,
+            15.380275900130137,
+            22.527480754869746
+          ],
+          "changed": [
+            7.996352127358633,
+            -1.0149998478032878,
+            -9.016381751729948,
+            -1.4222486625841713
+          ]
+        },
+        {
+          "index": 1,
+          "analysisSeed": "17104365828548895845",
+          "truth": 5.088544607479414,
+          "usual": [
+            5.952333295700193,
+            -3.8591502514294804,
+            -1.2998216335710382,
+            5.714790453344255
+          ],
+          "changed": [
+            -14.330936718479498,
+            -1.0095657936455542,
+            -8.620905362814579,
+            14.104025483954489
+          ]
+        },
+        {
+          "index": 2,
+          "analysisSeed": "15944774650631472937",
+          "truth": 2.41440132999972,
+          "usual": [
+            10.219993263887666,
+            8.01647229029086,
+            -2.7940901721874827,
+            5.870748007864659
+          ],
+          "changed": [
+            -7.425711836277328,
+            -4.426490836342301,
+            -7.137191947973141,
+            7.130695480807285
+          ]
+        }
+      ]
+    }
+  ]
+}

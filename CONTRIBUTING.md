@@ -54,12 +54,16 @@ pnpm test-data ../axiotypic-dotnet origin/main
 ```
 
 `test-data/recorded` holds what published .NET packages do. To add a case, change the script in `eng/test-data`, then
-run it with the .NET SDK, version 10 or later:
+run it with the .NET SDK. Study Designer needs version 11. The other scripts need version 10 or later.
 
 ```shell
 pnpm test-data:statistics
+pnpm test-data:study-designer
 pnpm test-data:values
 ```
+
+The [Study Designer reference cases](docs/study-designer-references.md) describe the inputs, the sources of the
+expected results and how to compare them.
 
 ## Add a package
 
