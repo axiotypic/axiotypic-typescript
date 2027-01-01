@@ -39,6 +39,7 @@ words:
   - hilferty
   - kiritimati
   - knip
+  - kronrod
   - logit
   - mpmath
   - noda
@@ -46,6 +47,7 @@ words:
   - nonpositive
   - npmjs
   - publint
+  - quadpack
   - quasipoisson
   - roundings
   - scipy
