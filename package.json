@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "api": "node eng/api.ts --write",
-    "build": "tsc --build",
+    "build": "tsc --build && pnpm build:samples",
+    "build:samples": "pnpm --filter \"./samples/*\" run build",
     "check": "pnpm build && pnpm lint && pnpm test && pnpm check:packages",
     "check:packages": "node eng/api.ts && node eng/packages.ts",
     "format": "prettier --write . && oxlint --fix",
@@ -18,7 +19,7 @@
     "lint:spelling": "cspell --no-progress --no-summary --dot .",
     "lint:unused": "knip",
     "test": "vitest run --project node",
-    "test:browsers": "vitest run --project browsers",
+    "test:browsers": "pnpm build:samples && vitest run --project browsers --project static",
     "test-data": "node eng/test-data.ts",
     "test-data:statistics": "dotnet run --file eng/test-data/record-distributions.cs && dotnet run --file eng/test-data/record-samples.cs",
     "test-data:study-designer": "dotnet run --file eng/test-data/record-study-designer.cs",

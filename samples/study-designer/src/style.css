@@ -1,0 +1,481 @@
+:root {
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  color: #192c3b;
+  background: #f5f7f9;
+  --muted: #526575;
+  --accent: #00796f;
+  --soft: #eaf7f4;
+  --line: #dee6eb;
+}
+
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+.wrap {
+  width: min(1120px, 91%);
+  margin: auto;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.bar,
+.brand,
+nav,
+a,
+button,
+h2,
+.heading,
+.total,
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bar {
+  height: 72px;
+  gap: clamp(32px, 6vw, 96px);
+}
+.brand {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+.brand svg,
+h2 svg {
+  color: var(--accent);
+}
+nav {
+  height: 100%;
+  gap: 30px;
+}
+a,
+button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+}
+nav a {
+  height: 100%;
+  border-bottom: 3px solid transparent;
+  padding: 3px 2px 0;
+}
+nav a[aria-current='page'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+button {
+  border: none;
+  background: transparent;
+  padding: 5px;
+  border-radius: 5px;
+}
+button:hover,
+a:hover {
+  color: var(--accent);
+}
+button:hover {
+  background: var(--soft);
+}
+.about,
+.total strong {
+  margin-left: auto;
+}
+:focus-visible {
+  outline: 3px solid #26897d;
+  outline-offset: 3px;
+}
+
+main {
+  padding: 35px 0 64px;
+}
+h1 {
+  font-size: clamp(26px, 3vw, 32px);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+p {
+  color: var(--muted);
+}
+.intro {
+  margin: 6px 0 26px;
+  font-size: 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: 22px;
+}
+.panel,
+dialog {
+  min-width: 0;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 4px #13263906;
+  border-radius: 14px;
+  padding: 24px;
+  background: white;
+}
+.heading {
+  justify-content: space-between;
+}
+.inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+.inputs button {
+  font-size: 13px;
+  gap: 6px;
+}
+.inputs button svg {
+  width: 15px;
+}
+label,
+th {
+  font-weight: 550;
+  font-size: 14px;
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  height: 43px;
+  margin-top: 6px;
+  border: 1px solid #c5d1d9;
+  border-radius: 7px;
+  padding: 0 11px;
+  font:
+    400 16px system-ui,
+    sans-serif;
+  color: inherit;
+  background: white;
+}
+select {
+  cursor: pointer;
+}
+.with-unit {
+  position: relative;
+}
+.with-unit span {
+  position: absolute;
+  right: 15px;
+  top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.with-unit input {
+  padding-right: 68px;
+}
+.error {
+  font-size: 13px;
+  display: block;
+  color: #b42e1c;
+}
+[aria-invalid='true'] {
+  border-color: #b42e1c;
+}
+.total {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.total strong {
+  font-size: 18px;
+  color: #192c3b;
+}
+.message {
+  display: grid;
+  place-items: center;
+}
+.chart,
+.causal {
+  display: flex;
+  flex-direction: column;
+}
+.metric {
+  color: var(--accent);
+  gap: 6px;
+  align-items: baseline;
+}
+.metric strong {
+  font-size: 27px;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.chart p,
+.causal p {
+  font-size: 14px;
+  margin-top: 7px;
+}
+.plot {
+  position: relative;
+  flex: 1;
+  min-height: 195px;
+  margin: 40px 24px 42px 56px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.plot svg,
+.diagram svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #008d80;
+}
+.rule {
+  position: absolute;
+  width: 100%;
+  border-bottom: 1px dashed var(--line);
+}
+.rule:first-child {
+  border-bottom-style: solid;
+}
+.rule span {
+  position: absolute;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+}
+.tick {
+  position: absolute;
+  top: calc(100% + 10px);
+  transform: translateX(-50%);
+}
+.marker {
+  position: absolute;
+  bottom: 0;
+  border-left: 1px dashed var(--accent);
+}
+.marker::before {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border: 3px solid white;
+  box-shadow: 0 1px 5px #00473950;
+  border-radius: 50%;
+  transform: translate(-53%, -50%);
+}
+.marker span {
+  position: absolute;
+  left: 12px;
+  bottom: calc(100% + 8px);
+  white-space: nowrap;
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.marker small {
+  font: inherit;
+}
+.axis {
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sizes {
+  grid-column: 1/-1;
+  padding: 0;
+  overflow: hidden;
+}
+.sizes h2 {
+  padding: 19px 24px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+td,
+th {
+  text-align: right;
+  border-top: 1px solid var(--line);
+  padding: 11px 24px;
+}
+th {
+  background: #f9fafb;
+  color: var(--muted);
+  font-size: 13px;
+}
+td:first-child,
+th:first-child {
+  text-align: left;
+}
+.current {
+  background: var(--soft);
+  color: #00635a;
+  font-weight: 650;
+}
+.planned {
+  font-size: 13px;
+}
+
+.diagram {
+  position: relative;
+  flex: 1;
+  min-height: 276px;
+  margin-top: 18px;
+}
+.diagram svg {
+  color: #668093;
+}
+.diagram div {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 31%;
+  padding: 10px 5px;
+  border: 1px solid #adbfca;
+  background: #f4f8fb;
+  text-align: center;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+.diagram span {
+  display: block;
+  font-size: 12px;
+}
+.common {
+  top: 21%;
+  left: 50%;
+}
+.diagram .cause {
+  top: 78%;
+  left: 17%;
+  background: var(--soft);
+  border-color: #5aafa7;
+  color: #05665d;
+}
+.diagram .outcome {
+  top: 78%;
+  left: 83%;
+  background: #eef3ff;
+  border-color: #809fd3;
+  color: #2e5495;
+}
+dialog {
+  max-width: min(90%, 420px);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #162a3c66;
+}
+dialog p {
+  margin-top: 14px;
+}
+dialog button {
+  margin: 18px 0 0 auto;
+  color: var(--accent);
+}
+
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 0;
+    padding-top: 14px;
+  }
+  nav {
+    order: 1;
+    width: 100%;
+    gap: 20px;
+    height: 52px;
+  }
+  nav a {
+    font-size: 13px;
+    gap: 5px;
+  }
+  main {
+    padding-top: 24px;
+  }
+  .inputs {
+    gap: 14px;
+  }
+  .panel:not(.sizes) {
+    padding: 18px;
+  }
+  .intro {
+    font-size: 15px;
+    margin-bottom: 20px;
+  }
+  .sizes h2 {
+    padding: 16px 18px;
+  }
+  th,
+  td {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .diagram {
+    min-height: 310px;
+  }
+}
+@media (max-width: 540px) {
+  nav {
+    justify-content: space-between;
+    gap: 0;
+  }
+  nav a {
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  .metric {
+    font-size: 13px;
+  }
+  .metric strong {
+    font-size: 20px;
+  }
+  .chart .heading {
+    flex-wrap: wrap;
+  }
+  .plot {
+    margin-right: 14px;
+    margin-left: 48px;
+    font-size: 10px;
+    min-height: 155px;
+  }
+  .marker span {
+    padding: 4px;
+    left: 8px;
+  }
+  .marker small {
+    display: none;
+  }
+  th,
+  td {
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+  .diagram {
+    font-size: 13px;
+  }
+  .diagram .common {
+    width: 53%;
+  }
+}

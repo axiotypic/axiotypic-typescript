@@ -4,6 +4,7 @@
     { "path": "packages/data-frames" },
     { "path": "packages/statistics" },
     { "path": "packages/values" },
+    { "path": "samples/study-designer" },
     { "path": "tsconfig-tests.json" }
   ]
 }
