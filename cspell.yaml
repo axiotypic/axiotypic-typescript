@@ -40,7 +40,9 @@ words:
   - kiritimati
   - knip
   - logit
+  - mktemp
   - mpmath
+  - multinomial
   - noda
   - noncentrality
   - nonpositive
