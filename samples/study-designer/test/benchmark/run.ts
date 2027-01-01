@@ -7,9 +7,9 @@ import { promisify } from 'node:util'
 import { chromium, firefox, webkit, type Browser } from 'playwright'
 import { build } from 'vite'
 import { install } from './browser.ts'
-import { batch, scores } from './data.ts'
+import { batch, prior, scores } from './data.ts'
 import { cases, compare, references } from './reference.ts'
-import type { fit } from './trial.ts'
+import type { fit } from '../../src/bayesian/fit.ts'
 
 const repeats = 10
 const passes = 3
@@ -36,8 +36,10 @@ async function residentKiB(pid: number | undefined) {
 }
 
 function averages(results: ReturnType<typeof fit>[]) {
-  const mean = (key: keyof ReturnType<typeof fit>) => results.reduce((s, f) => s + f[key], 0) / results.length
+  const mean = (key: Exclude<keyof ReturnType<typeof fit>, 'answer'>) =>
+    results.reduce((s, f) => s + f[key], 0) / results.length
   return {
+    withoutAnswer: results.filter((f) => f.answer === null).length,
     fitMs: mean('fitMs'),
     warmupMs: mean('warmupMs'),
     drawMs: mean('drawMs'),
@@ -58,12 +60,12 @@ async function measure(browser: Browser, source: string, pid: number | undefined
     const setupMs = await bench.evaluate((b, n) => b.start(n), count)
     const run = (jobs: ReturnType<typeof batch>) => bench.evaluate((b, items) => b.run(items), jobs)
     const checks = references.filter((r) => r.two === two)
-    const single = { data: scores(two, 70, 5, 1702), seed: 1702 }
+    const single = { data: scores(two, 70, 5, 1702), prior, seed: 1702n }
     const cold = await run([single])
     const validation = []
     for (const ref of checks) {
       const comparison = compare(ref, (await run(cases(ref))).results)
-      if (!comparison.passed) throw new Error('Trial differs from the reference: ' + JSON.stringify(comparison))
+      if (!comparison.passed) throw new Error('Fit differs from the reference: ' + JSON.stringify(comparison))
       validation.push(comparison)
     }
     const jobs = batch(two, repeats)
@@ -117,7 +119,7 @@ async function main() {
     configFile: false,
     root,
     logLevel: 'silent',
-    build: { lib: { entry: join(root, 'fit.worker.ts'), formats: ['es'], fileName: () => 'fit.js' } },
+    build: { lib: { entry: join(root, '../../src/fit.worker.ts'), formats: ['es'], fileName: () => 'fit.js' } },
   })
   const source = await readFile(join(root, 'dist/fit.js'), 'utf8')
   const cpu = cpus()

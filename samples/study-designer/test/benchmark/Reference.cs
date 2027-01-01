@@ -2,6 +2,29 @@
 using System.Text.Json;
 using Axiotypic.Statistics.Bayesian;
 
+if (args.Contains("--diagnostics"))
+{
+    // Same three arrays as diagnostics.test.ts. Check ties, a change of scale and drift.
+    for (int kind = 0; kind < 3; kind++)
+    {
+        double[][] chains = Enumerable.Range(0, 4).Select(c => Enumerable.Range(0, 1000).Select(i =>
+        {
+            double value = (i * 73 + c * 31 + i * i % 619) % 211 - 105;
+            return value * (kind == 1 && c == 0 ? 3 : 1) + (kind == 2 ? i / 2 : 0);
+        }).ToArray()).ToArray();
+        Console.WriteLine(ChainDiagnostics.EvaluateRanks(chains));
+    }
+
+    var small = new Model();
+    var location = small.Parameter("gain", new Normal(0, 5));
+    var scale = small.Parameter("noise", new HalfNormal(20));
+    small.Observe("change", new Normal(location, scale), new double[] { 0, 1 });
+    var check = small.Sample(new NutsOptions(1702) { MaxDegreeOfParallelism = 1 }).CheckSampling();
+    Console.WriteLine($"Two observations passed: {check.Passed}");
+    foreach (var finding in check.Findings) Console.WriteLine(finding);
+    return;
+}
+
 using var studies = JsonDocument.Parse(Console.In.ReadToEnd());
 foreach (var input in studies.RootElement.EnumerateArray())
 {

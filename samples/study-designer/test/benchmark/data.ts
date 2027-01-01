@@ -1,10 +1,10 @@
-export interface Scores {
-  changed: number[]
-  usual: number[] | null
-}
+import type { Scores } from '../../src/bayesian/model.ts'
+import type { Study } from '../../src/bayesian/sampler.ts'
 
-// Reproducible trial streams only. Data generation and sampling never share a stream.
-export function randomSource(seed: number) {
+export const prior = { priorMean: 0, priorStandardDeviation: 5, standardDeviation: 10 }
+
+// Keep the same trial data as the original benchmark, independent of the analysis seed.
+function randomSource(seed: number) {
   let state = seed
   const uniform = () => {
     // Mulberry32, with the midpoint of each bin to keep the logarithm finite.
@@ -25,13 +25,13 @@ export function scores(two: boolean, size: number, gain: number, seed: number): 
 }
 
 export function batch(two: boolean, repeats: number) {
-  const jobs: { data: Scores; seed: number }[] = []
+  const jobs: Study[] = []
   const { normal } = randomSource(10_000 + 1702)
   for (let i = 0; i < repeats; i++) {
     for (const size of [50, 70, 90]) {
       for (const gain of [0, 5, 5 + 3 * normal()]) {
         const seed = 1702 + jobs.length
-        jobs.push({ data: scores(two, size, gain, seed), seed: 100_000 + seed })
+        jobs.push({ data: scores(two, size, gain, seed), prior, seed: BigInt(100_000 + seed) })
       }
     }
   }
