@@ -5,6 +5,9 @@
 ```ts
 
 // @public
+export type AlternativeHypothesis = 'Greater' | 'Less' | 'TwoSided';
+
+// @public
 export class BetaDistribution extends ContinuousDistribution {
     constructor(alpha: number, beta: number);
     // (undocumented)
@@ -148,6 +151,60 @@ export class NormalDistribution extends ContinuousDistribution {
     readonly standardDeviation: number;
     // (undocumented)
     readonly variance: number;
+}
+
+// @public
+export type PlannedSize<T extends number | ContinuousDistribution = number | ContinuousDistribution> = {
+    readonly test: string;
+    readonly target: number;
+    readonly probability: number;
+    readonly ceiling: number;
+    readonly largestSize: number;
+} & (T extends number ? {
+    readonly effect: number;
+    readonly effects: null;
+    readonly relevant: null;
+} : {
+    readonly effect: null;
+    readonly effects: T;
+    readonly relevant: number;
+}) & ({
+    readonly status: 'Found';
+    readonly size: number;
+} | {
+    readonly status: 'LargestSizeTooSmall' | 'OutOfReach';
+    readonly size: null;
+});
+
+// @public
+export class PlannedTTest {
+    readonly alternative: AlternativeHypothesis;
+    findEffect(size: number, target: number): number;
+    findSize(target: number, effect: number, largestSize?: number): PlannedSize<number>;
+    findSize<T extends ContinuousDistribution>(target: number, effects: T, largestSize?: number, relevant?: number): PlannedSize<T>;
+    getPower(size: number, effect: number): number;
+    getProbabilityOfSuccess(size: number, effects: ContinuousDistribution, relevant?: number): number;
+    getResult(size: number, effect: number): PlannedTTestResult;
+    readonly level: number;
+    static oneSample(standardDeviation: number, alternative?: AlternativeHypothesis, level?: number): PlannedTTest;
+    static paired(standardDeviation: number, alternative?: AlternativeHypothesis, level?: number): PlannedTTest;
+    readonly standardDeviation: number;
+    toString(): string;
+    static twoSample(standardDeviation: number, alternative?: AlternativeHypothesis, level?: number): PlannedTTest;
+}
+
+// @public
+export interface PlannedTTestResult {
+    readonly alternative: AlternativeHypothesis;
+    readonly degreesOfFreedom: number;
+    readonly effect: number;
+    readonly exaggeration: number;
+    readonly level: number;
+    readonly power: number;
+    readonly size: number;
+    readonly standardError: number;
+    readonly test: string;
+    readonly wrongSignRate: number;
 }
 
 // @public
