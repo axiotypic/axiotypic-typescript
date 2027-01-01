@@ -25,6 +25,7 @@ export class Dag {
 
   constructor(variables: readonly (string | Variable)[], arrows: readonly Arrow[]) {
     for (const v of variables) {
+      if (v === undefined || v === null) throw new RangeError('Missing variable declaration.')
       const { name, latent } = typeof v === 'string' ? { name: v, latent: false } : v
       if (typeof name !== 'string' || !/\P{White_Space}/u.test(name) || this.#parents.has(name))
         throw new RangeError('Give each variable a distinct, nonblank name.')
@@ -35,7 +36,10 @@ export class Dag {
     this.variables = Object.freeze([...this.#parents.keys()])
     const seen = new Map<string, Set<string>>()
     this.arrows = Object.freeze(
-      arrows.map(({ from, to }) => {
+      // Array.from visits empty slots, which map would leave in the graph.
+      Array.from(arrows, (arrow) => {
+        if (!arrow) throw new RangeError('Missing arrow declaration.')
+        const { from, to } = arrow
         this.#checkPair(from, to)
         const targets = seen.get(from) ?? new Set<string>()
         if (targets.has(to)) throw new RangeError('The graph repeats an arrow.')
