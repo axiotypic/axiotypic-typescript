@@ -63,11 +63,14 @@ function largestShown(size: number, sizes: Search) {
 function estimates({ degreesOfFreedom, standardError }: PlannedTTestResult, gain: number, cutoff: number) {
   const statistic = new NoncentralStudentTDistribution(degreesOfFreedom, gain / standardError)
   const density = (x: number) => statistic.density(x / standardError)
+  // Between the two peaks both densities can round to zero for large studies.
+  // Compare their logarithms while locating the peak, then plot the densities.
+  const logDensity = (x: number) => statistic.logDensity(x / standardError)
   let low = 0
   let high = gain
   for (let i = 0; i < 40; i++) {
     const third = (high - low) / 3
-    if (density(low + third) < density(high - third)) low += third
+    if (logDensity(low + third) < logDensity(high - third)) low += third
     else high -= third
   }
   const peak = (low + high) / 2

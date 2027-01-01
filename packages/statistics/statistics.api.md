@@ -154,7 +154,7 @@ export class NormalDistribution extends ContinuousDistribution {
 }
 
 // @public
-export type PlannedSize<T extends number | ContinuousDistribution = number | ContinuousDistribution> = {
+export type PlannedSize<T extends number | ContinuousDistribution = number> = {
     readonly test: string;
     readonly target: number;
     readonly probability: number;

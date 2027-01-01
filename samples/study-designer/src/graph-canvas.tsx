@@ -41,7 +41,18 @@ function role(study: Study, id: number) {
 
 const effectText = (value: number) => Number(value.toPrecision(3)).toString().replace('-', '−')
 
-export function GraphCanvas({ study, readStudy, result, selection, source, select, move, connect, cancel, inspect }: Props) {
+export function GraphCanvas({
+  study,
+  readStudy,
+  result,
+  selection,
+  source,
+  select,
+  move,
+  connect,
+  cancel,
+  inspect,
+}: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(720)
   const [drag, setDrag] = useState<Gesture | null>(null)

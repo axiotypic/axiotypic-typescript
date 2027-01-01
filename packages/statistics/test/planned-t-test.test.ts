@@ -1,7 +1,13 @@
 import { expect, test } from 'vitest'
 import reference from '../../../test-data/recorded/study-designer.json' with { type: 'json' }
-import { NormalDistribution, PlannedTTest, type AlternativeHypothesis } from '../src/index.ts'
+import { NormalDistribution, PlannedTTest, type AlternativeHypothesis, type PlannedSize } from '../src/index.ts'
 import { expectNear } from './accuracy.ts'
+
+test('a fixed-effect PlannedSize still has a numeric effect without a type argument', () => {
+  const double = (result: PlannedSize) => 2 * result.effect
+  const plan = PlannedTTest.oneSample(10, 'Greater', 0.025)
+  expect(double(plan.findSize(0.8, 5))).toBe(10)
+})
 
 test('a gain of five points first reaches 80% power at 64 people per group', () => {
   const plan = PlannedTTest.twoSample(10, 'Greater', 0.025)
