@@ -6,8 +6,8 @@ function escapeHtml(text: string) {
 }
 
 // A graph can supply variable names containing table separators or markup.
-const escapeMarkdown = (v: string) => escapeHtml(v).replaceAll(/[\\|`*_[\]]/g, '\\$&')
-const line = (values: string[]) => '| ' + values.map(escapeMarkdown).join(' | ') + ' |'
+const line = (values: string[]) =>
+  '| ' + values.map((v) => escapeHtml(v).replaceAll(/[\\|`*_[\]]/g, '\\$&')).join(' | ') + ' |'
 
 const row = (values: string[], cell: string) =>
   '<tr>' + values.map((v) => `<${cell}>${escapeHtml(v)}</${cell}>`).join('') + '</tr>'
@@ -21,7 +21,7 @@ export function reportWriter() {
     html.push(`<h${depth}>${escapeHtml(text)}</h${depth}>`)
   }
   function paragraph(text: string) {
-    markdown.push(escapeMarkdown(text))
+    markdown.push(escapeHtml(text).replaceAll(/[\\|`*_[\]]/g, '\\$&'))
     html.push('<p>' + escapeHtml(text) + '</p>')
   }
   function addTable(labels: string[], rows: string[][]) {

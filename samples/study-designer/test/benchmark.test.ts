@@ -1,16 +1,18 @@
 import { expect, test } from 'vitest'
+import { integrateGain } from './benchmark/integrate.ts'
 import { batch, scores } from './benchmark/data.ts'
 import { model, type Vector } from '../src/bayesian/model.ts'
 import { cases, compare, references } from './benchmark/reference.ts'
 import { fit } from '../src/bayesian/fit.ts'
 
 test.each([false, true])('a batch uses the three sizes and independent fit seeds (two groups: %s)', (two) => {
-  const jobs = batch(two, 10)
-  expect(jobs).toHaveLength(90)
-  expect(new Set(jobs.map((job) => job.seed)).size).toBe(90)
+  const jobs = batch(two, 200)
+  expect(jobs).toHaveLength(1800)
+  expect(new Set(jobs.map((job) => job.seed)).size).toBe(1800)
+  expect(new Set(jobs.map((job) => JSON.stringify(job.data))).size).toBe(1800)
   for (const size of [50, 70, 90]) {
     const group = jobs.filter(({ data }) => data.changed.length === size)
-    expect(group).toHaveLength(30)
+    expect(group).toHaveLength(600)
     for (const { data } of group) {
       expect(data.usual?.length ?? 0).toBe(two ? size : 0)
       expect(data).not.toHaveProperty('gain')
@@ -57,4 +59,14 @@ test.each(references)('checked fit agrees with .NET for gain $gain (two groups: 
     expect(result.steps).toBeGreaterThanOrEqual(6000)
     expect(result.drawBytes).toBe((reference.two ? 3 : 2) * 4000 * Float64Array.BYTES_PER_ELEMENT)
   }
+
+  // Check both samplers against a calculation that does not draw random numbers.
+  const data = scores(reference.two, 70, reference.gain, 1702)
+  const coarse = integrateGain(data, 0.04)
+  const fine = integrateGain(data, 0.02)
+  expect(Math.abs(fine.probability - coarse.probability)).toBeLessThan(0.00001)
+  expect(Math.abs(fine.width - coarse.width)).toBeLessThan(0.001)
+  expect(Math.abs(reference.probability - fine.probability)).toBeLessThanOrEqual(0.04)
+  expect(Math.abs(reference.width - fine.width)).toBeLessThanOrEqual(0.05 * fine.width)
+  expect(compare({ ...reference, ...fine }, fits).passed).toBe(true)
 })

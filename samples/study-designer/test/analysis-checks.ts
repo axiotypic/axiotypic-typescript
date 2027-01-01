@@ -17,10 +17,13 @@ export async function checkAnalysis(page: Page, runCode: boolean) {
   const metric = (value: string) => summary.getByText(value, { exact: true }).waitFor()
   const choices = page.getByRole('table', { name: 'Compare adjustments' })
   const plan = button('Plan this study in Power and assurance')
+  const effects = page.locator('.edge[aria-describedby="effect-path"] .shaft')
+  const bias = page.locator('.edge[aria-describedby="bias-path"] .shaft')
   await metric('132')
   await metric('85.1%')
   expect(await plan.count()).toBe(1)
-  expect(await page.locator('.edge.accent').count()).toBe(3)
+  expect(await effects.count()).toBe(3)
+  expect(await effects.first().evaluate((el) => getComputedStyle(el).markerEnd)).toContain('#tip-accent')
   expect(await choices.getByRole('row').nth(1).getByRole('cell').allTextContents()).toEqual([
     'Prior grade, Exam version',
     'Valid',
@@ -40,7 +43,8 @@ export async function checkAnalysis(page: Page, runCode: boolean) {
   await metric('0.16')
   await metric('None')
   expect(await plan.count()).toBe(0)
-  expect(await page.locator('.edge.bias').count()).toBe(2)
+  expect(await bias.count()).toBe(2)
+  expect(await bias.first().evaluate((el) => getComputedStyle(el).strokeDasharray)).not.toBe('none')
   await page.locator('p.caution').filter({ hasText: 'Tutoring ← Prior grade → Score' }).waitFor()
 
   await page.evaluate(() => {
@@ -59,6 +63,16 @@ export async function checkAnalysis(page: Page, runCode: boolean) {
   const code = await page.getByLabel('TypeScript', { exact: true }).inputValue()
   if (runCode) expect(runExample(code).trim()).toBe(markdown.trim())
   await button('Close').click()
+
+  await button('Undo').click()
+  await metric('178')
+  expect(await plan.count()).toBe(1)
+  expect(await bias.count()).toBe(0)
+  expect(await effects.count()).toBe(3)
+  await button('Redo').click()
+  await metric('0.36')
+  expect(await plan.count()).toBe(0)
+  expect(await bias.count()).toBe(2)
 
   await button('Variable Prior grade').click()
   await page.getByLabel('Measured', { exact: true }).uncheck()

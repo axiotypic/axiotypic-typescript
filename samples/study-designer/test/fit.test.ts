@@ -45,6 +45,13 @@ test('invalid model inputs and seeds propagate errors', () => {
   expect(() => fit({ ...study, data: { changed: [1, 2], usual: [1] } })).toThrow(RangeError)
 })
 
+test('missing scores cannot count as observations in either group', () => {
+  const sparse = [1]
+  sparse[2] = 3
+  expect(() => fit({ ...study, data: { changed: sparse, usual: null } })).toThrow(RangeError)
+  expect(() => fit({ ...study, data: { changed: [1, 2, 3], usual: sparse } })).toThrow(RangeError)
+})
+
 class PendingWorker extends EventTarget {
   postMessage = vi.fn()
   terminate = vi.fn()
@@ -63,6 +70,28 @@ test('cancel stops a running fit and discards late replies', async () => {
   expect(worker.terminate).toHaveBeenCalledOnce()
   await expect(fitStudy(study, controller.signal, create)).rejects.toBe(controller.signal.reason)
   expect(create).toHaveBeenCalledOnce()
+})
+
+test('cancel during worker creation stops the fit before posting', async () => {
+  const controller = new AbortController()
+  const worker = new PendingWorker()
+  const pending = fitStudy(study, controller.signal, () => {
+    controller.abort()
+    return worker
+  })
+  worker.dispatchEvent(new MessageEvent('message', { data: { answer: null } }))
+  await expect(pending).rejects.toBe(controller.signal.reason)
+  expect(worker.postMessage).not.toHaveBeenCalled()
+  expect(worker.terminate).toHaveBeenCalledOnce()
+})
+
+test('a fit sends only the study fields even when its caller supplies simulation settings', async () => {
+  const worker = new PendingWorker()
+  const extra = { ...study, assumption: 'fixed', onProgress: vi.fn() }
+  const pending = fitStudy(extra, undefined, () => worker)
+  worker.dispatchEvent(new MessageEvent('message', { data: { answer: null } }))
+  await expect(pending).resolves.toBeNull()
+  expect(worker.postMessage).toHaveBeenCalledWith(study)
 })
 
 test('worker failures reject the fit', async () => {

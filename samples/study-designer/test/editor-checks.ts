@@ -11,6 +11,8 @@ async function center(item: Locator) {
 }
 
 async function drag(page: Page, source: Locator, destination: Locator) {
+  // A focused inspector can scroll the diagram. Wait for a visible grip before measuring it.
+  await source.hover()
   const a = await center(source)
   const b = await center(destination)
   await page.mouse.move(a.x, a.y)
