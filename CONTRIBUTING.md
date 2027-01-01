@@ -53,8 +53,9 @@ them. To change a case, change it there first. After it merges, copy the files f
 pnpm test-data ../axiotypic-dotnet origin/main
 ```
 
-`test-data/recorded` holds what published .NET packages do. To add a case, change the script in `eng/test-data`, then
-run it with the .NET SDK. Study Designer needs version 11. The other scripts need version 10 or later.
+`test-data/recorded` holds what published .NET packages do in cases that the shared files leave out. To add a case, change
+the script in `eng/test-data`, then run it with the .NET SDK. Study Designer needs version 11. The other scripts need
+version 10 or later.
 
 ```shell
 pnpm test-data:statistics
