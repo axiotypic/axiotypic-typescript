@@ -127,8 +127,17 @@ export function getColumn<D extends DataType>(frame: DataFrame, name: string, ty
 export function createLabelLookup<D extends DataType>(series: Series<D>): (value: ValueOf<D>) => string | undefined {
   const codec = codecFor(series.type)
   if (!codec) fail('Series', 'the type is not supported')
-  const labels = new Map([...(series.labels ?? [])].map(([value, label]) => [codec.key(value), label]))
-  return (value) => labels.get(codec.key(value))
+  // A caller can build a series by hand. Apply the same normalization as a round trip through JSON.
+  const key = (value: Value) => {
+    const normalized = codec.read(codec.write(value))
+    return normalized === undefined ? undefined : codec.key(normalized)
+  }
+  const labels = new Map<unknown, string>()
+  for (const [value, label] of series.labels ?? []) {
+    const id = key(value)
+    if (id !== undefined) labels.set(id, label)
+  }
+  return (value) => labels.get(key(value))
 }
 
 function readColumn(json: unknown, where: string): Series {
@@ -262,8 +271,7 @@ function writeColumn(series: Series, where: string): JsonValue {
   const lbl = labels && Object.fromEntries([...labels].map(([value, label]) => [label, codec.write(value)]))
   const json = {
     name,
-    // .NET also leaves out an empty set.
-    cat: categories?.values.length
+    cat: categories
       ? { d, l: categories.values.length, ord: categories.ordered || undefined, v: vector(categories.values) }
       : undefined,
     lbl: labels?.size ? { d, l: labels.size, v: lbl } : undefined,
@@ -272,6 +280,8 @@ function writeColumn(series: Series, where: string): JsonValue {
 
   // What this can read, .NET can read. That checks the series once, by the same rules in both directions.
   readColumn(json, where)
+  // An empty set allows only missing values. Omit it once the check has passed.
+  if (json.cat?.l === 0) json.cat = undefined
   return json
 }
 

@@ -39,7 +39,9 @@ const { result } = parseJson(body) as { result: unknown }
 const received = readDataFrame(result)
 ```
 
-`parseJson` gives a `bigint` for a whole number that `number` can't hold exactly. It gives all others as `number`.
+`parseJson` returns a `bigint` for an integer written without a decimal point or exponent outside the safe integer
+range. It keeps the digits of tagged decimals in a `JsonNumber`. It does the same for large numbers written with a
+decimal point or exponent in a 64-bit integer series. Other numbers are `number` values.
 
 ## Types
 
@@ -56,8 +58,11 @@ Each type can also start with `na_`, such as `na_int32`. Only then can a value b
 | `bool` | `boolean` |
 | `char`, `string` | `string` |
 
-A series can also have `categories` and `labels`. Equal values can have different digits, such as `0.5` and `0.50`, so find
-a label with `createLabelLookup` and not with `labels.get`:
+If a series has `categories`, every value except a missing value or `NaN` must occur in that list. An empty list
+therefore allows only missing values or `NaN`. Omit `categories` to allow any value of the type.
+
+A series can also have `labels`. Equal values can have different digits, such as `0.5` and `0.50`.
+Use `createLabelLookup` to find their shared label.
 
 ```ts
 import { createLabelLookup } from '@axiotypic/data-frames'
