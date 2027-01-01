@@ -17,8 +17,8 @@ import { LOG_SQRT_TWO_PI, scaledExp, stirlingError } from './special-functions.t
 /**
  * Student's t distribution.
  *
- * For the mean of n values from a normal population, with standard deviation s, the difference from the mean of the population
- * over s / √n has this distribution, with n - 1 degrees of freedom.
+ * For n independent observations from a normal population, let s be the sample standard deviation. The difference
+ * between the sample mean and the population mean divided by s / √n has this distribution with n - 1 degrees of freedom.
  */
 export class StudentTDistribution extends ContinuousDistribution {
   readonly degreesOfFreedom: number

@@ -42,9 +42,10 @@ export interface GrowthRate {
  * A gain is a total less the one before it. The first total isn't a gain, because it holds everything that came before the
  * first reading. Leave it out.
  *
- * @param gains - The gain in each period, which is a whole number. If a total can fall, this method doesn't suit it.
+ * @param gains - The gain in each period, a whole number from 0 to `Number.MAX_SAFE_INTEGER`. If a total can fall,
+ * this method doesn't suit it.
  * @param times - The length of each period, in any unit. The periods must not overlap.
- * @throws RangeError - The lists have different lengths or fewer than two gains, a gain is negative or isn't a whole number,
+ * @throws RangeError - The lists have different lengths or fewer than two gains, a gain is negative or isn't a safe integer,
  * or a time isn't positive and finite.
  */
 export function estimateGrowthRate(gains: Iterable<number>, times: Iterable<number>): GrowthRate {
@@ -53,7 +54,7 @@ export function estimateGrowthRate(gains: Iterable<number>, times: Iterable<numb
   if (lengths.length !== counts.length) throw new RangeError('There must be as many times as gains.')
   if (counts.length < 2) throw new RangeError('A growth rate needs at least two gains.')
   if (!counts.every((gain) => Number.isSafeInteger(gain) && gain >= 0)) {
-    throw new RangeError('Each gain must be a whole number that is 0 or more.')
+    throw new RangeError('Each gain must be a whole number from 0 to Number.MAX_SAFE_INTEGER.')
   }
   if (!lengths.every((time) => time > 0 && time < Infinity)) {
     throw new RangeError('Each time must be a positive finite number.')
