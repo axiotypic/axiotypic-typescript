@@ -3,9 +3,6 @@ export class ItemBankFormatError extends Error {
   override readonly name: string = 'ItemBankFormatError'
 }
 
-// How deep the values in a file can go.
-const MAXIMUM_DEPTH = 16
-
 /** A value in the JSON of a saved file, and its place. */
 export class SavedField {
   readonly #value: unknown
@@ -17,13 +14,16 @@ export class SavedField {
   }
 
   /**
-   * Reads JSON text.
+   * Reads a JSON object that starts at the first byte of the text.
    *
    * @param bytes - The text in UTF-8.
    * @param path - What to call the whole text in an error.
+   * @param maximumDepth - How many objects and arrays can be nested, including the root.
    */
-  static parse(bytes: Uint8Array, path: string): SavedField {
+  static parse(bytes: Uint8Array, path: string, maximumDepth: number): SavedField {
     const text = decodeUtf8(bytes, path)
+    if (!text.startsWith('{')) throw new ItemBankFormatError(`InvalidJson. Expected an object at the start of ${path}.`)
+    const names = countNames(text, path, maximumDepth)
     let value: unknown
     try {
       value = JSON.parse(text)
@@ -31,7 +31,10 @@ export class SavedField {
       // The message of the engine can quote the text.
       throw new ItemBankFormatError(`InvalidJson. The text at ${path} is not valid JSON.`)
     }
-    checkStructure(text, value, path)
+    // JSON.parse keeps only the last of two fields with the same name.
+    if (names !== countFields(value)) {
+      throw new ItemBankFormatError(`RepeatedField. An object at ${path} repeats a field.`)
+    }
     return new SavedField(value, path)
   }
 
@@ -115,13 +118,13 @@ function decodeUtf8(bytes: Uint8Array, path: string): string {
   }
 }
 
-/** Checks what JSON.parse lets through: values that are nested too deeply, and a field that an object repeats. */
-function checkStructure(text: string, value: unknown, path: string): void {
+/** Checks the depth before JSON.parse builds the objects and arrays. */
+function countNames(text: string, path: string, maximumDepth: number): number {
   let depth = 0
   let names = 0
   let isInText = false
   let isEscaped = false
-  // The text is valid JSON, so outside its strings there is one colon for each field.
+  // In valid JSON there is one colon outside a string for each field.
   for (const character of text) {
     if (isEscaped) isEscaped = false
     else if (isInText) {
@@ -131,13 +134,11 @@ function checkStructure(text: string, value: unknown, path: string): void {
     else if (character === '{' || character === '[') depth++
     else if (character === '}' || character === ']') depth--
     else if (character === ':') names++
-    if (depth > MAXIMUM_DEPTH) {
+    if (depth > maximumDepth) {
       throw new ItemBankFormatError(`LimitExceeded. The values at ${path} are nested too deeply.`)
     }
   }
-  if (names !== countFields(value)) {
-    throw new ItemBankFormatError(`RepeatedField. An object at ${path} repeats a field.`)
-  }
+  return names
 }
 
 function countFields(value: unknown): number {

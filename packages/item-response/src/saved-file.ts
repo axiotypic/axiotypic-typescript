@@ -12,6 +12,9 @@ const CHECKSUM = 'sha256'
 // The lengths of the header and the manifest are multiples of this, and so is the size of the first number.
 const ALIGNMENT = 8
 const MAXIMUM_HEADER_LENGTH = 2 ** 21
+// The deepest part of the header is the shape inside an array entry inside the root.
+const HEADER_DEPTH = 3
+const MANIFEST_DEPTH = 16
 const HASH_LENGTH = 32
 
 interface ArrayEntry {
@@ -43,11 +46,11 @@ export function readSavedFile(bytes: Uint8Array, format: SavedFormat): SavedFile
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const headerLength = readHeaderLength(view)
   const dataStart = ALIGNMENT + headerLength
-  const entries = readHeader(SavedField.parse(bytes.subarray(ALIGNMENT, dataStart), 'header'))
+  const entries = readHeader(SavedField.parse(bytes.subarray(ALIGNMENT, dataStart), 'header', HEADER_DEPTH))
   checkLength(bytes.length, dataStart + (entries.at(-1)?.end ?? 0), 'exact')
 
   const [manifest, ...arrays] = entries.slice(0, -1)
-  const root = SavedField.parse(bytes.subarray(dataStart, dataStart + (manifest?.end ?? 0)), '$')
+  const root = SavedField.parse(bytes.subarray(dataStart, dataStart + (manifest?.end ?? 0)), '$', MANIFEST_DEPTH)
   const content = root.get('content')
   if (content.get('format').getText() !== format.name) throw content.get('format').unknown('UnknownFormat', 'format')
   if (content.get('version').getNumber() !== format.version)
@@ -110,8 +113,10 @@ function readHeader(header: SavedField): readonly ArrayEntry[] {
   if (!names.includes(METADATA)) {
     throw new ItemBankFormatError('UnknownFormat. The header does not mark an Axiotypic file.')
   }
-  const layout = header.get(METADATA).get('axiotypic')
+  const metadata = header.get(METADATA)
+  const layout = metadata.get('axiotypic')
   if (layout.getText() !== LAYOUT_VERSION) throw layout.unknown('UnknownVersion', 'version of the layout')
+  metadata.allow('axiotypic')
 
   const entries = names
     .filter((name) => name !== METADATA)
@@ -127,24 +132,29 @@ function readHeader(header: SavedField): readonly ArrayEntry[] {
   if (
     first?.name !== MANIFEST ||
     first.type !== 'U8' ||
+    first.shape.length !== 1 ||
     first.end % ALIGNMENT !== 0 ||
     last?.name !== CHECKSUM ||
     last.type !== 'U8' ||
+    last.shape.length !== 1 ||
     last.end - last.start !== HASH_LENGTH
   ) {
-    throw new ItemBankFormatError('InvalidLayout. The manifest must come first and the hash last.')
+    throw new ItemBankFormatError('InvalidLayout. Expected a manifest first and a hash last, each with one dimension.')
   }
   return entries
 }
 
 function readEntry(name: string, field: SavedField): ArrayEntry {
+  if (!/^[A-Za-z0-9._-]{1,200}$/.test(name)) {
+    throw new ItemBankFormatError('InvalidLayout. An array has an invalid name.')
+  }
   field.allow('dtype', 'shape', 'data_offsets')
   const type = field.get('dtype').getText()
   const size = type === 'F64' ? Float64Array.BYTES_PER_ELEMENT : type === 'U8' ? 1 : undefined
-  const shape = field
-    .get('shape')
-    .getItems()
-    .map((dimension) => dimension.getCount())
+  const dimensions = field.get('shape')
+  const items = dimensions.getItems()
+  if (items.length < 1 || items.length > 8) throw dimensions.invalid('one to eight dimensions')
+  const shape = items.map((dimension) => dimension.getCount())
   const [start, end, ...others] = field
     .get('data_offsets')
     .getItems()

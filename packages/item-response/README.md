@@ -10,8 +10,8 @@ An **item** is one question, task or word. Two numbers describe it:
 - **Difficulty** is the ability at which a person has an even chance of a yes, or of a correct answer.
 - **Discrimination** says how quickly that chance changes with ability.
 
-Ability is on a scale where the population has a mean of 0 and a standard deviation of 1. People who answered different
-items get scores on the same scale, so you can compare them.
+Ability is on a scale where the population has a mean of 0 and a standard deviation of 1. To compare people who
+answered different items, use item values on the same scale and the same scoring method.
 
 ## Score some answers
 
@@ -71,10 +71,10 @@ average, on an invented test of 15 items:
 The average error shows a pull in one direction. The typical error is the square root of the mean squared error. The
 tests add up all 32,768 patterns of answers. Other tests give other numbers.
 
-- **The first two pull people toward the average.** That makes the error small over a whole population. It also makes
-  differences between groups look too small.
+- **The first two pull people toward the average** when the prior is a single normal curve. This can make differences
+  between groups look too small.
 - **Maximum likelihood can have no score.** This happens if someone says yes to everything, or no to everything. The
-  last row of the table leaves out the 7% of people who said yes to every item, so its errors look better than they are.
+  last row leaves out those two patterns, which together have a probability of about 7% in this example.
 
 | Answers | `'PosteriorMean'` | `'PosteriorMode'` | `'WeightedLikelihood'` | `'MaximumLikelihood'` |
 | --- | --- | --- | --- | --- |
@@ -136,8 +136,8 @@ const response = await fetch('/words.bank')
 const saved = readItemBank(new Uint8Array(await response.arrayBuffer()))
 ```
 
-It checks the hash in the file and every value. If something is wrong, it throws an `ItemBankFormatError`, whose message
-starts with the same word as the one in .NET, such as `Damaged` or `UnknownVersion`. The hash finds accidental damage.
+It checks the file layout, hash and item values. If something is wrong, it throws an `ItemBankFormatError`. The message
+starts with a word such as `Damaged` or `UnknownVersion`. The hash finds accidental damage.
 It doesn't show who wrote the file. The
 [rules for saved
 files](https://github.com/axiotypic/axiotypic-dotnet/blob/main/docs/saved-files.md#the-fields-of-an-item-bank) list the
@@ -158,19 +158,21 @@ means that the answers were coded the wrong way round.
 ## Accuracy
 
 The tests compare all four scores with values that mpmath calculated to 30 digits, within 1e-9, and with the R package
-catR. They compare scores from an estimated shape with SciPy, within 1e-7. In 12,000 random banks, no score or error
-differed from that of .NET by more than 1e-12. For errors this is the relative difference.
+catR, within 1e-8. They compare scores from an estimated shape with SciPy, within 1e-7. In a
+[separate comparison of 12,000 random banks](https://github.com/axiotypic/axiotypic-typescript/pull/50), no score or
+error differed from that of .NET by more than 1e-12. For errors this is the relative difference.
 
 On a desktop computer, the default score takes about 0.01 ms for 8 items and 0.4 ms for 680.
 
 ## Size
 
-After minification and gzip, `ItemBank` and `AbilityPrior` add 5.1 KB to an app. `readItemBank` adds 4.1 KB more.
+After minification and gzip, `ItemBank` and `AbilityPrior` add about 5 KB to an app. `readItemBank` adds about 4 KB more.
 
 ## Differences from .NET
 
 - **One person at a time.** `scorePerson` is the only way to score. There is no table of answers or of scores.
 - **No fits, checks or simulation.** The .NET library can estimate the values of items, check them and simulate people.
 - **Saved files.** This package reads a bank but doesn't write one. It doesn't read a saved fit. It reads a file in
-  memory, so it has no setting for the largest size.
+  memory, so it has no setting for the largest size. The header can list arrays in any order. .NET requires the
+  order of the arrays in the file.
 - **Errors.** A message gives the position of an item and not its name.
