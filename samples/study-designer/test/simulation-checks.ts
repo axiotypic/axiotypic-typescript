@@ -40,7 +40,7 @@ export async function checkSimulation(page: Page, runExample?: (code: string) =>
       Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true })
     })
     await button('Copy report').click()
-    await page.getByText('Report copied.').waitFor()
+    await page.getByRole('status').filter({ hasText: 'Report copied.' }).waitFor()
   }
 
   // The manual fallback must expose the same content in both formats.

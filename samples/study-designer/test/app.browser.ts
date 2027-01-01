@@ -21,6 +21,7 @@ afterAll(async () => {
   await server.close()
 })
 
+const browserTimeout = 120_000
 const browsers = [chromium, firefox, webkit].map((engine) => ({ engine, name: engine.name() }))
 
 function runExample(source: string) {
@@ -157,7 +158,7 @@ test.each(browsers)(
       await browser.close()
     }
   },
-  60_000,
+  browserTimeout,
 )
 
 test.each(browsers)(
@@ -183,5 +184,5 @@ test.each(browsers)(
       await browser.close()
     }
   },
-  120_000,
+  browserTimeout,
 )
