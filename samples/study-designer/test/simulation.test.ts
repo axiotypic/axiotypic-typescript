@@ -1,0 +1,171 @@
+import { expect, test, vi } from 'vitest'
+import type { Replicate } from '../src/bayesian/fit.ts'
+import { simulate, type SimulationPlan, type SimulationState } from '../src/simulation.ts'
+
+const plan: SimulationPlan = {
+  design: 'TwoSample',
+  gain: 5,
+  gainStandardDeviation: 3,
+  standardDeviation: 10,
+  priorMean: 0,
+  priorStandardDeviation: 5,
+  claimAbove: 0.975,
+  narrowWidth: 7,
+  studies: 20,
+  seed: 1702,
+}
+
+class TestWorker extends EventTarget {
+  terminate = vi.fn()
+  postMessage(job: Replicate) {
+    queueMicrotask(() => this.finish(job))
+  }
+  finish({ assumption, index }: Replicate) {
+    const truth = assumption === 'zero' ? 0 : 5
+    const answer = index === 0 ? null : { probability: truth ? 1 : 0, width: 5 }
+    this.dispatchEvent(new MessageEvent('message', { data: { truth, answer } }))
+  }
+}
+
+test('progress includes failed fits and only exposes completed sizes in order', async () => {
+  const pool: TestWorker[] = []
+  const progress: SimulationState[] = []
+  const result = await simulate(plan, [90, 50, 50], {
+    workers: 3,
+    createWorker() {
+      const worker = new TestWorker()
+      pool.push(worker)
+      return worker
+    },
+    onProgress(state) {
+      progress.push(state)
+    },
+  })
+  expect(pool).toHaveLength(3)
+  for (const worker of pool) expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(progress[0]).toMatchObject({ running: 50, finishedStudies: 0, finished: [] })
+  expect(progress[60]).toMatchObject({ running: 50, finishedStudies: 60, finished: [] })
+  expect(progress[61]).toMatchObject({ running: 90, finishedStudies: 0, finished: [{ size: 50 }] })
+  expect(result).toMatchObject({
+    isStopped: false,
+    running: null,
+    studiesPerSize: 60,
+    finished: [
+      { size: 50, studies: 60, withoutAnswer: 3 },
+      { size: 90, studies: 60, withoutAnswer: 3 },
+    ],
+  })
+})
+
+test('canceling during the second size keeps the first and ignores late replies', async () => {
+  const controller = new AbortController()
+  const worker = new TestWorker()
+  const onProgress = vi.fn((s: SimulationState) => {
+    if (s.running === 70 && s.finishedStudies === 3) controller.abort()
+  })
+  const result = await simulate({ ...plan, gainStandardDeviation: null }, [50, 70, 90], {
+    signal: controller.signal,
+    workers: 1,
+    createWorker: () => worker,
+    onProgress,
+  })
+  expect(result).toMatchObject({
+    isStopped: true,
+    running: null,
+    studiesPerSize: 40,
+    finished: [{ size: 50, studies: 40, withoutAnswer: 2, success: null, uncertainNarrowClaims: null }],
+  })
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  worker.finish({ input: plan, size: 70, index: 3, assumption: 'fixed' })
+  expect(onProgress).toHaveBeenCalledTimes(45)
+})
+
+test('a pre-canceled run starts no workers', async () => {
+  const createWorker = vi.fn(() => new TestWorker())
+  const result = await simulate(plan, [70], { signal: AbortSignal.abort(), createWorker })
+  expect(result).toMatchObject({ isStopped: true, finished: [] })
+  expect(createWorker).not.toHaveBeenCalled()
+})
+
+test('an unexpected error stops all workers instead of counting a missing fit', async () => {
+  const failed = new TestWorker()
+  const pending = new TestWorker()
+  const createWorker = vi.fn(() => pending).mockReturnValueOnce(failed)
+  const onProgress = vi.fn()
+  const result = simulate(plan, [50, 70], { workers: 2, createWorker, onProgress })
+  failed.dispatchEvent(Object.assign(new Event('error'), { message: 'Fit failed.' }))
+  await expect(result).rejects.toThrow('Fit failed.')
+  expect(onProgress).toHaveBeenCalledOnce()
+  expect(failed.terminate).toHaveBeenCalledOnce()
+  expect(pending.terminate).toHaveBeenCalledOnce()
+})
+
+test('invalid inputs fail before starting the pool', async () => {
+  const createWorker = vi.fn(() => new TestWorker())
+  const invalid = [
+    { studies: 19 },
+    { seed: -1 },
+    { seed: 1.5 },
+    { priorMean: NaN },
+    { gain: 0 },
+    { narrowWidth: -1 },
+    { claimAbove: 1 },
+  ]
+  await Promise.all(
+    invalid.map((bad) => expect(simulate({ ...plan, ...bad }, [70], { createWorker })).rejects.toThrow(RangeError)),
+  )
+  await expect(simulate(plan, [70, 1001], { createWorker })).rejects.toThrow(RangeError)
+  await expect(simulate(plan, [70], { workers: 0, createWorker })).rejects.toThrow(RangeError)
+  expect(createWorker).not.toHaveBeenCalled()
+})
+
+if (typeof Worker !== 'undefined') {
+  test('stopping from a real worker reply retains the last complete size', async () => {
+    const controller = new AbortController()
+    const fixed = {
+      ...plan,
+      design: 'Paired',
+      gain: 50,
+      gainStandardDeviation: null,
+      priorStandardDeviation: 100,
+      claimAbove: 0.999,
+    } as const
+    const result = await simulate(fixed, [20, 30], {
+      workers: 3,
+      signal: controller.signal,
+      onProgress: ({ running, finishedStudies }) => {
+        if (running === 30 && finishedStudies === 1) controller.abort()
+      },
+    })
+    expect(result.isStopped).toBe(true)
+    expect(result.finished).toHaveLength(1)
+    expect(result.finished[0]).toMatchObject({ size: 20, studies: 40, claims: { highest: 1 }, success: null })
+    expect(result.finished[0]?.falseClaims.lowest).toBeLessThanOrEqual(0.1)
+  }, 60_000)
+
+  test('the same studies give the same results with one worker or three', async () => {
+    const single = await simulate(plan, [12], { workers: 1 })
+    const parallel = await simulate(plan, [12], { workers: 3 })
+    expect(parallel).toEqual(single)
+  }, 90_000)
+
+  test('all six rates at 70 per group are within four standard errors of the .NET reference', async () => {
+    const { finished } = await simulate({ ...plan, studies: 200 }, [70], { workers: 4 })
+    const row = finished[0]
+    expect(row?.studies).toBe(600)
+    // PosteriorSimulationTests compares 200 studies per assumption with the 2,000-study sample.
+    const expected = {
+      falseClaims: 0.016,
+      claims: 0.801,
+      narrowClaims: 0.785,
+      narrow: 0.974,
+      success: 0.67,
+      uncertainNarrowClaims: 0.653,
+    }
+    for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
+      const p = expected[key]
+      const error = Math.sqrt(p * (1 - p) * (1 / 200 + 1 / 2000))
+      expect(Math.abs((row?.[key]?.middle ?? NaN) - p), key).toBeLessThanOrEqual(4 * error)
+    }
+  }, 180_000)
+}
