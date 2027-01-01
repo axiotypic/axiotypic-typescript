@@ -191,7 +191,7 @@ export class PlannedTTest {
    * Finds the first size that reaches the target power for a fixed effect. The target must be above the level
    * and below 1. The search considers up to one million observations, pairs or observations per group by default.
    */
-  findSize(target: number, effect: number, largestSize?: number): PlannedSize<number>
+  findSize(target: number, effect: number, largestSize?: number): PlannedSize
   /**
    * Finds the first size that reaches the target assurance for a one-sided test. The target must be
    * between 0 and 1, exclusive. The search limit defaults to one million. The threshold for a relevant
