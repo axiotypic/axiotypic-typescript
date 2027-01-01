@@ -1,17 +1,8 @@
-import { execFileSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import type { Page } from 'playwright'
 import { expect } from 'vitest'
+import { checkPlanExample, runExample } from './run-example.ts'
 
-function runExample(source: string) {
-  return execFileSync(process.execPath, ['--input-type=module'], {
-    input: source,
-    cwd: fileURLToPath(new URL('../', import.meta.url)),
-    encoding: 'utf8',
-  })
-}
-
-export async function checkAnalysis(page: Page, runCode: boolean) {
+export async function checkAnalysis(page: Page) {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const summary = page.getByRole('status', { name: 'Analysis summary' })
   const metric = (value: string) => summary.getByText(value, { exact: true }).waitFor()
@@ -57,11 +48,13 @@ export async function checkAnalysis(page: Page, runCode: boolean) {
   await button('Close').click()
   await button('Show code').click()
   const code = await page.getByLabel('TypeScript', { exact: true }).inputValue()
-  if (runCode) expect(runExample(code).trim()).toBe(markdown.trim())
+  expect((await runExample(code)).trim()).toBe(markdown.trim())
   await button('Close').click()
 
   await button('Variable Prior grade').click()
   await page.getByLabel('Measured', { exact: true }).uncheck()
+  await page.getByText(/No adjustment using the measured variables answers the question/).waitFor()
+  expect(await plan.count()).toBe(0)
   await button('Measure Prior grade').click()
   await metric('132')
   await button('Undo').click()
@@ -89,7 +82,7 @@ export async function checkAnalysis(page: Page, runCode: boolean) {
   await page.setViewportSize({ width: 1280, height: 720 })
 }
 
-export async function checkTransfer(page: Page, runCode: boolean) {
+export async function checkTransfer(page: Page) {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const field = (name: string) => page.getByLabel(name, { exact: true })
   const plan = button('Plan this study in Power and assurance')
@@ -120,15 +113,8 @@ export async function checkTransfer(page: Page, runCode: boolean) {
   expect(report).toContain('| Regression | score ~ tutoring + prior grade + exam version |')
   expect(report).toContain('| 150 | 85.1% | 71.8% |')
   await button('Close').click()
-  await button('Show code').click()
-  const code = await field('TypeScript').inputValue()
+  const code = await checkPlanExample(page, 'people')
   expect(code).toContain('regressionTest(10 * ')
-  if (runCode) {
-    const output = runExample(code)
-    expect(output).toContain('sizeForPower: 132')
-    expect(output).toContain('sizeForAssurance: 231')
-  }
-  await button('Close').click()
 
   // An empty gain must not show the precision preview for a group mean.
   await gain.fill('')
@@ -165,12 +151,9 @@ export async function checkTransfer(page: Page, runCode: boolean) {
   expect(await gain.inputValue()).toBe('6.3')
   expect(await field('Standard deviation of plausible gains').inputValue()).toBe('3.15')
   expect(await field('People').inputValue()).toBe('150')
-  await button('Show code').click()
-  const lower = await field('TypeScript').inputValue()
+  const lower = await checkPlanExample(page, 'people')
   expect(lower).toContain('const gain = -6.3')
   expect(lower).toContain("'Less', 0.025")
-  if (runCode) expect(runExample(lower)).toContain('sizeForAssurance:')
-  await button('Close').click()
   await button('Reset').click()
   expect(await design.inputValue()).toBe('TwoSample')
   expect(await design.locator('option[value="Regression"]').count()).toBe(0)

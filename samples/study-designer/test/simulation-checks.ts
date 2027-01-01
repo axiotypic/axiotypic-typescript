@@ -1,7 +1,25 @@
 import type { Page } from 'playwright'
 import { expect } from 'vitest'
+import { runExample } from './run-example.ts'
+import type { SimulationState } from '../src/simulation.ts'
+import { percent } from '../src/summary.ts'
 
-export async function checkSimulation(page: Page, runExample?: (code: string) => string) {
+async function exampleCells(page: Page, source: string) {
+  const result = JSON.parse(await runExample(source, page)) as SimulationState['finished'][number]
+  expect(result.size).toBe(50)
+  const { claims, narrow, narrowClaims, falseClaims, success, uncertainNarrowClaims } = result
+  const rates = [claims, narrow, narrowClaims, falseClaims, success, uncertainNarrowClaims]
+  const cells = rates.flatMap((rate) => {
+    if (!rate) return []
+    const share =
+      rate.lowest === rate.highest ? percent(rate.lowest) : percent(rate.lowest) + ' to ' + percent(rate.highest)
+    return [share + ' (' + percent(rate.lower) + ' to ' + percent(rate.upper) + ')']
+  })
+  cells.push(result.withoutAnswer + ' of ' + result.studies)
+  return cells
+}
+
+export async function checkSimulation(page: Page, checkClipboard: boolean) {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const field = (name: string) => page.getByLabel(name, { exact: true })
   const design = page.getByRole('combobox', { name: 'Study design' })
@@ -28,7 +46,7 @@ export async function checkSimulation(page: Page, runExample?: (code: string) =>
   await page.getByText(/95% Wilson intervals/).waitFor()
 
   // Inspect the clipboard item in Chromium without replacing the system clipboard.
-  if (runExample) {
+  if (checkClipboard) {
     await page.evaluate(() => {
       const clipboard = {
         async write([item]: ClipboardItem[]) {
@@ -51,10 +69,10 @@ export async function checkSimulation(page: Page, runExample?: (code: string) =>
   const text = field('Report')
   expect(await text.inputValue()).toContain('| Studies without an answer |')
   expect(await text.inputValue()).toContain('mean -1')
-  if (runExample) expect(await page.locator('body').getAttribute('data-markdown')).toBe(await text.inputValue())
+  if (checkClipboard) expect(await page.locator('body').getAttribute('data-markdown')).toBe(await text.inputValue())
   await field('Report format').selectOption('html')
   expect(await text.inputValue()).toContain('<td>Claim at the expected gain</td>')
-  if (runExample) expect(await page.locator('body').getAttribute('data-html')).toBe(await text.inputValue())
+  if (checkClipboard) expect(await page.locator('body').getAttribute('data-html')).toBe(await text.inputValue())
   await button('Close').click()
 
   async function example() {
@@ -65,6 +83,15 @@ export async function checkSimulation(page: Page, runExample?: (code: string) =>
   }
   const uncertain = await example()
   expect(uncertain).toContain('"priorMean": -1')
+  const cells = table.locator('tbody td:last-child')
+  const original = await cells.allTextContents()
+  expect(original).toEqual(await exampleCells(page, uncertain))
+  // Wait for a new fit worker so a stale table cannot satisfy this check.
+  const worker = page.waitForEvent('worker', (w) => w.url().includes('fit.worker'))
+  await run.click()
+  await worker
+  await page.getByText('Completed 60 studies.').waitFor()
+  expect(await cells.allTextContents()).toEqual(original)
   await design.selectOption('Paired')
   expect(await table.count()).toBe(0)
   await field('The gain is uncertain').uncheck()
@@ -74,10 +101,7 @@ export async function checkSimulation(page: Page, runExample?: (code: string) =>
   expect(await table.innerText()).not.toContain('True gain and claim')
   const fixed = await example()
   expect(fixed).toContain('"design": "Paired"')
-  if (runExample) {
-    expect(JSON.parse(runExample(uncertain))).toMatchObject({ size: 50, studies: 60, success: {} })
-    expect(JSON.parse(runExample(fixed))).toMatchObject({ size: 50, studies: 40, success: null })
-  }
+  expect(await cells.allTextContents()).toEqual(await exampleCells(page, fixed))
 
   await design.selectOption('OneSample')
   await sizes.fill('10, 20')
