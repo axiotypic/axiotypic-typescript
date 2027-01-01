@@ -1,5 +1,7 @@
 import { getQuantile } from '@axiotypic/statistics'
 import { passes, rankDiagnostics } from './diagnostics.ts'
+import { drawStudy, type Assumption, type Population } from './generate.ts'
+import type { Prior } from './model.ts'
 import { sample, type Study } from './sampler.ts'
 
 function summarize(gains: Float64Array) {
@@ -27,4 +29,21 @@ export function fit(study: Study) {
     depthHits: sum('depthHits'),
     drawBytes: parameters.length * gains.byteLength,
   }
+}
+
+export interface Replicate {
+  input: Population & Prior
+  size: number
+  index: number
+  assumption: Assumption
+}
+
+export function runStudy({ input, size, index, assumption }: Replicate) {
+  const { analysisSeed, data, truth } = drawStudy(input, size, index, assumption)
+  // Only the scoring step sees the truth. Neither plausible gains nor their
+  // uncertainty supply the prior for the fit.
+  const { priorMean, priorStandardDeviation, standardDeviation } = input
+  const prior = { priorMean, priorStandardDeviation, standardDeviation }
+  const { answer } = fit({ data, prior, seed: analysisSeed })
+  return { answer, truth }
 }

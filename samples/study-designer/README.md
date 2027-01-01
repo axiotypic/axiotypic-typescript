@@ -212,10 +212,61 @@ const answer = await fitStudy(
 A sound fit gives `probability`, the share of retained gains above zero, and `width`, the width
 of the central 95% interval in score units. A failed or unavailable check gives `null`. Calling
 `controller.abort()` stops the worker and rejects the promise. Other errors also reject it.
-The planner page does not yet run batches of simulated studies.
-
 The [Bayesian benchmark](test/benchmark/README.md) runs the same worker in three browsers.
 CI tests the calculations and worker behavior. Run the timing measurements separately.
+
+## Simulate a set of study sizes
+
+The [simulation](src/simulation.ts) runs in browser workers. The planner page does not yet
+expose this option. The example runs 200 studies per assumption at each size.
+
+```ts
+import { simulate } from './src/simulation.ts'
+
+const controller = new AbortController()
+const run = await simulate(
+  {
+    design: 'TwoSample',
+    gain: 5,
+    gainStandardDeviation: 3,
+    standardDeviation: 10,
+    priorMean: 0,
+    priorStandardDeviation: 5,
+    claimAbove: 0.975,
+    narrowWidth: 7,
+    studies: 200,
+    seed: 1702,
+  },
+  [50, 70, 90],
+  {
+    signal: controller.signal,
+    onProgress: ({ running, finishedStudies, studiesPerSize }) => {
+      console.log(running, finishedStudies, studiesPerSize)
+    },
+  },
+)
+console.table(run.finished)
+```
+
+The worker generates studies with zero gain and with the expected gain. If
+`gainStandardDeviation` is positive, it also draws plausible gains from a normal distribution.
+Set it to `null` to omit this third case. The prior describes what the analysis assumes.
+Changing it leaves the generated observations unchanged.
+
+Each [Philox stream](src/bayesian/philox.ts) depends on the seed, size and replicate index.
+The first value seeds the fit. Worker count and completion order do not affect the results.
+The runner uses up to four workers. To set the count, pass an integer from 1 to 4 in `workers`.
+Call `controller.abort()` to stop. The promise resolves with `isStopped` and the completed
+sizes in `finished`. An unexpected error stops the workers and rejects the promise.
+
+The [six rates](src/bayesian/rates.ts) count claims and narrow intervals. A claim requires
+probability strictly above `claimAbove`. A width equal to `narrowWidth` counts as narrow.
+`lowest` and `highest` show what missing answers could change. For example, if 8 of 20 studies
+claim a real gain and two fits fail, the rate is between 40% and 50%. If one failed study had
+no real gain, the upper bound falls to 45%. `middle` is the midpoint of those bounds.
+`lower` and `upper` extend the bounds with 95% Wilson intervals for simulation error.
+The [browser tests](test/simulation.test.ts) compare all six rates with the
+[.NET reference](../../docs/study-designer-references.md#simulations).
 
 [original]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner
 [causal]: ../../packages/causal/README.md
