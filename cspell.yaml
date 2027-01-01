@@ -46,7 +46,9 @@ words:
   - kronrod
   - lehmer
   - logit
+  - mktemp
   - mpmath
+  - multinomial
   - noda
   - nonblank
   - noncentrality

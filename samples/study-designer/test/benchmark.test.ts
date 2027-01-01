@@ -1,0 +1,72 @@
+import { expect, test } from 'vitest'
+import { integrateGain } from './benchmark/integrate.ts'
+import { batch, scores } from './benchmark/data.ts'
+import { model, type Vector } from './benchmark/model.ts'
+import { cases, compare, references } from './benchmark/reference.ts'
+import { fit } from './benchmark/trial.ts'
+
+test.each([false, true])('a batch uses the three sizes and independent fit seeds (two groups: %s)', (two) => {
+  const jobs = batch(two, 200)
+  expect(jobs).toHaveLength(1800)
+  expect(new Set(jobs.map((job) => job.seed)).size).toBe(1800)
+  expect(new Set(jobs.map((job) => JSON.stringify(job.data))).size).toBe(1800)
+  for (const size of [50, 70, 90]) {
+    const group = jobs.filter(({ data }) => data.changed.length === size)
+    expect(group).toHaveLength(600)
+    for (const { data } of group) {
+      expect(data.usual?.length ?? 0).toBe(two ? size : 0)
+      expect(data).not.toHaveProperty('gain')
+    }
+  }
+})
+
+test.each([false, true])('trial gradient agrees with direct evaluation of the scores (two groups: %s)', (two) => {
+  const data = scores(two, 70, 5, 1702)
+  const evaluate = model(data)
+  const point: Vector = [3, Math.log(8), two ? 1 : 0]
+  const { logDensity, gradient } = evaluate(point)
+
+  // Independently sum the likelihood of every observation in the untransformed model.
+  function direct([gain, logNoise, center]: Vector) {
+    const noise = Math.exp(logNoise)
+    const prior = -0.5 * ((gain / 5) ** 2 + (noise / 20) ** 2 + (center / 20) ** 2)
+    const group = (values: number[], mean: number) =>
+      values.reduce((sum, x) => sum - logNoise - 0.5 * ((x - mean) / noise) ** 2, 0)
+    return (
+      prior +
+      logNoise +
+      (data.usual
+        ? group(data.changed, center + gain / 2) + group(data.usual, center - gain / 2)
+        : group(data.changed, gain))
+    )
+  }
+  expect(logDensity).toBeCloseTo(direct(point), 9)
+  for (const i of [0, 1, 2] as const) {
+    const step = 1e-5
+    const at = (delta: number) => {
+      const moved: Vector = [...point]
+      moved[i] += delta
+      return direct(moved)
+    }
+    expect(gradient[i]).toBeCloseTo((at(step) - at(-step)) / (2 * step), 6)
+  }
+})
+
+test.each(references)('trial agrees with .NET for gain $gain (two groups: $two)', (reference) => {
+  const fits = cases(reference).map(({ data, seed }) => fit(data, seed))
+  expect(compare(reference, fits).passed).toBe(true)
+  for (const result of fits) {
+    expect(result.steps).toBeGreaterThanOrEqual(6000)
+    expect(result.drawBytes).toBe(4000 * Float64Array.BYTES_PER_ELEMENT)
+  }
+
+  // Check both samplers against a calculation that does not draw random numbers.
+  const data = scores(reference.two, 70, reference.gain, 1702)
+  const coarse = integrateGain(data, 0.04)
+  const fine = integrateGain(data, 0.02)
+  expect(Math.abs(fine.probability - coarse.probability)).toBeLessThan(0.00001)
+  expect(Math.abs(fine.width - coarse.width)).toBeLessThan(0.001)
+  expect(Math.abs(reference.probability - fine.probability)).toBeLessThanOrEqual(0.04)
+  expect(Math.abs(reference.width - fine.width)).toBeLessThanOrEqual(0.05 * fine.width)
+  expect(compare({ ...reference, ...fine }, fits).passed).toBe(true)
+})

@@ -175,6 +175,9 @@ The Chromium test checks that the generated TypeScript reproduces the comparison
 
 The app is a private workspace package. React and TanStack are dependencies of the sample alone.
 
+The [Bayesian benchmark](test/benchmark/README.md) measures the cost of fitting the two study
+models in browser workers. It runs separately from the app and the timed runs stay out of CI.
+
 [original]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner
 [causal]: ../../packages/causal/README.md
 [files]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/src/StudyDesigner.Core/Causal/GraphFile.cs
