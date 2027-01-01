@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import type { Locator, Page } from 'playwright'
 import { expect } from 'vitest'
 import { readGraph } from '../src/graph-file.ts'
@@ -111,6 +112,22 @@ export async function checkEditor(page: Page) {
     .setInputFiles({ name: 'study.json', mimeType: 'application/json', buffer: Buffer.from(saved) })
   await distance.waitFor()
   expect(await page.locator('.edge').count()).toBe(9)
+
+  // The .NET export uses a different size and target from the built-in study.
+  const example = fileURLToPath(new URL('./tutoring.dotnet.json', import.meta.url))
+  await button('Open').click()
+  await page.locator('input[type=file]').setInputFiles(example)
+  await page.locator('#add-variable:focus').waitFor()
+  expect(await field('People').inputValue()).toBe('184')
+  expect(await field('Target power').inputValue()).toBe('89.5')
+  await field('People').fill('210')
+  await field('People').press('Enter')
+  await page.getByRole('status', { name: 'Analysis summary' }).getByText('171', { exact: true }).waitFor()
+  const exported = page.waitForEvent('download')
+  await button('Save graph').click()
+  const roundTrip = await readFile(await (await exported).path(), 'utf8')
+  const original = JSON.parse(await readFile(example, 'utf8')) as Record<string, unknown>
+  expect(JSON.parse(roundTrip)).toEqual({ ...original, people: 210 })
 
   await button('Open').click()
   const paste = page.getByRole('textbox', { name: /paste DAGitty/ })

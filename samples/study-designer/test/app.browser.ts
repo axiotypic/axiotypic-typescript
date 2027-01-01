@@ -1,65 +1,40 @@
-import { execFileSync, execSync } from 'node:child_process'
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { chromium, firefox, webkit, type Page } from 'playwright'
-import { preview, type PreviewServer } from 'vite'
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { chromium, firefox, webkit, type Browser, type Page } from 'playwright'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import { checkSimulation } from './simulation-checks.ts'
-import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
 import { checkEditor } from './editor-checks.ts'
+import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
+import { serveBuild, workerViolation } from './static-host.ts'
+import { checkPlanExample } from './run-example.ts'
 
-let server: PreviewServer
+let server: Awaited<ReturnType<typeof serveBuild>>
 beforeAll(async () => {
-  // Serve the built app so deep links, asset paths and the worker all run as they would on a static host.
-  server = await preview({
-    root: fileURLToPath(new URL('../', import.meta.url)),
-    preview: { host: '127.0.0.1', port: 0 },
-  })
+  server = await serveBuild()
 })
 afterAll(async () => {
   await server.close()
 })
 
-const browserTimeout = 120_000
-const browsers = [chromium, firefox, webkit].map((engine) => ({ engine, name: engine.name() }))
+test('serves only static files and routes without study data', async () => {
+  const { baseURL } = server
+  const read = (path: string) => fetch(new URL(path, baseURL), { headers: { Accept: 'text/html' } })
+  expect((await read('/power?gain=5')).status).toBe(404)
+  expect((await read('/analysis')).status).toBe(404)
+  expect((await fetch(new URL('/causal', baseURL), { method: 'POST', body: 'study' })).status).toBe(405)
+  expect((await read('/causal')).headers.get('content-security-policy')).toContain("connect-src 'none'")
+})
 
-function runExample(source: string) {
-  // Put the standalone program under the sample so its package import resolves through the workspace.
-  const cwd = mkdtempSync(fileURLToPath(new URL('../.example-', import.meta.url)))
-  try {
-    symlinkSync(fileURLToPath(new URL('../src', import.meta.url)), join(cwd, 'src'), 'junction')
-    writeFileSync(join(cwd, 'example.mts'), source)
-    execSync(
-      'pnpm exec tsc --ignoreConfig --strict --skipLibCheck --module nodenext --target es2023 --rewriteRelativeImportExtensions --outDir build example.mts',
-      {
-        cwd,
-      },
-    )
-    return execFileSync(process.execPath, ['build/example.mjs'], { cwd, encoding: 'utf8' })
-  } finally {
-    rmSync(cwd, { recursive: true, force: true })
-  }
-}
-
-async function checkPlanner(page: Page, compile: boolean) {
+async function checkPlanner(page: Page) {
   const gain = page.getByLabel('Expected gain')
   const copy = page.getByRole('button', { name: 'Copy report' })
   expect(await gain.inputValue()).toBe('')
   expect(await copy.isDisabled()).toBe(true)
   await page.getByRole('button', { name: 'Try a 5-point gain' }).click()
-  await page.getByText('148 people per group', { exact: true }).waitFor()
+  const results = page.getByRole('region', { name: 'Results' })
+  await results.getByText('64 people per group', { exact: true }).waitFor()
+  await results.getByText('148 people per group', { exact: true }).waitFor()
   expect(await page.getByRole('row', { name: '64 80.1% 66.7%' }).count()).toBe(1)
   expect(await page.getByRole('img').count()).toBe(4)
-  await page.getByRole('button', { name: 'Show code' }).click()
-  const code = await page.getByLabel('TypeScript', { exact: true }).inputValue()
-  if (compile) {
-    const output = runExample(code)
-    expect(output).toContain('sizeForPower: 64')
-    expect(output).toContain('sizeForAssurance: 148')
-    expect(output).toContain('assurance: 0.666861')
-  }
-  await page.getByRole('button', { name: 'Close' }).click()
+  await checkPlanExample(page, 'people per group')
 
   // Exercise the manual fallback without writing to the system clipboard.
   await page.evaluate(() => {
@@ -75,6 +50,7 @@ async function checkPlanner(page: Page, compile: boolean) {
   const target = page.getByLabel('Target', { exact: true })
   await target.fill('98')
   await page.getByText(/No size reaches 98% assurance/).waitFor()
+  await checkPlanExample(page, 'people per group')
   await gain.fill('0')
   await page.getByText(/Enter a gain from/).waitFor()
   expect(await copy.isDisabled()).toBe(true)
@@ -87,102 +63,136 @@ async function checkPlanner(page: Page, compile: boolean) {
   await page.getByText('Smallest detectable gain').waitFor()
   await page.getByRole('columnheader', { name: 'Pairs' }).waitFor()
   expect(await page.getByRole('img').count()).toBe(3)
-  if (compile) {
-    await page.getByRole('button', { name: 'Show code' }).click()
-    const fixed = await page.getByLabel('TypeScript', { exact: true }).inputValue()
-    expect(fixed).toContain("PlannedTTest.paired(10, 'TwoSided'")
-    expect(runExample(fixed)).toContain('smallestGain:')
-  }
+  const fixed = await checkPlanExample(page, 'pairs')
+  expect(fixed).toContain("PlannedTTest.paired(10, 'TwoSided'")
 }
 
-test.each(browsers)(
-  'loads both routes and keeps edits in $name',
-  async ({ engine }) => {
-    const baseURL = server.resolvedUrls?.local[0]
-    if (!baseURL) throw new Error('The static server did not start.')
-    const browser = await engine.launch()
+describe.each([chromium, firefox, webkit].map((engine) => ({ engine, name: engine.name() })))('$name', ({ engine }) => {
+  let browser: Browser
+  beforeAll(async () => {
+    browser = await engine.launch()
+  }, 60_000)
+  afterAll(async () => {
+    await browser.close()
+  })
+
+  async function verify(check: (page: Page) => Promise<void>) {
+    const context = await browser.newContext({ baseURL: server.baseURL, serviceWorkers: 'block' })
     try {
-      const page = await browser.newPage({ baseURL })
-      page.setDefaultTimeout(15000)
       const errors: string[] = []
-      page.on('pageerror', (error) => errors.push(error.message))
-      const requests = new Set<string>()
-      page.on('request', (request) => requests.add(new URL(request.url()).origin))
-
-      await page.goto('/power')
-      const planned = page.getByRole('row', { name: /Planned/ })
-      await planned.waitFor()
-      expect(await planned.getByRole('cell').allTextContents()).toEqual(['64', '128', '1.77', 'Planned'])
-      const size = page.getByLabel('People per group', { exact: true })
-      await size.fill('1')
-      const invalid = page.getByText('Enter a whole number from 2 to 100,000.')
-      await invalid.waitFor()
-      expect(await page.getByRole('table').count()).toBe(0)
-      const graph = page.getByRole('link', { name: 'Causal graph' })
-      const power = page.getByRole('link', { name: 'Power and assurance' })
-      await graph.click()
-      await power.click()
-      expect(await size.inputValue()).toBe('1')
-      await invalid.waitFor()
-      await size.fill('80')
-      await size.fill('100')
-      await planned.getByText('1.41').waitFor()
-      expect(await planned.getByRole('cell').allTextContents()).toEqual(['100', '200', '1.41', 'Planned'])
-
-      await graph.click()
-      const outcome = page.getByRole('combobox', { name: 'Outcome', exact: true })
-      await page.getByRole('button', { name: 'Variable Score' }).click()
-      const name = page.getByLabel('Variable name', { exact: true })
-      await name.fill('Exam result')
-      await page.getByRole('button', { name: 'Variable Practice' }).click()
-      await page.getByRole('button', { name: 'Variable Exam result' }).waitFor()
-      expect(await name.inputValue()).toBe('Practice')
-      await power.click()
-      expect(await size.inputValue()).toBe('100')
-      await graph.click()
-      expect(await outcome.locator('option:checked').textContent()).toBe('Exam result')
-
-      await page.goto('/causal')
-      expect(await outcome.locator('option:checked').textContent()).toBe('Score')
-      await checkEditor(page)
-      await page.goto('/')
-      await page.waitForURL('**/power')
-      await planned.waitFor()
-      await checkPlanner(page, engine === chromium)
-      await page.goto('/causal')
-      await checkAnalysis(page, engine === chromium)
-      await checkTransfer(page, engine === chromium)
-      expect(errors).toEqual([])
-      expect([...requests]).toEqual([new URL(baseURL).origin])
-    } finally {
-      await browser.close()
-    }
-  },
-  browserTimeout,
-)
-
-test.each(browsers)(
-  'plans Bayesian studies locally in $name',
-  async ({ engine }) => {
-    const baseURL = server.resolvedUrls?.local[0]
-    if (!baseURL) throw new Error('The static server did not start.')
-    const browser = await engine.launch()
-    try {
-      const page = await browser.newPage({ baseURL })
-      const errors: string[] = []
-      page.on('pageerror', (error) => errors.push(error.message))
-      await page.route('**/*', (route) => {
-        const url = new URL(route.request().url())
-        if (url.origin === new URL(baseURL).origin) return route.continue()
-        errors.push(url.origin)
+      await context.route('**/*', (route) => {
+        const request = route.request()
+        if (request.method() === 'GET' && server.allowed.has(request.url()) && !request.postDataBuffer()) {
+          return route.continue()
+        }
+        // Avoid printing any study inputs that were part of an unexpected request.
+        errors.push('Unexpected ' + request.method() + ' request for ' + request.resourceType())
         return route.abort()
       })
-      await page.goto('/power')
-      await checkSimulation(page, engine === chromium ? runExample : undefined)
-      expect(errors).toEqual([])
+      const page = await context.newPage()
+      page.on('pageerror', (error) => errors.push(error.message))
+      page.on('console', (message) => {
+        if (message.type() === 'error' && message.text().startsWith(workerViolation)) errors.push(message.text())
+      })
+      await page.addInitScript(() => {
+        document.addEventListener('securitypolicyviolation', (event) => {
+          throw new Error('Blocked by ' + event.violatedDirective)
+        })
+      })
+      await check(page)
+      expect(await context.storageState({ indexedDB: true })).toEqual({ cookies: [], origins: [] })
+      if (errors.length) throw new Error(errors.join('\n'))
     } finally {
-      await browser.close()
+      await context.close()
     }
-  },
-  browserTimeout,
-)
+  }
+
+  function workflow(name: string, check: (page: Page) => Promise<void>) {
+    test(name, () => verify(check), 120_000)
+  }
+
+  test('the privacy check fails even when a worker catches a blocked fetch', async () => {
+    const run = verify(async (page) => {
+      await page.goto('/power')
+      await page.getByRole('row', { name: /Planned/ }).waitFor()
+      const script = [...server.allowed].find((url) => url.includes('/fit.worker-'))
+      if (!script) throw new Error('Missing fit worker.')
+      const created = page.waitForEvent('worker')
+      await page.evaluateHandle((url) => new Worker(url, { type: 'module' }), script)
+      const worker = await created
+      await worker.evaluate(async () => {
+        // A blocked request never reaches routing. Wait for its separate policy event.
+        const blocked = new Promise<void>((resolve) => {
+          self.addEventListener('securitypolicyviolation', () => resolve(), { once: true })
+        })
+        await fetch('/power').catch(() => undefined)
+        await blocked
+      })
+    })
+    await expect(run).rejects.toThrow('Worker blocked by connect-src')
+  }, 30_000)
+
+  workflow('keeps edits across routes, discards stale results and starts fresh on reload', async (page) => {
+    await page.goto('/power')
+    const planned = page.getByRole('row', { name: /Planned/ })
+    await planned.waitFor()
+    expect(await planned.getByRole('cell').allTextContents()).toEqual(['64', '128', '1.77', 'Planned'])
+    const size = page.getByLabel('People per group', { exact: true })
+    await size.fill('1')
+    const invalid = page.getByText('Enter a whole number from 2 to 100,000.')
+    await invalid.waitFor()
+    expect(await page.getByRole('table').count()).toBe(0)
+    const graph = page.getByRole('link', { name: 'Causal graph' })
+    const power = page.getByRole('link', { name: 'Power and assurance' })
+    // Navigate with the keyboard, then confirm that an incomplete field survived the route change.
+    await page.getByLabel('Score standard deviation').press('Tab')
+    expect(await size.evaluate((input) => input === document.activeElement)).toBe(true)
+    await graph.press('Enter')
+    await page.waitForURL('**/causal')
+    await power.click()
+    expect(await size.inputValue()).toBe('1')
+    await invalid.waitFor()
+    await size.fill('80')
+    await size.fill('100')
+    await planned.getByText('1.41').waitFor()
+    expect(await planned.getByRole('cell').allTextContents()).toEqual(['100', '200', '1.41', 'Planned'])
+
+    await graph.click()
+    const outcome = page.getByRole('combobox', { name: 'Outcome', exact: true })
+    await page.getByRole('button', { name: 'Variable Score' }).click()
+    const name = page.getByLabel('Variable name', { exact: true })
+    await name.fill('Exam result')
+    await page.getByRole('button', { name: 'Variable Practice' }).click()
+    await page.getByRole('button', { name: 'Variable Exam result' }).waitFor()
+    expect(await name.inputValue()).toBe('Practice')
+    await power.click()
+    expect(await size.inputValue()).toBe('100')
+    await graph.click()
+    expect(await outcome.locator('option:checked').textContent()).toBe('Exam result')
+
+    await page.goto('/causal')
+    expect(await outcome.locator('option:checked').textContent()).toBe('Score')
+
+    await page.goto('/power')
+    expect(await size.inputValue()).toBe('64')
+  })
+  workflow('compares power and assurance from the root route', async (page) => {
+    await page.goto('/')
+    await page.waitForURL('**/power')
+    await page.getByRole('row', { name: /Planned/ }).waitFor()
+    await checkPlanner(page)
+  })
+  workflow('edits, saves and reopens a graph', async (page) => {
+    await page.goto('/causal')
+    await checkEditor(page)
+  })
+  workflow('compares adjustments and identifies hidden causes', async (page) => {
+    await page.goto('/causal')
+    await checkAnalysis(page)
+  })
+  workflow('sends only the chosen regression to the planner', checkTransfer)
+  workflow('runs, repeats and stops Bayesian studies locally', async (page) => {
+    await page.goto('/power')
+    await checkSimulation(page, engine === chromium)
+  })
+})

@@ -1,0 +1,100 @@
+{
+  "format": "study-designer-causal-graph",
+  "version": 1,
+  "variables": [
+    {
+      "name": "Prior grade",
+      "isMeasured": true,
+      "x": 0.5,
+      "y": 0
+    },
+    {
+      "name": "Exam version",
+      "isMeasured": true,
+      "x": 1,
+      "y": 0.02
+    },
+    {
+      "name": "Distance",
+      "isMeasured": true,
+      "x": 0,
+      "y": 0.02
+    },
+    {
+      "name": "Tutoring",
+      "isMeasured": true,
+      "x": 0.16,
+      "y": 0.37
+    },
+    {
+      "name": "Practice",
+      "isMeasured": true,
+      "x": 0.5,
+      "y": 0.68
+    },
+    {
+      "name": "Score",
+      "isMeasured": true,
+      "x": 0.84,
+      "y": 0.37
+    },
+    {
+      "name": "Survey reply",
+      "isMeasured": true,
+      "x": 0.5,
+      "y": 1
+    }
+  ],
+  "arrows": [
+    {
+      "from": "Prior grade",
+      "to": "Tutoring",
+      "effect": 0.4
+    },
+    {
+      "from": "Distance",
+      "to": "Tutoring",
+      "effect": -0.4
+    },
+    {
+      "from": "Tutoring",
+      "to": "Practice",
+      "effect": 0.4
+    },
+    {
+      "from": "Prior grade",
+      "to": "Score",
+      "effect": 0.4
+    },
+    {
+      "from": "Exam version",
+      "to": "Score",
+      "effect": 0.45
+    },
+    {
+      "from": "Practice",
+      "to": "Score",
+      "effect": 0.2
+    },
+    {
+      "from": "Tutoring",
+      "to": "Score",
+      "effect": 0.12
+    },
+    {
+      "from": "Tutoring",
+      "to": "Survey reply",
+      "effect": 0.3
+    },
+    {
+      "from": "Score",
+      "to": "Survey reply",
+      "effect": 0.3
+    }
+  ],
+  "adjusted": ["Prior grade", "Exam version"],
+  "cause": "Tutoring",
+  "outcome": "Score",
+  "people": 184,
+  "targetPercent": 89.5
+}

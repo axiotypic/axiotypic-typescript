@@ -133,7 +133,7 @@ pnpm --filter study-designer preview
 
 The preview serves `samples/study-designer/dist`. To use another static host, serve the contents of that
 directory at the site root. Return `index.html` for `/power` and `/causal` so that both links work on a
-fresh visit or reload. Serve the files under `/assets/` directly, including the worker script.
+fresh visit or reload. Serve the files under `/assets/` directly, including the worker scripts.
 The host needs no .NET or Node.js runtime.
 
 ## Compare adjustments
@@ -181,15 +181,64 @@ Node.js and the three browsers run the same tests of [the planner](src/planner.t
 [recorded .NET examples](../../docs/study-designer-references.md). [The worker](src/precision.worker.ts)
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
 The graph tests check the [file format][files] and all 32 choices in the recorded tutoring study.
-Changing only the planned size reuses the previous size searches. Playwright opens the built app
-in each browser to test the routes, validation, edits, report formats and the transfer from the graph
-to the planner. The Chromium test also runs the generated TypeScript from both pages.
+Changing only the planned size reuses the previous size searches.
 
 The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
 Moving a variable keeps the results. A new calculation stops the old worker and ignores late replies.
 The Chromium test checks that the generated TypeScript reproduces the comparison report.
 
-The app is a private workspace package. React and TanStack are dependencies of the sample alone.
+To repeat just the checks of the built pages, install the browsers as above, then run these commands.
+
+```shell
+pnpm build
+pnpm exec vitest run --project static
+```
+
+[Playwright](test/app.browser.ts) opens each workflow in a fresh browser context. The
+[test host](test/static-host.ts) serves only the built HTML, scripts and CSS on the local machine.
+It rejects query strings and accepts only GET requests for the page routes and assets. The page
+and workers run with `connect-src 'none'`. The test host adds a listener to each worker script
+to report blocked connections without logging the requested URL. A test in each browser checks
+that a worker that catches a blocked fetch still fails the privacy check. The tests also check
+for unexpected requests, page errors and data left in cookies, local storage or IndexedDB.
+Navigation keeps edits in memory. Reloading starts over. Copying a report and saving a graph
+are explicit ways to take data out of the page.
+
+The tests compile each distinct TypeScript example with the ES2024 libraries and run it with
+Node.js. They compare the results with the page, including the full graph report. They also run
+the compiled simulation example in each browser to compare all the rates and intervals in that
+engine. React and TanStack are dependencies of the sample alone.
+
+## Comparison with .NET
+
+We tested the [Study Designer core][original] at revision
+`f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057` with .NET 11. The browser tests run
+independently of that checkout. The two planners agreed on these examples.
+
+| Study | Result in .NET and TypeScript |
+| --- | --- |
+| Two groups, 5-point gain, 80% target | 64 per group for power and 148 for assurance |
+| Same study, 98% assurance | Out of reach because only 95.2% of the plausible effects are gains |
+| Tutoring, adjusting for prior grade and exam version | 132 people for 80% power |
+| Tutoring, adjusting for prior grade alone | 178 people for 80% power |
+| Tutoring, no adjustment | Estimate 0.36 for a true effect of 0.20. No recommended size. |
+
+The [graph file](test/tutoring.dotnet.json) comes from
+`GraphFile.Write(CausalInputs.Example with { People = 184, TargetPercent = 89.5 })`.
+Each browser imports it, changes the number of people to 210 and saves it again. The test compares
+every JSON field. We also opened the three downloads with `GraphFile.Read` and wrote them back
+with `GraphFile.Write`. All three kept their contents and gave the same recommendation of 171 people.
+
+The Bayesian simulation uses the same study inputs and decision rules. The two implementations
+use different random numbers for fitting. Different JavaScript engines can also take different
+sampling steps. For 20 studies per assumption at 50 per group, seed 1702 and prior mean -1,
+Node.js counted 3 narrow intervals at the expected gain and Chromium counted 2. Repeating a seed
+in the same browser must reproduce the table. For larger runs, the [reference checks](../../docs/study-designer-references.md#simulations)
+compare all six rates with .NET within four standard errors.
+
+The [default 1,800 fits](test/benchmark/README.md#full-planner-run) took 7.09 seconds in Chromium,
+120.32 seconds in Firefox and 7.85 seconds in WebKit. These measurements include time waiting for
+CPU on a busy machine.
 
 ## Fit one study in a browser worker
 
