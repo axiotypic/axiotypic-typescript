@@ -85,30 +85,36 @@ export function Chart({ comparison: { curve, rows }, size, unit }: Props) {
 }
 
 const features = tableFeatures({})
-const column = createColumnHelper<typeof features, Comparison['rows'][number]>()
+const column = createColumnHelper<typeof features, string[]>()
 
 export function Sizes({ comparison, size, unit, twoGroups }: Props & { twoGroups: boolean }) {
-  const columns = column.columns([
-    column.accessor('size', { header: unit, cell: (cell) => count.format(cell.getValue()) }),
-    ...(twoGroups
-      ? [column.accessor('people', { header: 'Total participants', cell: (cell) => count.format(cell.getValue()) })]
-      : []),
-    column.accessor('standardError', {
-      header: 'Standard error (points)',
-      cell: (cell) => points.format(cell.getValue()),
-    }),
-    column.accessor('change', {
-      header: 'Change in error',
-      cell: (cell) =>
-        cell.getValue() === 0 ? <span className="planned">Planned</span> : percent.format(cell.getValue()),
-    }),
-  ])
-  const table = useTable({ features, columns, data: comparison.rows })
+  const headings = [unit, ...(twoGroups ? ['Total participants'] : []), 'Standard error (points)', 'Change in error']
+  const rows = comparison.rows.map((row) => {
+    const cells = [count.format(row.size)]
+    if (twoGroups) cells.push(count.format(row.people))
+    cells.push(points.format(row.standardError), row.change === 0 ? 'Planned' : percent.format(row.change))
+    return cells
+  })
+  return <SizeTable title="Compare sample sizes" headings={headings} rows={rows} size={size} />
+}
+
+interface TableProps {
+  title: string
+  headings: string[]
+  rows: string[][]
+  size: number
+}
+
+export function SizeTable({ title, headings, rows, size }: TableProps) {
+  const columns = column.columns(
+    headings.map((header, index) => column.accessor((row) => row[index], { id: header, header })),
+  )
+  const table = useTable({ features, columns, data: rows })
   return (
     <section className="panel sizes">
       <h2 id="comparison">
         <Icon name="table" />
-        Compare sample sizes
+        {title}
       </h2>
       <table aria-labelledby="comparison">
         <thead>
@@ -124,7 +130,7 @@ export function Sizes({ comparison, size, unit, twoGroups }: Props & { twoGroups
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className={row.original.size === size ? 'current' : undefined}>
+            <tr key={row.id} className={row.original[0] === count.format(size) ? 'current' : undefined}>
               {row.getAllCells().map((cell) => (
                 <td key={cell.id}>
                   <FlexRender cell={cell} />

@@ -39,16 +39,19 @@ words:
   - hilferty
   - kiritimati
   - knip
+  - kronrod
   - logit
   - mktemp
   - mpmath
   - multinomial
   - noda
+  - nonblank
   - noncentrality
   - nonpositive
   - npmjs
   - nums
   - publint
+  - quadpack
   - quasipoisson
   - roundings
   - scipy
