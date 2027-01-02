@@ -40,7 +40,7 @@ test('the tutoring graph and the planner agree on power and required size in poi
     level: 0.025,
   })
   expect(plan.sizes.power.size).toBe(132)
-  expect(plan.sizes.assurance?.size).toBe(231)
+  expect(plan.sizes.assurance?.size).toBe(230)
 })
 
 test('the planner converts the gain and its spread to the current score scale', () => {

@@ -1,62 +1,56 @@
-import { NormalDistribution, StudentTDistribution } from '@axiotypic/statistics'
+import { NormalDistribution } from '@axiotypic/statistics'
 import { expect, test } from 'vitest'
-import reference from '../../../test-data/recorded/study-designer.json' with { type: 'json' }
 import { problems, type StudyInputs } from '../src/inputs.ts'
 import { planStudy, searchLimit } from '../src/planner.ts'
 import { formula, regressionTest } from '../src/regression.ts'
 import { exampleCode, report } from '../src/report.ts'
 
-function tutoring(row: (typeof reference.regression)[number], size: number) {
-  const { adjusted, spread, gain, gainStandardDeviation, level, target, points } = row
-  return {
-    design: 'Regression',
-    analysis: 'PValue',
-    regression: { cause: 'Tutoring', outcome: 'Score', adjusted, spread },
-    standardDeviation: points,
-    gain,
-    gainStandardDeviation,
-    level,
-    target,
-    size,
-    claim: 'GainOnly',
-  } satisfies StudyInputs
-}
+const example = {
+  design: 'Regression',
+  analysis: 'PValue',
+  regression: {
+    cause: 'Tutoring',
+    outcome: 'Score',
+    adjusted: ['Prior grade', 'Exam version'],
+    spread: 0.7969435661444589,
+  },
+  standardDeviation: 10,
+  gain: 2,
+  gainStandardDeviation: 1,
+  level: 0.025,
+  target: 0.8,
+  size: 150,
+  claim: 'GainOnly',
+} satisfies StudyInputs
 
-const referenceRow = reference.regression.find((row) => row.adjusted.length === 2)
-if (!referenceRow) throw new Error('Missing tutoring regression.')
-const example = tutoring(referenceRow, 150)
-
-test.each(reference.regression)('matches the .NET regression adjusted for $adjusted', (row) => {
-  const { points, spread, adjusted, level, gain, gainStandardDeviation, target } = row
-  const coefficient = regressionTest(points * spread, adjusted.length, 'Greater', level)
-  const noisier = regressionTest(1.2 * points * spread, adjusted.length, 'Greater', level)
-  const effects = new NormalDistribution(gain, gainStandardDeviation)
-  for (const result of row.results) {
-    const { people } = result
-    const planned = coefficient.getResult(people, gain)
-    expect(planned.size).toBe(people)
-    expect(planned.degreesOfFreedom).toBe(result.degreesOfFreedom)
-    expect(planned.standardError).toBeCloseTo(result.standardError, 12)
-    expect(planned.power).toBeCloseTo(result.power, 9)
-    expect(coefficient.getProbabilityOfSuccess(people, effects)).toBeCloseTo(result.assurance, 9)
-    expect(noisier.getPower(people, gain)).toBeCloseTo(result.powerWithLargerSpread, 9)
-    const cutoff = new StudentTDistribution(planned.degreesOfFreedom).upperQuantile(level)
-    expect(cutoff * planned.standardError).toBeCloseTo(result.criticalMagnitude, 9)
-    expect(coefficient.findEffect(people, target)).toBeCloseTo(result.detectableEffect, 9)
-  }
-  expect(coefficient.findSize(target, gain, searchLimit).size).toBe(adjusted.length === 2 ? 132 : 178)
+// Independent SciPy values in StudyPlannerTests.SmallRegression_MatchesTheReference.
+test('a small regression averages over variation in the cause for either claim', () => {
+  const twoSided = regressionTest(10 * example.regression.spread, 2, 'TwoSided', example.level)
+  expect(twoSided.getPower(12, 2)).toBeCloseTo(0.05727006063062786, 9)
+  const plan = planStudy({ ...example, size: 12 })
+  expect(plan.planned.power).toBeCloseTo(0.0974730149348409, 9)
+  expect(plan.planned.exaggeration).toBeCloseTo(3.1284813229573847, 9)
+  expect(plan.assurance).toBeCloseTo(0.10868495082086084, 9)
+  const tail = plan.expected.filter((p) => p.x >= plan.cutoff)
+  const area = tail.slice(1).reduce((sum, point, i) => {
+    const previous = tail[i]
+    if (!previous) throw new Error('Missing point on the curve.')
+    return sum + ((point.x - previous.x) * (point.y + previous.y)) / 2
+  }, 0)
+  expect(area).toBeCloseTo(plan.planned.power, 3)
 })
 
 test('the planner scales the spread into points and counts all 150 people', () => {
   const plan = planStudy(example)
   expect(plan.planned).toMatchObject({ size: 150, degreesOfFreedom: 146 })
-  expect(plan.planned.power).toBeCloseTo(0.8513043590237261, 9)
-  expect(plan.assurance).toBeCloseTo(0.7180619292197249, 9)
+  expect(plan.planned.exaggeration).toBeCloseTo(1.08900090963205, 9)
+  expect(plan.planned.power).toBeCloseTo(0.8511812558921719, 9)
+  expect(plan.assurance).toBeCloseTo(0.7186470910392945, 9)
   expect(plan.sizes.power.size).toBe(132)
-  expect(plan.sizes.assurance?.size).toBe(231)
+  expect(plan.sizes.assurance?.size).toBe(230)
   expect(plan.cutoff).toBeCloseTo(1.30799616579025, 9)
-  expect(plan.smallestGain).toBeCloseTo(1.866468654798253, 9)
-  expect(plan.powerWithLargerSpread).toBeCloseTo(0.7059970092233913, 9)
+  expect(plan.smallestGain).toBeCloseTo(1.864360336282319, 9)
+  expect(plan.powerWithLargerSpread).toBeCloseTo(0.7084082817719584, 9)
   expect(plan.bySize[0]?.size).toBe(6)
 })
 
@@ -67,11 +61,11 @@ test('the graph in standard deviations and the planner in points give the same f
   const power = coefficient.findSize(0.8, 0.2, 100_000)
   const assurance = coefficient.findSize(0.8, effects, 100_000)
   expect(power).toMatchObject({ status: 'Found', size: 132 })
-  expect(assurance).toMatchObject({ status: 'Found', size: 231 })
+  expect(assurance).toMatchObject({ status: 'Found', size: 230 })
   expect(coefficient.getPower(131, 0.2)).toBeLessThan(0.8)
   expect(coefficient.getPower(132, 0.2)).toBeGreaterThanOrEqual(0.8)
-  expect(coefficient.getProbabilityOfSuccess(230, effects)).toBeLessThan(0.8)
-  expect(coefficient.getProbabilityOfSuccess(231, effects)).toBeGreaterThanOrEqual(0.8)
+  expect(coefficient.getProbabilityOfSuccess(229, effects)).toBeLessThan(0.8)
+  expect(coefficient.getProbabilityOfSuccess(230, effects)).toBeGreaterThanOrEqual(0.8)
   expect(coefficient.findSize(0.8, 0.2, 132)).toEqual(power)
   expect(coefficient.findSize(0.8, 0.2, 131)).toMatchObject({
     status: 'LargestSizeTooSmall',
@@ -84,21 +78,21 @@ test('a decrease is a negative coefficient on the graph and a positive gain in t
   const regression = { ...example.regression, lowersOutcome: true }
   const coefficient = regressionTest(regression.spread, 2, 'Less', example.level)
   const effects = new NormalDistribution(-0.2, 0.1)
-  expect(coefficient.getPower(150, -0.2)).toBeCloseTo(0.8513043590237261, 9)
-  expect(coefficient.findEffect(150, 0.8)).toBeCloseTo(-0.18664686548, 9)
+  expect(coefficient.getPower(150, -0.2)).toBeCloseTo(0.8511812558921719, 9)
+  expect(coefficient.findEffect(150, 0.8)).toBeCloseTo(-0.1864360336282319, 9)
   expect(coefficient.findSize(0.8, -0.2, 100_000).size).toBe(132)
   expect(coefficient.findSize(0.8, 0.2, 100_000).status).toBe('OutOfReach')
-  expect(coefficient.findSize(0.8, effects, 100_000).size).toBe(231)
+  expect(coefficient.findSize(0.8, effects, 100_000).size).toBe(230)
   expect(coefficient.findSize(effects.cumulativeProbability(0), effects, 100_000).status).toBe('OutOfReach')
 
   const plan = planStudy({ ...example, regression, claim: 'GainOrLoss', level: 0.05 })
   expect(plan.planned.power).toBeCloseTo(regressionTest(regression.spread, 2, 'TwoSided', 0.05).getPower(150, -0.2), 9)
   expect(plan.assurance).toBeCloseTo(coefficient.getProbabilityOfSuccess(150, effects), 9)
-  expect(plan.sizes.assurance?.size).toBe(231)
+  expect(plan.sizes.assurance?.size).toBe(230)
   for (const text of Object.values(report(plan))) {
     expect(text).toContain('score ~ tutoring + prior grade + exam version')
     expect(text).toContain('decrease in score')
-    expect(text).toContain('231 people')
+    expect(text).toContain('230 people')
   }
   const code = exampleCode(plan)
   expect(code).toContain('const gain = -2')
@@ -169,3 +163,23 @@ test('formulas retain initials and the report keeps graph names inside table cel
   expect(html).toContain('A | &lt;B&gt;')
   expect(exampleCode(plan)).not.toContain('A | <B>')
 })
+
+test('the coefficient test still rejects invalid t-test parameters', () => {
+  for (const level of [0, 1e-14, 0.5, 1, NaN])
+    expect(() => regressionTest(1, 0, 'Greater', level).getPower(20, 1)).toThrow(RangeError)
+  const coefficient = regressionTest(1, 0, 'Greater', 0.025)
+  expect(() => coefficient.getResult(20, Infinity)).toThrow(RangeError)
+  expect(() => coefficient.findSize(0.8, NaN, 100)).toThrow(RangeError)
+})
+
+test.each([
+  [2, 0.7969435661444589, 0.895, 172],
+  [1, 0.9360504666899516, 0.8, 178],
+])(
+  'the tutoring regression with %i adjustments crosses its target at the first sufficient size',
+  (k, spread, target, n) => {
+    const coefficient = regressionTest(spread, k, 'Greater', 0.025)
+    expect(coefficient.getPower(n - 1, 0.2)).toBeLessThan(target)
+    expect(coefficient.getPower(n, 0.2)).toBeGreaterThanOrEqual(target)
+  },
+)

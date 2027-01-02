@@ -27,11 +27,6 @@ var data = new
         Plan("TwoSample", 64, largestSize: 63),
     },
     tutoring = Tutoring(),
-    regression = new[]
-    {
-        Regression(["Prior grade", "Exam version"], 0.7969435661444589, [131, 132, 150, 230, 231]),
-        Regression(["Prior grade"], 0.9360504666899516, [150, 177, 178]),
-    },
     simulations = new[] { Simulate(false), Simulate(true) },
 };
 
@@ -81,38 +76,6 @@ static object Search(PlannedSize found, Func<int, double> probability) => new
     status = found.Status.ToString(), found.Size, found.Probability, found.Ceiling,
     previous = found.Size is > 2 ? probability(found.Size.Value - 1) : (double?)null,
 };
-
-// StudyTest.At expresses a coefficient test as a one-sample test. Evaluate both sides of the two
-// size thresholds directly, without implementing the sample's search here.
-static object Regression(string[] adjusted, double spread, int[] sizes)
-{
-    const double points = 10;
-    const double gain = 2;
-    const double target = 0.8;
-    const double level = 0.025;
-    var effects = new NormalDistribution(gain, 1);
-    return new
-    {
-        adjusted, spread, points, gain, gainStandardDeviation = effects.StandardDeviation, level, target,
-        results = sizes.Select(At),
-    };
-
-    object At(int people)
-    {
-        var size = people - adjusted.Length - 1;
-        var deviation = points * spread * Math.Sqrt(size / (size - 2.0));
-        var test = PlannedTTest.OneSample(deviation, Greater, level);
-        var result = test.GetResult(size, gain);
-        return new
-        {
-            people, result.StandardError, result.DegreesOfFreedom, result.Power,
-            powerWithLargerSpread = PlannedTTest.OneSample(1.2 * deviation, Greater, level).GetPower(size, gain),
-            criticalMagnitude = result.StandardError * new StudentTDistribution(result.DegreesOfFreedom).UpperQuantile(level),
-            detectableEffect = test.FindEffect(size, target),
-            assurance = test.GetProbabilityOfSuccess(size, effects),
-        };
-    }
-}
 
 // The sample's seven variables, in declaration order. Adjustment depends on arrows, not their strengths.
 static object Tutoring()

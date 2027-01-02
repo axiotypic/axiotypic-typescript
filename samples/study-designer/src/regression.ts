@@ -1,4 +1,22 @@
-import { type AlternativeHypothesis, type ContinuousDistribution, PlannedTTest } from '@axiotypic/statistics'
+import { type AlternativeHypothesis, type ContinuousDistribution, StudentTDistribution } from '@axiotypic/statistics'
+import { coefficientStatistic, quadrature } from './coefficient-statistic.ts'
+
+const coarse = quadrature(12)
+const fine = quadrature(24)
+
+// With few people and a strict significance level, the rise in power can be steep
+// even within one interval. Split it until the two estimates agree.
+function integrate(f: (x: number) => number, start: number, end: number, depth = 0): number {
+  function estimate(rule: typeof fine) {
+    let sum = 0
+    for (const { point, weight } of rule) sum += weight * f(start + (end - start) * point)
+    return (end - start) * sum
+  }
+  const value = estimate(fine)
+  if (depth >= 16 || Math.abs(value - estimate(coarse)) < 1e-11) return value
+  const middle = (start + end) / 2
+  return integrate(f, start, middle, depth + 1) + integrate(f, middle, end, depth + 1)
+}
 
 /** A graph describes the coefficient for one standard deviation more of the cause. */
 export interface RegressionDesign {
@@ -35,38 +53,105 @@ export function regressionTest(spread: number, adjusted: number, alternative: Al
   if (!Number.isFinite(spread) || spread <= 0)
     throw new RangeError('The regression spread must be positive and finite.')
   if (!Number.isInteger(adjusted) || adjusted < 0) throw new RangeError('Invalid number of adjustment variables.')
+  if (!(level >= 1e-12 && level < 0.5)) throw new RangeError('The level must be at least 1e-12 and below 0.5.')
+  if (alternative !== 'Greater' && alternative !== 'Less' && alternative !== 'TwoSided')
+    throw new RangeError('Invalid alternative hypothesis.')
   const first = minimumSize(adjusted)
+  const direction = alternative === 'Less' ? -1 : 1
+  const both = alternative === 'TwoSided'
+  // The planner asks about many gains at the same size. Retain only the last distribution.
+  let last: ReturnType<typeof create> | undefined
+  function create(size: number) {
+    if (!Number.isSafeInteger(size) || size < first) throw new RangeError('Too few people for this regression.')
+    const degreesOfFreedom = size - adjusted - 2
+    const limit = new StudentTDistribution(degreesOfFreedom).upperQuantile(both ? level / 2 : level)
+    const statistic = coefficientStatistic(degreesOfFreedom)
+    const standardError = spread / Math.sqrt(degreesOfFreedom - 1)
+    function power(effect: number) {
+      const shift = (direction * effect) / spread
+      return statistic.above(limit, shift) + (both ? statistic.above(limit, -shift) : 0)
+    }
+    return { size, degreesOfFreedom, standardError, limit, statistic, power }
+  }
 
   function at(size: number) {
-    if (!Number.isSafeInteger(size) || size < first) throw new RangeError('Too few people for this regression.')
-    // A sample of m = n - k - 1 has the required n - k - 2 degrees of freedom.
-    // Its standard error is deviation / sqrt(m), which must equal spread / sqrt(n - k - 3).
-    const m = size - adjusted - 1
-    const deviation = spread * Math.sqrt(m / (m - 2))
-    return { test: PlannedTTest.oneSample(deviation, alternative, level), m }
+    if (last?.size !== size) last = create(size)
+    return last
   }
 
   function getPower(size: number, effect: number) {
-    const { test, m } = at(size)
-    return test.getPower(m, effect)
+    if (!Number.isFinite(effect)) throw new RangeError('The effect must be finite.')
+    return at(size).power(effect)
   }
 
   function getResult(size: number, effect: number) {
-    const { test, m } = at(size)
-    return { ...test.getResult(m, effect), size, test: 'Test of a regression coefficient' }
+    const { degreesOfFreedom, standardError, statistic, limit } = at(size)
+    const shift = (direction * effect) / spread
+    const power = getPower(size, effect)
+    const wrong = both ? statistic.above(limit, -Math.abs(shift)) : shift < 0 ? power : 0
+    const estimates = statistic.partialMean(limit, shift) + (both ? statistic.partialMean(limit, -shift) : 0)
+    return {
+      test: 'Test of a regression coefficient',
+      size,
+      effect,
+      standardError,
+      degreesOfFreedom,
+      alternative,
+      level,
+      power,
+      wrongSignRate: effect === 0 ? NaN : wrong / power,
+      exaggeration: effect === 0 ? NaN : estimates / power / Math.abs(shift),
+    }
   }
 
   function findEffect(size: number, target: number) {
-    const { test, m } = at(size)
-    return test.findEffect(m, target)
+    if (!(target > level && target < 1)) throw new RangeError('Invalid target.')
+    const { standardError, power } = at(size)
+    let low = 0
+    let high = standardError
+    if (high === 0) throw new RangeError('The standard error is too small to represent.')
+    while (power(direction * high) < target) {
+      high *= 2
+      if (!Number.isFinite(high)) throw new RangeError('The detectable effect is too large to represent.')
+    }
+    for (let i = 0; i < 54; i++) {
+      const middle = low + (high - low) / 2
+      if (power(direction * middle) < target) low = middle
+      else high = middle
+    }
+    return direction * high
   }
 
   function getProbabilityOfSuccess(size: number, effects: ContinuousDistribution) {
-    const { test, m } = at(size)
-    return test.getProbabilityOfSuccess(m, effects)
+    if (both) throw new RangeError('Use a one-sided test at half the level for assurance.')
+    const { standardError, limit, power } = at(size)
+    const beyond = (x: number) => (direction > 0 ? effects.upperProbability(x) : effects.cumulativeProbability(-x))
+    const ceiling = beyond(0)
+    if (!ceiling) return 0
+    // Near either end the quantile can change rapidly. Integrate each half of the
+    // probability range from its outside edge using p = x⁴ / 2 and dp = 2x³ dx.
+    // Split at the rise in power too, which can be narrow for a large study.
+    const cuts = [6, 0, -6].map((offset) => beyond(Math.max(0, limit + offset) * standardError) / ceiling)
+    function half(upper: boolean) {
+      const points = upper ? cuts : cuts.map((p) => 1 - p).toReversed()
+      function weightedPower(x: number) {
+        const share = x ** 4 / 2
+        const p = ceiling * (upper ? share : 1 - share)
+        const effect = direction > 0 ? effects.upperQuantile(p) : effects.quantile(p)
+        return 2 * x ** 3 * power(effect)
+      }
+      let start = 0
+      let sum = 0
+      for (const bound of [...points, 0.5]) {
+        const end = Math.min(1, 2 * bound) ** 0.25
+        if (end > start) sum += integrate(weightedPower, start, end)
+        start = end
+      }
+      return sum
+    }
+    return ceiling * Math.min(1, half(true) + half(false))
   }
 
-  // The equivalent one-sample deviation changes with size, so search over actual people and rebuild the test each time.
   function findSize(target: number, effect: number | ContinuousDistribution, limit: number) {
     if (!Number.isSafeInteger(limit) || limit < first)
       throw new RangeError('The search limit is below the minimum size.')

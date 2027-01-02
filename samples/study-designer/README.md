@@ -102,14 +102,18 @@ even when a decrease in the outcome is better. Regression uses the p-value test 
 
 With `n` people and `k` adjustment variables, the regression estimates an intercept, the effect of the
 cause and `k` other coefficients. That leaves `n - k - 2` degrees of freedom. The planned standard error
-is `spread / sqrt(n - k - 3)`, so the search starts at `k + 4` people. At every size the planner uses
-a one-sample t-test with the same degrees of freedom and standard error.
+is `spread / sqrt(n - k - 3)`, so the search starts at `k + 4` people.
+
+The cause varies more in some samples than in others. With more variation, the regression can
+estimate its effect more precisely. The planner assumes the variables have normal distributions.
+It [averages the chance of a significant result](src/coefficient-statistic.ts) over that variation
+at each size. For assurance it also averages over the plausible gains and counts only real gains.
 
 In the [tutoring example](../../docs/study-designer-references.md#graphs-and-regression), adjusting for
 prior grade and exam version gives a spread factor of 0.79694. A gain of 2 points on a scale with a
 standard deviation of 10 gives 85.1% power at 150 people. If the gain has a normal distribution with
-mean 2 and standard deviation 1, assurance is 71.8%. The one-sided test at level 0.025 needs 132 people
-for 80% power or 231 for 80% assurance.
+mean 2 and standard deviation 1, assurance is 71.9%. The one-sided test at level 0.025 needs 132 people
+for 80% power or 230 for 80% assurance.
 
 To run this example on its own, save it as `samples/study-designer/example.mts` and run
 `pnpm build` followed by `node samples/study-designer/example.mts` at the repository root.
@@ -180,7 +184,7 @@ pnpm test:browsers
 Node.js and the three browsers run the same tests of [the planner](src/planner.ts) against the
 [recorded .NET examples](../../docs/study-designer-references.md). [The worker](src/precision.worker.ts)
 calls that calculation. An edit stops the previous worker and discards any reply already on its way.
-The graph tests check the [file format][files] and all 32 choices in the recorded tutoring study.
+The graph tests check the [file format][files] and all 32 choices in the shared tutoring study.
 Changing only the planned size reuses the previous size searches.
 
 The [analysis worker](src/analysis.worker.ts) runs again when the question or assumptions change.
@@ -210,23 +214,22 @@ engine. React and TanStack are dependencies of the sample alone.
 
 ## Comparison with .NET
 
-We tested the [Study Designer core][original] at revision
-`f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057` with .NET 11. The browser tests run
-independently of that checkout. The two planners agreed on these examples.
+The [planner tests](test/shared-plans.test.ts) use the same cases as the [.NET sample][original].
+The [manifest](../../test-data/axiotypic-dotnet/source.json) records the revision. The browser tests
+run without a .NET checkout.
 
 | Study | Result in .NET and TypeScript |
 | --- | --- |
 | Two groups, 5-point gain, 80% target | 64 per group for power and 148 for assurance |
 | Same study, 98% assurance | Out of reach because only 95.2% of the plausible effects are gains |
-| Tutoring, adjusting for prior grade and exam version | 132 people for 80% power |
+| Tutoring, adjusting for prior grade and exam version | 132 people for 80% power and 230 for 80% assurance |
 | Tutoring, adjusting for prior grade alone | 178 people for 80% power |
 | Tutoring, no adjustment | Estimate 0.36 for a true effect of 0.20. No recommended size. |
 
 The [graph file](test/tutoring.dotnet.json) comes from
 `GraphFile.Write(CausalInputs.Example with { People = 184, TargetPercent = 89.5 })`.
 Each browser imports it, changes the number of people to 210 and saves it again. The test compares
-every JSON field. We also opened the three downloads with `GraphFile.Read` and wrote them back
-with `GraphFile.Write`. All three kept their contents and gave the same recommendation of 171 people.
+every JSON field and checks that the graph recommends 172 people for 89.5% power.
 
 The Bayesian simulation uses the same study inputs and decision rules. The two implementations
 use different random numbers for fitting. Different JavaScript engines can also take different
@@ -337,6 +340,6 @@ no real gain, the upper bound falls to 45%. `middle` is the midpoint of those bo
 The [browser tests](test/simulation.test.ts) compare all six rates with the
 [.NET reference](../../docs/study-designer-references.md#simulations).
 
-[original]: https://github.com/axiotypic/axiotypic-dotnet/tree/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner
+[original]: https://github.com/axiotypic/axiotypic-dotnet/tree/e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08/samples/StudyDesigner
 [causal]: ../../packages/causal/README.md
-[files]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/src/StudyDesigner.Core/Causal/GraphFile.cs
+[files]: https://github.com/axiotypic/axiotypic-dotnet/blob/e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08/samples/StudyDesigner/src/StudyDesigner.Core/Causal/GraphFile.cs

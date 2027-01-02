@@ -1,6 +1,6 @@
 {
   "repository": "axiotypic/axiotypic-dotnet",
-  "commit": "48e92458dffcd0a9810b135e61b1dca5a1341d9f3c84d4918bec1628db3c6188",
+  "commit": "e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08",
   "files": [
     "causal/test/Axiotypic.Causal.Tests/ReferenceValues/dagitty.json",
     "causal/test/Axiotypic.Causal.Tests/ReferenceValues/graphs.json",
@@ -21,6 +21,10 @@
     "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/bent.v1.bank",
     "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/mixture.v1.bank",
     "numerics/test/Axiotypic.Statistics.ItemResponse.Tests/SavedFiles/normal.v1.bank",
+    "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-files.json",
+    "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-graphs.json",
+    "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Planning/study-designer-plans.json",
+    "samples/StudyDesigner/test/StudyDesigner.Core.Tests/Simulation/ReferenceValues/study-designer-simulation.json",
     "values/test/Axiotypic.Values.Tests/Fixtures/values-cases.json"
   ]
 }

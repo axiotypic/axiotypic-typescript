@@ -124,7 +124,7 @@ export async function checkTransfer(page: Page) {
   await page.getByText('score ~ tutoring + prior grade + exam version').waitFor()
   await results.getByText('85.1%').waitFor()
   await results.getByText('132 people').waitFor()
-  await results.getByText('231 people').waitFor()
+  await results.getByText('230 people').waitFor()
 
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined })
@@ -132,7 +132,7 @@ export async function checkTransfer(page: Page) {
   await button('Copy report').click()
   const report = await field('Report').inputValue()
   expect(report).toContain('| Regression | score ~ tutoring + prior grade + exam version |')
-  expect(report).toContain('| 150 | 85.1% | 71.8% |')
+  expect(report).toContain('| 150 | 85.1% | 71.9% |')
   await button('Close').click()
   const code = await checkPlanExample(page, 'people')
   expect(code).toContain('regressionTest(10 * ')

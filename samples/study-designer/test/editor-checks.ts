@@ -122,7 +122,7 @@ export async function checkEditor(page: Page) {
   expect(await field('Target power').inputValue()).toBe('89.5')
   await field('People').fill('210')
   await field('People').press('Enter')
-  await page.getByRole('status', { name: 'Analysis summary' }).getByText('171', { exact: true }).waitFor()
+  await page.getByRole('status', { name: 'Analysis summary' }).getByText('172', { exact: true }).waitFor()
   const exported = page.waitForEvent('download')
   await button('Save graph').click()
   const roundTrip = await readFile(await (await exported).path(), 'utf8')
