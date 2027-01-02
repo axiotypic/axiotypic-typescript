@@ -28,7 +28,7 @@ export type StudyInputs = (Plan | RegressionPlan) & {
 }
 
 export const defaults = {
-  analysis: 'PValue' as 'PValue' | 'PosteriorProbability',
+  meansAnalysis: 'PValue' as 'PValue' | 'PosteriorProbability',
   priorMean: '0',
   priorStandardDeviation: '5',
   claimAbove: '0.975',
@@ -46,6 +46,11 @@ export const defaults = {
   claim: 'GainOnly' as keyof typeof claims,
   level: '0.025',
   targetPercent: '80',
+}
+
+// A regression always uses a p-value. Keep the choice for studies of means until the user returns.
+export function analysisFor(values: typeof defaults) {
+  return values.design === 'Regression' ? 'PValue' : values.meansAnalysis
 }
 
 export function readInputs(values: typeof defaults): StudyInputs {

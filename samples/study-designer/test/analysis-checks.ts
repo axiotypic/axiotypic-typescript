@@ -123,6 +123,56 @@ export async function checkAnalysis(page: Page) {
   await page.setViewportSize({ width: 1280, height: 720 })
 }
 
+// StudyDraftTests.Regression_KeepsWhatItDoesNotHave in the .NET sample.
+export async function checkDesignSwitch(page: Page) {
+  const analysis = page.getByRole('combobox', { name: 'Analysis', exact: true })
+  const design = page.getByRole('combobox', { name: 'Study design' })
+  const field = (name: string) => page.getByLabel(name, { exact: true })
+  await page.goto('/power')
+  await analysis.selectOption('PosteriorProbability')
+  await field('Prior mean').fill('2')
+  await field('Seed').fill('42')
+  await page.getByRole('link', { name: 'Causal graph' }).click()
+  await page.getByRole('button', { name: 'Plan this study in Power and assurance' }).click()
+  await page.waitForURL('**/power')
+  expect(await analysis.inputValue()).toBe('PValue')
+  expect(await analysis.isDisabled()).toBe(true)
+  expect(await field('People').inputValue()).toBe('150')
+  await design.selectOption('Paired')
+  expect(await analysis.inputValue()).toBe('PosteriorProbability')
+  expect(await field('Prior mean').inputValue()).toBe('2')
+  expect(await field('Seed').inputValue()).toBe('42')
+  expect(await field('Expected gain').inputValue()).toBe('2')
+
+  // A 2% target is valid for simulation but below the regression's 2.5% significance level.
+  const target = field('Target')
+  await target.fill('2')
+  expect(await target.getAttribute('aria-invalid')).toBe('false')
+  await design.selectOption('Regression')
+  expect(await analysis.inputValue()).toBe('PValue')
+  expect(await target.getAttribute('aria-invalid')).toBe('true')
+  await field('Expected gain').fill('3')
+  await design.selectOption('OneSample')
+  expect(await analysis.inputValue()).toBe('PosteriorProbability')
+  expect(await field('Expected gain').inputValue()).toBe('3')
+  expect(await target.getAttribute('aria-invalid')).toBe('false')
+  await page.getByRole('button', { name: 'Run simulation' }).waitFor()
+
+  await analysis.selectOption('PValue')
+  await field('Expected gain').fill('')
+  expect(await target.getAttribute('aria-invalid')).toBe('true')
+  await page.getByText(/Enter the gain you expect and check/).waitFor()
+  await design.selectOption('Regression')
+  await design.selectOption('TwoSample')
+  expect(await analysis.inputValue()).toBe('PValue')
+  await analysis.selectOption('PosteriorProbability')
+  await page.getByRole('button', { name: 'Reset' }).click()
+  expect(await analysis.inputValue()).toBe('PValue')
+  expect(await design.locator('option[value="Regression"]').count()).toBe(0)
+  await analysis.selectOption('PosteriorProbability')
+  expect(await field('Prior mean').inputValue()).toBe('0')
+}
+
 export async function checkTransfer(page: Page) {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const field = (name: string) => page.getByLabel(name, { exact: true })

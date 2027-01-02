@@ -2,7 +2,7 @@ import { useSelector } from '@tanstack/react-form'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Chart, Sizes } from './comparison.tsx'
 import { Icon } from './icon.tsx'
-import { claims, type defaults, designs, problems, readInputs, units, type StudyInputs } from './inputs.ts'
+import { analysisFor, claims, type defaults, designs, problems, readInputs, units, type StudyInputs } from './inputs.ts'
 import type { Forms } from './main.tsx'
 import type { SavedWork } from './planner.ts'
 import type { Plan } from './precision.ts'
@@ -44,7 +44,7 @@ export function Power({ form }: { form: Forms['power'] }) {
   const regression = design === 'Regression' ? values.regression : null
   const unit = units[design]
   const simulation = useMemo(
-    () => (values.analysis === 'PosteriorProbability' ? readSimulation(values) : null),
+    () => (analysisFor(values) === 'PosteriorProbability' ? readSimulation(values) : null),
     [values],
   )
   const { input, total } = useMemo(
@@ -59,7 +59,7 @@ export function Power({ form }: { form: Forms['power'] }) {
   function numberField(name: Name, label: string, suffix?: string) {
     const validate = ({ value }: { value: string }) => {
       const current = { ...form.state.values, [name]: value }
-      const bayesian = current.analysis === 'PosteriorProbability'
+      const bayesian = analysisFor(current) === 'PosteriorProbability'
       if (name === 'gain' && value === '' && !bayesian)
         return current.design === 'Regression' ? 'Enter the gain you expect.' : undefined
       const errors: Partial<Record<Name, string | undefined>> = bayesian
@@ -73,7 +73,8 @@ export function Power({ form }: { form: Forms['power'] }) {
         validators={{
           onMount: validate,
           onChange: validate,
-          onChangeListenTo: name === 'targetPercent' ? ['level', 'analysis'] : ['design', 'analysis'],
+          onChangeListenTo:
+            name === 'targetPercent' ? ['level', 'design', 'meansAnalysis'] : ['design', 'meansAnalysis'],
         }}
       >
         {(field) => (
@@ -126,12 +127,12 @@ export function Power({ form }: { form: Forms['power'] }) {
               Reset
             </button>
           </div>
-          <form.Field name="analysis">
+          <form.Field name="meansAnalysis">
             {(field) => (
               <label>
                 Analysis
                 <select
-                  value={field.state.value}
+                  value={analysisFor(values)}
                   disabled={!!regression}
                   onChange={(event) =>
                     field.handleChange(
@@ -154,7 +155,7 @@ export function Power({ form }: { form: Forms['power'] }) {
                   onChange={(event) => field.handleChange(event.target.value as StudyInputs['design'])}
                 >
                   {Object.entries(designs).map(([key, label]) =>
-                    key !== 'Regression' || (values.regression && !simulation) ? (
+                    key !== 'Regression' || values.regression ? (
                       <option key={key} value={key}>
                         {label}
                       </option>
@@ -244,7 +245,11 @@ export function Power({ form }: { form: Forms['power'] }) {
             tryGain={values.gain === '' ? () => form.setFieldValue('gain', '5') : undefined}
           />
         ) : !input ? (
-          <p className="panel message">Check the study inputs to see the results.</p>
+          <p className="panel message">
+            {values.gain === '' && !regression
+              ? 'Enter the gain you expect and check the other study inputs.'
+              : 'Check the study inputs to see the results.'}
+          </p>
         ) : !result ? (
           <p className="panel message" role="status">
             {result === null ? 'Could not calculate the study.' : 'Calculating…'}
