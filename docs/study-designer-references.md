@@ -101,8 +101,10 @@ when fits fail. A missing fit with a known nonpositive gain cannot raise the upp
 The manifest includes the [16 plans][share-plans], [graph files][share-files], [graph analyses and plans][share-graphs]
 and [simulation cases][share-simulation]. Run `pnpm test-data` as above to copy all four files unchanged.
 The [planner tests](../samples/study-designer/test/shared-plans.test.ts) use the tolerances from the files.
-Keep [version 1 study JSON][files] separate from DAGitty. Test a round trip by content, including effects,
-positions and the question. Keep invalid input as raw text so that duplicate keys survive until the reader checks them.
+The [graph file tests](../samples/study-designer/test/shared-graph-files.test.ts) open [version 1 study JSON][files]
+and DAGitty, check the question fields that need attention, then save and reopen the study. They pass invalid
+input to the reader as raw text to preserve duplicate keys. They check each rejection reason, the line and column
+of DAGitty errors and whether each suggested repair lets the reader open the file.
 
 [noncentral]: https://github.com/axiotypic/axiotypic-dotnet/blob/f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea/numerics/test/Axiotypic.Statistics.Tests/Distributions/NoncentralStudentTReferenceTests.cs
 [graphs]: https://github.com/axiotypic/axiotypic-dotnet/blob/f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea/causal/test/Axiotypic.Causal.Tests/ReferenceValues/README.md
