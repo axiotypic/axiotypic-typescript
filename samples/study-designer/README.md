@@ -43,9 +43,9 @@ hidden. Only measured variables other than the cause and outcome can be adjustme
 | Action | How to do it |
 | --- | --- |
 | Select and edit | Click an item or Tab to it and press Enter. Press Enter again to edit the name or effect. |
-| Move a variable | Drag it or use the arrow keys. Hold Shift for a larger step. Escape cancels a drag. |
+| Move a variable | Drag it or use the arrow keys. The page scrolls to keep keyboard moves in view. Hold Shift for a larger step. Escape cancels a drag. |
 | Draw an arrow | Drag the plus on a variable to another variable, or use **Add arrow** and choose both ends. |
-| Reconnect an arrow | Drag either end of a selected arrow, or change **From** or **To**. The effect stays the same. |
+| Reconnect an arrow | Drag either end of a selected arrow, or change **From** or **To**. If the handles overlap, drag closer to the end you want to move. The effect stays the same. |
 | Reverse or delete | Select the arrow and press R to reverse it. Delete removes an arrow or a variable and its arrows. |
 | Arrange | Place each cause above its effects. Moving variables leaves the results unchanged. |
 | Undo or redo | Use Ctrl or Command with Z to undo. Add Shift to redo. Opening a graph also counts as an edit. |
@@ -53,6 +53,9 @@ hidden. Only measured variables other than the cause and outcome can be adjustme
 Each arrow gives the change in the effect variable, in standard deviations, for a one-standard-deviation
 increase in its cause. Enter a value from −2 to 2. A new arrow starts at 0.2. An arrow that would make a
 loop leaves the graph unchanged. The editor shows the path that would close the loop.
+
+On short arrows the effect appears beside the arrow. Select the number to edit the arrow.
+If the drawing is too crowded for a clear label, use **Selection** or choose **Arrange**.
 
 ## Exchange graphs
 
