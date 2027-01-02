@@ -366,6 +366,7 @@
 }
 .file-note {
   padding: 9px 16px;
+  overflow-wrap: anywhere;
   border: 1px solid #b6ddd6;
   border-radius: 8px;
   margin-bottom: 14px;

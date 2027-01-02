@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Icon } from './icon.tsx'
-import { adjust, checkChoice, choose, type Study } from './graph.ts'
+import { adjust, checkChoice, choose, missingEndpoint, type Study } from './graph.ts'
 import { maxBytes, readGraph, writeGraph } from './graph-file.ts'
 
 // Keep a partially typed value out of the graph. Commit a valid edit once, on blur or Enter.
@@ -57,12 +57,12 @@ export function Entry({
 
 export function VariablePicker({
   label,
-  study,
+  variables,
   value,
   onChange,
 }: {
   label: string
-  study: Study
+  variables: Study['variables']
   value: number | null
   onChange: (id: number | null) => void
 }) {
@@ -71,7 +71,7 @@ export function VariablePicker({
       {label}
       <select value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}>
         <option value="">Choose…</option>
-        {study.variables.map((v) => (
+        {variables.map((v) => (
           <option key={v.id} value={v.id}>
             {v.name}
             {v.isMeasured ? '' : ' (hidden)'}
@@ -92,6 +92,11 @@ function targetProblem(text: string) {
 
 export function Question({ study, change }: { study: Study; change: (next: Study) => void }) {
   const result = checkChoice(study)
+  // A blank picker must leave the other endpoint in place. Once both are
+  // selected, choosing the opposite variable swaps the two roles.
+  function choices(selected: number | null, other: number | null) {
+    return study.variables.filter((v) => (v.isMeasured || v.id === selected) && (selected !== null || v.id !== other))
+  }
   const others = study.variables.filter((v) => v.id !== study.cause && v.id !== study.outcome)
   const problem = peopleProblem(String(study.people)) ?? targetProblem(String(study.targetPercent))
   return (
@@ -102,13 +107,13 @@ export function Question({ study, change }: { study: Study; change: (next: Study
       </h2>
       <VariablePicker
         label="Cause"
-        study={study}
+        variables={choices(study.cause, study.outcome)}
         value={study.cause}
         onChange={(id) => change(choose(study, 'cause', id))}
       />
       <VariablePicker
         label="Outcome"
-        study={study}
+        variables={choices(study.outcome, study.cause)}
         value={study.outcome}
         onChange={(id) => change(choose(study, 'outcome', id))}
       />
@@ -154,8 +159,10 @@ export function Question({ study, change }: { study: Study; change: (next: Study
       </div>
       {problem && <small className="error">{problem}</small>}
       <div className={'verdict ' + (result?.valid ? 'valid' : '')} role="status">
-        <strong>{!result ? 'Choose the endpoints' : result.valid ? 'Valid adjustment' : 'Check the adjustment'}</strong>
-        <p>{result?.message ?? 'Select a cause and an outcome to check your choice.'}</p>
+        <strong>
+          {!result ? 'Study question incomplete' : result.valid ? 'Valid adjustment' : 'Check the adjustment'}
+        </strong>
+        <p>{result?.message ?? missingEndpoint(study)}</p>
       </div>
     </section>
   )

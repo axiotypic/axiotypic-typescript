@@ -1,6 +1,6 @@
 import type { AdjustmentDiagnostic } from '@axiotypic/causal'
 import { frontDoor } from './front-door.ts'
-import { adjust, changeGraph, toDag, variable, type Arrow, type Study } from './graph.ts'
+import { adjust, changeGraph, missingEndpoint, toDag, variable, type Arrow, type Study } from './graph.ts'
 import { linearModel, rounded, totalEffect } from './linear-model.ts'
 import { regressionTest } from './regression.ts'
 
@@ -10,7 +10,8 @@ export const smallestEffect = 1e-9
 
 export function questionProblem(study: Study) {
   const { cause, outcome, people, targetPercent } = study
-  if (cause === null || outcome === null || cause === outcome) return 'Choose a cause and a different outcome.'
+  if (cause === null || outcome === null) return missingEndpoint(study)
+  if (cause === outcome) return 'Choose a cause and a different outcome.'
   if (!variable(study, cause).isMeasured || !variable(study, outcome).isMeasured)
     return 'Measure both the cause and the outcome.'
   if (people === null || !Number.isInteger(people) || people < 20 || people > peopleLimit)

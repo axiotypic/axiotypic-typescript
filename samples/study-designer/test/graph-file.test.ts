@@ -1,12 +1,21 @@
 import { expect, test } from 'vitest'
 import files from '../../../test-data/axiotypic-dotnet/study-designer-files.json' with { type: 'json' }
+import { questionProblem } from '../src/analysis.ts'
 import { readGraph, writeGraph } from '../src/graph-file.ts'
 import { frame, place } from '../src/drawing.ts'
-import { arrange, connect, removeVariable, tutoring } from '../src/graph.ts'
+import { arrange, choose, connect, removeVariable, tutoring } from '../src/graph.ts'
 
-test.each(files.valid)('opens and saves the .NET graph file: $name', ({ text, saved, paddedTo, isDagitty }) => {
+test.each(files.valid)('opens and saves the .NET graph file: $name', ({ name, text, saved, paddedTo, isDagitty }) => {
   const { study, note } = readGraph(text.padEnd(paddedTo ?? 0))
   expect(note !== null).toBe(Boolean(isDagitty))
+  // The pinned file predates axiotypic-dotnet#2560. Reproduce its saved question by choosing Prior grade explicitly.
+  if (name === 'DAGitty with two exposures and a name in quotes' && saved?.cause) {
+    expect(study.cause).toBeNull()
+    expect(note).toContain('Prior grade and T')
+    const selected = choose(study, 'cause', 0)
+    expect(JSON.parse(writeGraph(selected))).toMatchObject(saved)
+    return
+  }
   // For DAGitty without positions the reader chooses the layout.
   expect(JSON.parse(writeGraph(study))).toMatchObject(saved ?? JSON.parse(text))
 })
@@ -90,6 +99,43 @@ test('DAGitty preserves a complete layout, fits the coordinates and explains the
 test('DAGitty places every variable automatically when any position is missing', () => {
   const { study } = readGraph('dag { a [pos="0,2"] a -> b -> c }')
   expect(study.variables.map((v) => v.y)).toEqual([0, 0.5, 1])
+})
+
+test.each([
+  ['X [e] W [e] Y [o] X -> Y W -> Y', null, 'Y', 'Choose the cause.'],
+  ['X [e] Y [o] Z [o] X -> Y X -> Z', 'X', null, 'Choose the outcome.'],
+  ['X [e] W [e] Y [o] Z [o] X -> Y W -> Z', null, null, 'Choose the cause and the outcome.'],
+  ['X [e,o] W [e,o] X -> W', null, null, 'Choose the cause and the outcome.'],
+  ['X [e,o] W [e] W -> X', 'W', 'X', null],
+  ['W [e] X [e,o] W -> X', 'W', 'X', null],
+  ['X [e,o] Y [o] X -> Y', 'X', 'Y', null],
+] as const)('DAGitty resolves only unambiguous roles in %s', (text, cause, outcome, problem) => {
+  const { study } = readGraph('dag { ' + text + ' }')
+  const name = (id: number | null) => (id === null ? null : study.variables[id]?.name)
+  expect([name(study.cause), name(study.outcome)]).toEqual([cause, outcome])
+  expect(questionProblem(study)).toBe(problem)
+  expect(readGraph(writeGraph(study)).study).toEqual(study)
+})
+
+test('DAGitty lists only the remaining candidates after reserving the sole outcome or cause', () => {
+  const causes = readGraph('dag { X [e,o] W [e] V [e] W -> X V -> X }')
+  expect(causes.study).toMatchObject({ cause: null, outcome: 0 })
+  expect(causes.note).toContain('X as the outcome')
+  expect(causes.note).toContain('possible causes are W and V')
+  expect(causes.note).toContain('joint effect')
+  const outcomes = readGraph('dag { X [e,o] W [o] V [o] X -> W X -> V }')
+  expect(outcomes.study).toMatchObject({ cause: 0, outcome: null })
+  expect(outcomes.note).toContain('X as the cause')
+  expect(outcomes.note).toContain('possible outcomes are W and V')
+  expect(outcomes.note).not.toContain('joint effect')
+  expect(() => readGraph('dag { X [e,o] }')).toThrow(/different variables/)
+})
+
+test('choosing an imported cause removes only that variable from the adjustment', () => {
+  const { study } = readGraph('dag { X [exposure] W [exposure,adjusted] Y [outcome] W -> X -> Y W -> Y }')
+  expect(study).toMatchObject({ cause: null, outcome: 2, adjusted: [1] })
+  expect(choose(study, 'cause', 0).adjusted).toEqual([1])
+  expect(choose(study, 'cause', 1).adjusted).toEqual([])
 })
 
 test('names that the .NET reader keeps distinct stay distinct after import', () => {
