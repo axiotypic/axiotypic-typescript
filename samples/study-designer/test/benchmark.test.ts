@@ -1,3 +1,4 @@
+import { NormalDistribution } from '@axiotypic/statistics'
 import { expect, test } from 'vitest'
 import { integrateGain } from './benchmark/integrate.ts'
 import { batch, scores } from './benchmark/data.ts'
@@ -29,9 +30,16 @@ test.each([false, true])('model gradient agrees with direct evaluation of the sc
   // Independently sum the likelihood of every observation in the untransformed model.
   function direct([gain, logNoise, center]: Vector) {
     const noise = Math.exp(logNoise)
-    const prior = -0.5 * (((gain + 2) / 3) ** 2 + (noise / 12) ** 2 + (center / 12) ** 2)
-    const group = (values: number[], mean: number) =>
-      values.reduce((sum, x) => sum - logNoise - 0.5 * ((x - mean) / noise) ** 2, 0)
+    const scale = new NormalDistribution(0, 12)
+    const prior =
+      new NormalDistribution(-2, 3).logDensity(gain) +
+      Math.LN2 +
+      scale.logDensity(noise) +
+      (two ? scale.logDensity(center) : 0)
+    function group(values: number[], mean: number) {
+      const distribution = new NormalDistribution(mean, noise)
+      return values.reduce((sum, x) => sum + distribution.logDensity(x), 0)
+    }
     return (
       prior +
       logNoise +

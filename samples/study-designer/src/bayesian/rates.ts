@@ -57,23 +57,32 @@ function share(outcomes: Outcome[], goal: (answer: Answer) => boolean, needsGain
   }
 }
 
-function missing(rows: Outcome[]) {
-  return rows.filter((r) => r.answer === null).length
+// Count each assumption separately. Only success depends on the true gain.
+export function countGoals(outcomes: Outcome[], rules: Rules) {
+  const claims = (a: Answer) => a.probability > rules.claimAbove
+  const narrow = (a: Answer) => a.width <= rules.narrowWidth
+  return {
+    withoutAnswer: outcomes.filter((r) => r.answer === null).length,
+    claims: share(outcomes, claims),
+    narrow: share(outcomes, narrow),
+    narrowClaims: share(outcomes, (a) => claims(a) && narrow(a)),
+    success: share(outcomes, claims, true),
+  }
 }
 
 export function summarizeSize(size: number, rules: Rules, { zero, fixed, uncertain }: Outcomes) {
-  const claims = (a: Answer) => a.probability > rules.claimAbove
-  const narrow = (a: Answer) => a.width <= rules.narrowWidth
-  const both = (a: Answer) => claims(a) && narrow(a)
+  const baseline = countGoals(zero, rules)
+  const expected = countGoals(fixed, rules)
+  const plausible = uncertain ? countGoals(uncertain, rules) : null
   return {
     size,
     studies: zero.length + fixed.length + (uncertain?.length ?? 0),
-    withoutAnswer: missing(zero) + missing(fixed) + (uncertain ? missing(uncertain) : 0),
-    falseClaims: share(zero, claims),
-    claims: share(fixed, claims),
-    narrowClaims: share(fixed, both),
-    narrow: share(fixed, narrow),
-    success: uncertain ? share(uncertain, claims, true) : null,
-    uncertainNarrowClaims: uncertain ? share(uncertain, both) : null,
+    withoutAnswer: baseline.withoutAnswer + expected.withoutAnswer + (plausible?.withoutAnswer ?? 0),
+    falseClaims: baseline.claims,
+    claims: expected.claims,
+    narrowClaims: expected.narrowClaims,
+    narrow: expected.narrow,
+    success: plausible?.success ?? null,
+    uncertainNarrowClaims: plausible?.narrowClaims ?? null,
   }
 }

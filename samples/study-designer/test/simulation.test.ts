@@ -88,7 +88,7 @@ test('rejects more than four workers before creating the pool', async () => {
 })
 
 test('the worker receives a snapshot of the plan without caller callbacks', async () => {
-  const input = { ...plan, callback: vi.fn() }
+  const input = { ...plan, seed: 2n ** 64n - 1n, callback: vi.fn() }
   const posted: Replicate[] = []
   const createWorker = vi.fn(() => {
     const worker = new TestWorker()
@@ -104,7 +104,7 @@ test('the worker receives a snapshot of the plan without caller callbacks', asyn
   await result
   expect(createWorker).toHaveBeenCalledTimes(4)
   expect(posted).toHaveLength(60)
-  for (const job of posted) expect(job.input).toEqual(plan)
+  for (const job of posted) expect(job.input).toEqual({ ...plan, seed: 2n ** 64n - 1n })
 })
 
 test('a pre-canceled run starts no workers', async () => {
@@ -127,11 +127,41 @@ test('an unexpected error stops all workers instead of counting a missing fit', 
   expect(pending.terminate).toHaveBeenCalledOnce()
 })
 
+test.each(reference.outcomes.cases.filter((row) => !row.expected))('$name', async (row) => {
+  const worker = new TestWorker()
+  worker.finish = ({ index }) => {
+    const next = row.outcomes[index]
+    if (next?.status === 'programError') {
+      worker.dispatchEvent(Object.assign(new Event('error'), { message: 'Study failed.' }))
+      return
+    }
+    if (!next) {
+      worker.dispatchEvent(Object.assign(new Event('error'), { message: 'Missing reference outcome.' }))
+      return
+    }
+    const answer =
+      next.status === 'unsoundFit' ? null : { probability: next.probabilityOfGain, width: next.intervalWidth }
+    worker.dispatchEvent(new MessageEvent('message', { data: { truth: next.trueGain, answer } }))
+  }
+  const progress: SimulationState[] = []
+  const run = simulate(plan, [70], {
+    workers: 1,
+    createWorker: () => worker,
+    onProgress: (state) => progress.push(state),
+  })
+  await expect(run).rejects.toThrow('Study failed.')
+  expect(progress.at(-1)).toMatchObject({ finished: [], finishedStudies: row.outcomes.length - 1 })
+  expect(worker.terminate).toHaveBeenCalledOnce()
+})
+
 test('invalid inputs fail before starting the pool', async () => {
   const createWorker = vi.fn(() => new TestWorker())
   const invalid = [
     { studies: 19 },
     { seed: -1 },
+    { seed: -1n },
+    { seed: 2n ** 64n },
+    { seed: Number.MAX_SAFE_INTEGER + 1 },
     { seed: 1.5 },
     { priorMean: NaN },
     { priorMean: null as unknown as number },
@@ -174,8 +204,9 @@ if (typeof Worker !== 'undefined') {
   }, 60_000)
 
   test('the same studies give the same results with one worker or three', async () => {
-    const single = await simulate(plan, [12], { workers: 1 })
-    const parallel = await simulate(plan, [12], { workers: 3 })
+    const largeSeed = { ...plan, seed: 2n ** 53n + 1n }
+    const single = await simulate(largeSeed, [12], { workers: 1 })
+    const parallel = await simulate(largeSeed, [12], { workers: 3 })
     expect(parallel).toEqual(single)
   }, 90_000)
 
@@ -184,7 +215,7 @@ if (typeof Worker !== 'undefined') {
       reference.referenceRates
     const { size, ...settings } = inputs
     const { finished } = await simulate(
-      { ...settings, design: 'TwoSample', seed: Number(comparisonSeed), studies: comparisonStudies },
+      { ...settings, design: 'TwoSample', seed: BigInt(comparisonSeed), studies: comparisonStudies },
       [size],
       { workers: 4 },
     )

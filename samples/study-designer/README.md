@@ -236,12 +236,12 @@ The [graph file](test/tutoring.dotnet.json) comes from
 Each browser imports it, changes the number of people to 210 and saves it again. The test compares
 every JSON field and checks that the graph recommends 172 people for 89.5% power.
 
-The Bayesian simulation uses the same study inputs and decision rules. The two implementations
-use different random numbers for fitting. Different JavaScript engines can also take different
-sampling steps. For 20 studies per assumption at 50 per group, seed 1702 and prior mean -1,
-Node.js counted 3 narrow intervals at the expected gain and Chromium counted 2. Repeating a seed
-in the same browser must reproduce the table. For larger runs, the [reference checks](../../docs/study-designer-references.md#simulations)
-compare all six rates with .NET within four standard errors.
+The [shared simulation tests](test/shared-simulation.test.ts) check the generated scores, the model's
+log density and its gradient, and the counts and intervals for each goal. The two implementations
+use different random numbers for fitting. JavaScript engines can also take different sampling steps.
+Repeating a seed in the same browser must reproduce the table. For larger runs, the
+[reference checks](../../docs/study-designer-references.md#simulations) compare all six rates with .NET
+within four standard errors.
 
 The [default 1,800 fits](test/benchmark/README.md#full-planner-run) took 7.09 seconds in Chromium,
 120.32 seconds in Firefox and 7.85 seconds in WebKit. These measurements include time waiting for
@@ -332,6 +332,9 @@ Changing it leaves the generated observations unchanged.
 
 Each [Philox stream](src/bayesian/philox.ts) depends on the seed, size and replicate index.
 The first value seeds the fit. Worker count and completion order do not affect the results.
+The form accepts seeds from 0 to 2,147,483,647, as in the Windows app. Code calling `simulate`
+can use any unsigned 64-bit seed. Pass a `bigint` such as `9007199254740993n` for values above
+`Number.MAX_SAFE_INTEGER`. When reading a seed from JSON, keep it as text until calling `BigInt`.
 The runner uses up to four workers. To set the count, pass an integer from 1 to 4 in `workers`.
 Call `controller.abort()` to stop. The promise resolves with `isStopped` and the completed
 sizes in `finished`. An unexpected error stops the workers and rejects the promise.

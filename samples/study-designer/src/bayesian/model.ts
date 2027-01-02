@@ -45,6 +45,14 @@ export function model(data: Scores, prior: Prior) {
   const b = data.usual ? summarize(data.usual) : null
   const count = a.n + (b?.n ?? 0)
   const within = a.squares + (b?.squares ?? 0)
+  // Each score and prior contributes a normal density. The half-normal noise
+  // prior doubles the density on the positive half of the line.
+  const scalePriors = b ? 2 : 1 // Noise and, for two groups, the center.
+  const constant =
+    Math.LN2 -
+    ((count + 1 + scalePriors) * Math.log(2 * Math.PI)) / 2 -
+    Math.log(priorStandardDeviation) -
+    scalePriors * Math.log(2 * standardDeviation)
 
   // A normal likelihood needs only count, mean and the sum of squared deviations in each group.
   return ([gain, logNoise, center]: Vector) => {
@@ -55,8 +63,8 @@ export function model(data: Scores, prior: Prior) {
     const right = (b?.n ?? 0) * usual
     const residual = (within + left * changed + right * usual) / variance
     // The noise prior is half normal. Changing variables to log noise adds logNoise to the log density.
-    const penalty = (gain - priorMean) ** 2 / gainVariance + (variance + center ** 2) / scaleSquared
-    const logDensity = (1 - count) * logNoise - (residual + penalty) / 2
+    const penalty = (gain - priorMean) ** 2 / gainVariance + (variance + (b ? center ** 2 : 0)) / scaleSquared
+    const logDensity = constant + (1 - count) * logNoise - (residual + penalty) / 2
     const gradient: Vector = [
       (b ? (left - right) / 2 : left) / variance - (gain - priorMean) / gainVariance,
       1 - count + residual - variance / scaleSquared,

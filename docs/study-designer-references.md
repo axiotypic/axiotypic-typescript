@@ -65,6 +65,17 @@ The `simulations` rows stop before fitting. Compare the replicate index and the 
 exactly. Use an absolute tolerance of `1e-12` for the true gain and scores. The same seed, size and replicate
 give the same first random errors in both designs.
 
+The [shared simulation cases][share-simulation] include six seeds, six model evaluations and six
+sets of outcomes. Read the decimal seed strings directly as `bigint`. Converting them to JavaScript
+numbers first can lose digits. Match the analysis seeds exactly and the true gains and scores within
+`1e-12`. The model tests include all normal density constants, the factor of two for positive noise
+and the change of variables from noise to log noise. For the log density and each component of its
+gradient, allow `1e-12` times the larger of 1 and the absolute reference value.
+
+For fixed outcomes, check each count and rate exactly and each Wilson limit within `1e-12`.
+A failed sampling check leaves an unanswered study in the denominator. A program error stops the
+simulation without reporting counts for that size.
+
 For the [full simulation][simulation], use 70 per group, seed 1703 and 200 studies per assumption. The
 [reference run][benchmark] used 2,000 and seed 1702. The scores have standard deviation 10.
 For the uncertain case draw gains from a normal distribution with mean 5 and standard deviation 3.
@@ -84,7 +95,6 @@ width at most 7. A correct claim also needs a positive true gain.
 For each reference rate `p`, allow an absolute difference of `4 * sqrt(p * (1 - p) * (1 / 200 + 1 / 2000))`.
 This allows four standard errors for the difference between runs. Compare the midpoint of the possible rates
 when fits fail. A missing fit with a known nonpositive gain cannot raise the upper bound for correct claims.
-For fixed outcomes compare counts and failure categories exactly.
 
 ## Cases owned by the .NET sample
 

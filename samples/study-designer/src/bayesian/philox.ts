@@ -3,9 +3,13 @@ import { NormalDistribution } from '@axiotypic/statistics'
 const standard = new NormalDistribution()
 const studySimulation = 516 // RandomStreamOperation.NumericsStudySimulation
 
-// Expand the four words used by PhiloxStreams.Create. Study Designer accepts a
-// nonnegative 32-bit seed, so its high word is zero. All mixing wraps at 32 bits.
-function key(seed: number, size: number, index: number) {
+export function validSeed(seed: number | bigint) {
+  return typeof seed === 'bigint' ? seed >= 0n && seed < 2n ** 64n : Number.isSafeInteger(seed) && seed >= 0
+}
+
+// PhiloxStreams.Create puts the low and high words of the seed before the size
+// and operation. Convert each word separately so neither loses precision.
+function key(seed: bigint, size: number, index: number) {
   let factor = 0x43b0d7e5
   function scramble(word: number, multiplier: number) {
     const bits = word ^ factor
@@ -13,7 +17,9 @@ function key(seed: number, size: number, index: number) {
     const x = Math.imul(bits, factor)
     return x ^ (x >>> 16)
   }
-  const pool = [seed, 0, size, studySimulation].map((x) => scramble(x, 0x931e8875))
+  const low = Number(seed & 0xffff_ffffn)
+  const high = Number(seed >> 32n)
+  const pool = [low, high, size, studySimulation].map((x) => scramble(x, 0x931e8875))
   function mix(target: number, source: number) {
     const other = scramble(source, 0x931e8875)
     const x = Math.imul(pool[target] as number, 0xca01f9dd) - Math.imul(other, 0x4973f715)
@@ -33,8 +39,9 @@ function key(seed: number, size: number, index: number) {
 
 // Philox4x64-10 uses both halves of each 128-bit product. The first block has
 // counter 1. Even the largest study uses only the low word of the counter.
-export function studyStream(seed: number, size: number, index: number) {
-  const [first, second] = key(seed, size, index)
+export function studyStream(seed: number | bigint, size: number, index: number) {
+  if (!validSeed(seed)) throw new RangeError('Supply an exact unsigned 64-bit simulation seed.')
+  const [first, second] = key(BigInt(seed), size, index)
   let counter = 0n
   let block: bigint[] = []
   let next = 0
