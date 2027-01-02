@@ -1,4 +1,5 @@
 import type { AdjustmentDiagnostic } from '@axiotypic/causal'
+import { frontDoor } from './front-door.ts'
 import { adjust, changeGraph, toDag, variable, type Arrow, type Study } from './graph.ts'
 import { linearModel, rounded, totalEffect } from './linear-model.ts'
 import { regressionTest } from './regression.ts'
@@ -163,6 +164,7 @@ function comparisons(study: Complete) {
       fault,
       current,
       hasAnswer,
+      frontDoor: hasAnswer ? null : frontDoor(graph, cause, outcome, model),
       choices: rows,
       choiceCount: 2 ** candidates.length,
       remedies: hasAnswer ? [] : remedies(),

@@ -178,6 +178,28 @@ variables constant. The page and report flag partial results. **Copy report** in
 the selected analysis, the comparison and predictions. **Show code** reproduces the report from the
 graph in the workspace. It uses the same steps to run TypeScript as the power planner.
 
+## Estimate an effect through a measured variable
+
+When no adjustment works, the planner looks for a [front-door analysis](src/front-door.ts).
+Choose **Open**, paste this DAGitty graph and choose **Open text**.
+
+```text
+dag { T [exposure] Y [outcome] U [latent] U -> T U -> Y T -> M M -> Y }
+```
+
+The hidden variable U affects both T and Y. A regression of Y on T gives 0.08, twice the total
+effect. Every causal path from T to Y passes through M. Nothing else causes both T and M, and
+holding T constant blocks the path from M back through T and U to Y.
+
+Choose **Compare**. The planner fits `M ~ T` and `Y ~ T + M`. Multiply the coefficient of T in
+the first regression by the coefficient of M in the second. With the default arrow effects,
+the result is 0.20 × 0.20 = 0.04.
+
+The planner looks for a smallest set of measured variables that meets these conditions. If several
+variables carry the effect, it adds their products. Other members of the set enter the outcome
+regression only. The power and sample size calculations apply to a single regression coefficient,
+so the planner does not offer them for this estimate.
+
 ## Test the sample
 
 ```shell

@@ -45,6 +45,7 @@ export function AnalysisSummary({ view, message, warning }: { view: View | null;
           <button type="button" onClick={() => document.getElementById('selected-analysis')?.focus()}>
             <Icon name="table" /> Compare
           </button>
+          {view.frontDoor && <p>{view.frontDoor.estimate}</p>}
         </>
       ) : (
         <p>{message}</p>
@@ -55,13 +56,14 @@ export function AnalysisSummary({ view, message, warning }: { view: View | null;
 
 const features = tableFeatures({})
 const helper = createColumnHelper<typeof features, string[]>()
-const pageSize = 8
 
 function Table({
   title,
   subtitle,
   headings,
   rows,
+  caution,
+  pageSize = 8,
   selected,
   choose,
 }: {
@@ -69,6 +71,8 @@ function Table({
   subtitle: string
   headings: string[]
   rows: string[][]
+  caution?: string
+  pageSize?: number
   selected?: number
   choose?: (index: number) => void
 }) {
@@ -159,6 +163,7 @@ function Table({
           </table>
         </div>
       )}
+      {caution && <p className="caution">{caution}</p>}
     </section>
   )
 }
@@ -215,32 +220,33 @@ export function AnalysisResults({
                 </button>
               )}
             </div>
-            {result.remedies.length > 0 && (
-              <div className="remedies">
-                <h3>Changes that would make the study answerable</h3>
-                {result.remedies.map((r) => (
-                  <div key={view.remedy(r)}>
-                    <button className="outlined" type="button" onClick={() => change(applyRemedy(study, r))}>
-                      {view.remedy(r)}
-                    </button>
-                    <p>
-                      {r.randomize &&
-                        (view.rescales(r)
-                          ? 'Remove incoming arrows and rescale the remaining effects. '
-                          : 'Remove incoming arrows. ')}
-                      {r.choice.adjusted.length
-                        ? 'Adjust for ' + view.names(r.choice.adjusted) + '. '
-                        : 'No adjustment needed. '}
-                      {r.choice.peopleNeeded !== null &&
-                        r.choice.peopleNeeded + ' people for ' + result.targetPercent + '% power.'}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
           </>
         )}
       </section>
+      {view.frontDoor && <Table {...view.frontDoor} pageSize={view.frontDoor.rows.length} />}
+      {!result.impossible && result.remedies.length > 0 && (
+        <section className="panel remedies">
+          <h2>{view.frontDoor ? 'Other ways to answer the question' : 'Changes that would make adjustment work'}</h2>
+          {result.remedies.map((r) => (
+            <div key={view.remedy(r)}>
+              <button className="outlined" type="button" onClick={() => change(applyRemedy(study, r))}>
+                {view.remedy(r)}
+              </button>
+              <p>
+                {r.randomize &&
+                  (view.rescales(r)
+                    ? 'Remove incoming arrows and rescale the remaining effects. '
+                    : 'Remove incoming arrows. ')}
+                {r.choice.adjusted.length
+                  ? 'Adjust for ' + view.names(r.choice.adjusted) + '. '
+                  : 'No adjustment needed. '}
+                {r.choice.peopleNeeded !== null &&
+                  r.choice.peopleNeeded + ' people for ' + result.targetPercent + '% power.'}
+              </p>
+            </div>
+          ))}
+        </section>
+      )}
       {!result.impossible && (
         <Table
           title="Compare adjustments"
