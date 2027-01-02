@@ -40,6 +40,12 @@
 }
 .analysis-summary > p {
   grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.analysis-summary > button + p {
+  margin-top: 10px;
+  color: var(--accent);
+  font-weight: 600;
 }
 .analysis-summary button,
 .analysis-table td button {
@@ -136,13 +142,14 @@
 .remedies p {
   font-size: 14px;
 }
-.selected-analysis .outlined {
+.selected-analysis .outlined,
+.remedies .outlined {
   color: var(--accent);
   text-align: left;
 }
-.remedies h3 {
-  margin: 18px 0 0;
-  font-size: 16px;
+.remedies,
+.analysis-table p {
+  overflow-wrap: anywhere;
 }
 .remedies > div {
   display: flex;

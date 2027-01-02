@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { assert, expect, test } from 'vitest'
 import reference from '../../../test-data/recorded/study-designer.json' with { type: 'json' }
 import { analyze, applyRemedy } from '../src/analysis.ts'
 import { adjust, tutoring, updateVariable, variable, type Study } from '../src/graph.ts'
@@ -38,6 +38,82 @@ function graph(text: string): Study {
 function replace(study: Study, from: number, to: number, effect: number) {
   return { ...study, arrows: study.arrows.map((a) => (a.from === from && a.to === to ? { ...a, effect } : a)) }
 }
+
+// The front-door examples in the .NET Study Designer's CausalAnalystTests.
+const hiddenCause = 'U [latent] U -> T U -> Y '
+test.each([
+  ['T -> M M -> Y', 'M', '', 0.09],
+  ['T -> M M -> Y B -> Y', 'M', '', 0.09],
+  ['T -> A A -> M M -> Y', 'A', '', 0.027],
+  ['T -> M M -> Y W -> M W -> Y', 'M', 'W', 0.09],
+  ['T -> M M -> Y T -> N N -> Y', 'M N', '', 0.18],
+] as const)('a smallest front-door set recovers the total effect for %s', (arrows, carriers, others, effect) => {
+  const study = graph(hiddenCause + arrows)
+  const { hasAnswer, current, frontDoor } = analyze(study)
+  const names = (ids: number[]) => ids.map((id) => variable(study, id).name).join(' ')
+  expect(hasAnswer).toBe(false)
+  expect(current.valid).toBe(false)
+  expect(current.peopleNeeded).toBeNull()
+  assert.isNotNull(frontDoor)
+  expect(names(frontDoor.carriers)).toBe(carriers)
+  expect(names(frontDoor.others)).toBe(others)
+  expect(frontDoor.steps).toHaveLength(frontDoor.carriers.length)
+  expect(frontDoor.finds).toBeCloseTo(effect, 12)
+})
+
+test.each([
+  hiddenCause + 'T -> M M -> Y T -> Y',
+  hiddenCause + 'M [latent] T -> M M -> Y',
+  hiddenCause + 'U -> M T -> M M -> Y',
+  hiddenCause + 'T -> M M -> Y W [latent] W -> M W -> Y',
+  hiddenCause + 'C -> T C -> M T -> M M -> Y',
+  hiddenCause,
+  'Y -> T',
+  'C -> T C -> Y T -> M M -> Y',
+])('skip front-door analysis when the rule fails or ordinary adjustment works for %s', (arrows) => {
+  expect(analyze(graph(arrows)).frontDoor).toBeNull()
+})
+
+test('front-door analysis uses one joint outcome regression and keeps only the carriers', () => {
+  const base = graph(hiddenCause + 'T -> M M -> Y T -> N N -> Y M -> N W -> M W -> Y')
+  const study = {
+    ...base,
+    arrows: base.arrows.map((a) =>
+      variable(base, a.from).name === 'N' ? { from: a.from, to: a.to, effect: -0.3 } : a,
+    ),
+  }
+  const result = analyze(study)
+  // T also reaches N through M. Counting that path again in M's outcome coefficient would bias the sum.
+  expect(result.frontDoor?.finds).toBeCloseTo(0.3 * 0.3 - 0.39 * 0.3, 12)
+  const view = describeAnalysis(study, result)
+  expect(view.frontDoor?.rows).toEqual([
+    ['M ~ T', 'T', '0.30'],
+    ['N ~ T', 'T', '0.39'],
+    ['Y ~ T + M + N + W', 'M and N', '0.30, -0.30'],
+  ])
+  const { markdown, html } = analysisReport(study, result)
+  expect(markdown).toContain('## Front-door analysis')
+  expect(markdown).toContain('add the products')
+  expect(markdown).toContain('cannot calculate power or sample size')
+  expect(html).toContain('<h2>Front-door analysis</h2>')
+  expect(html).toContain('Y ~ T + M + N + W')
+})
+
+test('impossible effects keep the front-door set but suppress the estimates', () => {
+  const base = graph(hiddenCause + 'T -> M M -> Y')
+  const study = { ...base, arrows: base.arrows.map(({ from, to }) => ({ from, to, effect: 0.9 })) }
+  const result = analyze(study)
+  expect(result.impossible).toBeTruthy()
+  expect(result.frontDoor?.finds).toBeNull()
+  expect(analysisReport(study, result).markdown).not.toContain('Front-door analysis')
+})
+
+test('failure of both rules leaves other analyses open when there is a causal path', () => {
+  const study = graph(hiddenCause + 'T -> M M -> Y C -> T C -> M')
+  expect(describeAnalysis(study, analyze(study)).notice).toContain('Another kind of analysis may work')
+  const reversed = graph('Y -> T')
+  expect(describeAnalysis(reversed, analyze(reversed)).notice).not.toContain('Another kind of analysis may work')
+})
 
 test('the highlighted arrows separate bias from direct and indirect effects', () => {
   const result = analyze(adjust(tutoring, []))

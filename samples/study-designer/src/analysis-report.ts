@@ -16,6 +16,55 @@ function size(choice: Choice) {
   return choice.peopleNeeded === null ? 'Over ' + count(peopleLimit) : count(choice.peopleNeeded)
 }
 
+function describeFrontDoor(result: Analysis, name: (id: number) => string) {
+  const analysis = result.frontDoor
+  if (!analysis || analysis.finds === null) return null
+  const { carriers, others, steps, finds } = analysis
+  const cause = name(result.cause)
+  const outcome = name(result.outcome)
+  const through = new Intl.ListFormat('en-US').format(carriers.map(name))
+  const single = carriers.length === 1
+  const rows = steps.map(({ carrier, fromCause }) => [
+    formula({ cause, outcome: name(carrier), adjusted: [] }),
+    cause,
+    amount(fromCause),
+  ])
+  rows.push([
+    formula({ cause, outcome, adjusted: [...carriers, ...others].map(name) }),
+    through,
+    steps.map((step) => amount(step.toOutcome)).join(', '),
+  ])
+  const method = single
+    ? 'Multiply the two coefficients.'
+    : 'For each of ' + through + ', multiply the two coefficients and then add the products.'
+  const estimate = 'The front-door estimate through ' + through + ' in a large study is ' + amount(finds) + '.'
+  return {
+    title: 'Front-door analysis',
+    estimate,
+    subtitle:
+      method +
+      ' ' +
+      estimate +
+      ' The planner cannot calculate power or sample size for this combination of coefficients.',
+    headings: ['Regression', 'Keep coefficients for', 'Estimate'],
+    rows,
+    caution:
+      'Check that every causal path from ' +
+      cause +
+      ' to ' +
+      outcome +
+      ' passes through ' +
+      (single ? through : 'at least one of ' + through) +
+      '. Check whether anything missing from the graph affects ' +
+      (single ? through : 'any of them') +
+      ' and also affects ' +
+      cause +
+      ' or ' +
+      outcome +
+      '.',
+  }
+}
+
 export function describeAnalysis(study: Study, result: Analysis) {
   const { cause, outcome, people, targetPercent, current, impossible, effect, fault } = result
   const name = (id: number) => variable(study, id).name
@@ -24,9 +73,8 @@ export function describeAnalysis(study: Study, result: Analysis) {
     cause: name(cause),
     outcome: name(outcome),
     adjusted: current.adjusted.map(name),
-    // The formula still describes the variables when the spread cannot be estimated.
-    spread: current.spread ?? Number.NaN,
   })
+  const frontDoor = describeFrontDoor(result, name)
   const target = count(targetPercent) + '%'
   const difference = (choice: Choice) => (effect === null || choice.finds === null ? null : choice.finds - effect)
   const zero = effect !== null && Math.abs(effect) <= smallestEffect
@@ -54,9 +102,23 @@ export function describeAnalysis(study: Study, result: Analysis) {
           return connector + name(Number(v))
         })
         .join('')
-      const reason = !result.hasAnswer
-        ? 'No adjustment using the measured variables answers the question.'
-        : amount(difference(current)) === '0.00'
+      if (!result.hasAnswer) {
+        const alternative = frontDoor
+          ? ' A front-door analysis can estimate the total effect.'
+          : result.effectArrows.length
+            ? ' Another kind of analysis may work.'
+            : ''
+        return (
+          'No adjustment using the measured variables answers the question.' +
+          alternative +
+          ' ' +
+          fault.message +
+          ' ' +
+          path
+        )
+      }
+      const reason =
+        amount(difference(current)) === '0.00'
           ? 'The estimates agree to two decimals, but the graph still allows bias.'
           : 'More people cannot remove this bias.'
       return [reason, fault.message, path].join(' ')
@@ -77,7 +139,7 @@ export function describeAnalysis(study: Study, result: Analysis) {
   }
   const metrics = [
     ['Total effect', amount(effect)],
-    ['Estimated effect', amount(current.finds)],
+    [frontDoor ? 'Selected regression' : 'Estimated effect', amount(current.finds)],
     ['Bias', amount(difference(current))],
     [
       current.valid ? 'Power' : 'Significant results',
@@ -126,10 +188,11 @@ export function describeAnalysis(study: Study, result: Analysis) {
     name(outcome) +
     ' per standard deviation of ' +
     name(cause) +
-    '. The one-sided test uses level 0.025. Only a valid estimate gives power for the causal question.'
+    '. The one-sided test uses level 0.025. Its power applies to the causal question only when the chosen adjustment is valid.'
   return {
     name,
     names,
+    frontDoor,
     regression,
     notice: notice(),
     metrics,
@@ -170,6 +233,13 @@ export function analysisReport(study: Study, result: Analysis) {
       view.metrics.map(([label, value]) => [label, value]),
     )
     paragraph(view.note)
+    if (view.frontDoor) {
+      const { title, subtitle, headings, rows, caution } = view.frontDoor
+      heading(2, title)
+      paragraph(subtitle)
+      addTable(headings, rows)
+      paragraph(caution)
+    }
   }
   heading(2, 'Assumed effects')
   const label = (id: number) => name(id) + (variable(study, id).isMeasured ? '' : ' (hidden)')
