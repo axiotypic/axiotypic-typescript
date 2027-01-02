@@ -1,22 +1,5 @@
 import { type AlternativeHypothesis, type ContinuousDistribution, StudentTDistribution } from '@axiotypic/statistics'
-import { coefficientStatistic, quadrature } from './coefficient-statistic.ts'
-
-const coarse = quadrature(12)
-const fine = quadrature(24)
-
-// With few people and a strict significance level, the rise in power can be steep
-// even within one interval. Split it until the two estimates agree.
-function integrate(f: (x: number) => number, start: number, end: number, depth = 0): number {
-  function estimate(rule: typeof fine) {
-    let sum = 0
-    for (const { point, weight } of rule) sum += weight * f(start + (end - start) * point)
-    return (end - start) * sum
-  }
-  const value = estimate(fine)
-  if (depth >= 16 || Math.abs(value - estimate(coarse)) < 1e-11) return value
-  const middle = (start + end) / 2
-  return integrate(f, start, middle, depth + 1) + integrate(f, middle, end, depth + 1)
-}
+import { coefficientStatistic, integrate } from './coefficient-statistic.ts'
 
 /** A graph describes the coefficient for one standard deviation more of the cause. */
 export interface RegressionDesign {

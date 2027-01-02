@@ -183,3 +183,28 @@ test.each([
     expect(coefficient.getPower(n, 0.2)).toBeGreaterThanOrEqual(target)
   },
 )
+
+test('the expected curve peaks near the gain even when both initial densities round to zero', () => {
+  const plan = planStudy({
+    ...example,
+    regression: { cause: 'T', outcome: 'Y', adjusted: [], spread: Math.sqrt(1 - 0.95 ** 2) },
+    size: 100_000,
+    gain: 9.5,
+    gainStandardDeviation: null,
+  })
+  const peak = plan.expected.reduce((best, point) => (point.y > best.y ? point : best))
+  expect(peak.y).toBeGreaterThan(0)
+  expect(peak.x).toBeCloseTo(9.5, 2)
+})
+
+// Independent integration with SciPy's quad_vec and Student t probabilities.
+test('a large effect also needs finer integration at the usual test level', () => {
+  const coefficient = regressionTest(1, 0, 'Greater', 0.025)
+  expect(coefficient.getPower(4, 6)).toBeCloseTo(0.9007922552164358, 9)
+})
+
+test('a strict test needs five people when four fall just below the power target', () => {
+  const coefficient = regressionTest(0.01, 0, 'Greater', 0.000001)
+  expect(coefficient.getPower(4, 5)).toBeCloseTo(0.6464470513, 9)
+  expect(coefficient.findSize(0.6465, 5, 100)).toMatchObject({ status: 'Found', size: 5 })
+})

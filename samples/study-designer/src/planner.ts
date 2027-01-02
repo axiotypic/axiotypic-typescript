@@ -62,8 +62,8 @@ function largestShown(size: number, sizes: Search) {
 
 function regressionCurve(degrees: number, effect: number) {
   const statistic = coefficientStatistic(degrees)
-  const density = (value: number) => statistic.density(value, effect)
-  return { density, logDensity: (value: number) => Math.log(density(value)) }
+  const logDensity = (value: number) => statistic.logDensity(value, effect)
+  return { density: (value: number) => Math.exp(logDensity(value)), logDensity }
 }
 
 // Scale each estimate to the planned spread. The area beyond the cutoff then gives the rejection probability.
