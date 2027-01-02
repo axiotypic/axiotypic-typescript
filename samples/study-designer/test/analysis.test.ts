@@ -21,9 +21,9 @@ test('the tutoring study ranks all 32 adjustments by validity and then required 
     [[0, 1], 132],
     [[0, 1, 2], 162],
     [[0], 178],
-    [[0, 2], 220],
+    [[0, 2], 219],
   ])
-  expect(result.current.power).toBeCloseTo(0.8513043590237261, 9)
+  expect(result.current.power).toBeCloseTo(0.8511812558921719, 9)
   expect(result.current.spread).toBeCloseTo(0.7969435661444589, 12)
   const none = result.choices.find((c) => !c.adjusted.length)
   expect(none?.finds).toBeCloseTo(0.36, 12)
@@ -50,7 +50,7 @@ test('the highlighted arrows separate bias from direct and indirect effects', ()
     { from: '0', to: '3' },
     { from: '0', to: '5' },
   ])
-  expect(result.current.power).toBeCloseTo(0.996405142873605, 9)
+  expect(result.current.power).toBeCloseTo(0.995581800884883, 9)
   expect(analyze(adjust(tutoring, [0, 1, 4])).current.finds).toBeCloseTo(0.12, 12)
   expect(analyze(adjust(tutoring, [0, 1, 6])).current.finds).toBeCloseTo(0.12826578188903345, 12)
 })
@@ -112,8 +112,8 @@ test('impossible effects suppress estimates and power but preserve structural ch
 })
 
 test.each([
-  [0.4, 0.8219787893824649, 142, 0.4134, 0.4651, 0.124, 0.2067],
-  [-0.4, 0.7545383097220896, 168, -0.3878, 0.4363, 0.1163, 0.1939],
+  [0.4, 0.8224288567683334, 142, 0.4134, 0.4651, 0.124, 0.2067],
+  [-0.4, 0.7561985276756911, 167, -0.3878, 0.4363, 0.1163, 0.1939],
 ])('measuring or randomizing works when prior grade has effect %s on score', (effect, power, size, ...expected) => {
   const hidden = updateVariable(replace(tutoring, 0, 5, effect), 0, { isMeasured: false })
   const result = analyze(hidden)

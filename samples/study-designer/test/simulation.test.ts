@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import reference from '../../../test-data/axiotypic-dotnet/study-designer-simulation.json' with { type: 'json' }
 import type { Replicate } from '../src/bayesian/fit.ts'
 import { simulate, type SimulationPlan, type SimulationState } from '../src/simulation.ts'
 
@@ -179,22 +180,20 @@ if (typeof Worker !== 'undefined') {
   }, 90_000)
 
   test('all six rates at 70 per group are within four standard errors of the .NET reference', async () => {
-    const { finished } = await simulate({ ...plan, studies: 200 }, [70], { workers: 4 })
+    const { inputs, comparisonSeed, comparisonStudies, referenceStudies, rates, standardErrors } =
+      reference.referenceRates
+    const { size, ...settings } = inputs
+    const { finished } = await simulate(
+      { ...settings, design: 'TwoSample', seed: Number(comparisonSeed), studies: comparisonStudies },
+      [size],
+      { workers: 4 },
+    )
     const row = finished[0]
-    expect(row?.studies).toBe(600)
-    // PosteriorSimulationTests compares 200 studies per assumption with the 2,000-study sample.
-    const expected = {
-      falseClaims: 0.016,
-      claims: 0.801,
-      narrowClaims: 0.785,
-      narrow: 0.974,
-      success: 0.67,
-      uncertainNarrowClaims: 0.653,
-    }
-    for (const key of Object.keys(expected) as (keyof typeof expected)[]) {
-      const p = expected[key]
-      const error = Math.sqrt(p * (1 - p) * (1 / 200 + 1 / 2000))
-      expect(Math.abs((row?.[key]?.middle ?? NaN) - p), key).toBeLessThanOrEqual(4 * error)
+    expect(row?.studies).toBe(3 * comparisonStudies)
+    for (const key of Object.keys(rates) as (keyof typeof rates)[]) {
+      const p = rates[key]
+      const error = Math.sqrt(p * (1 - p) * (1 / comparisonStudies + 1 / referenceStudies))
+      expect(Math.abs((row?.[key]?.middle ?? NaN) - p), key).toBeLessThanOrEqual(standardErrors * error)
     }
   }, 180_000)
 }

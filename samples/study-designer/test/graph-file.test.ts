@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest'
+import files from '../../../test-data/axiotypic-dotnet/study-designer-files.json' with { type: 'json' }
 import { readGraph, writeGraph } from '../src/graph-file.ts'
 import { frame, place } from '../src/drawing.ts'
 import { arrange, connect, removeVariable, tutoring } from '../src/graph.ts'
+
+test.each(files.valid)('opens and saves the .NET graph file: $name', ({ text, saved, paddedTo, isDagitty }) => {
+  const { study, note } = readGraph(text.padEnd(paddedTo ?? 0))
+  expect(note !== null).toBe(Boolean(isDagitty))
+  // For DAGitty without positions the reader chooses the layout.
+  expect(JSON.parse(writeGraph(study))).toMatchObject(saved ?? JSON.parse(text))
+})
 
 test('the tutoring study survives a version 1 round trip', () => {
   const saved = writeGraph(tutoring)

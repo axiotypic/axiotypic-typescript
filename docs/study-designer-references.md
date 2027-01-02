@@ -1,9 +1,9 @@
 # Study Designer reference cases
 
 Use the [shared inputs](../test-data/axiotypic-dotnet/source.json) and the
-[recorded results](../test-data/recorded/study-designer.json) to test the TypeScript port. The first set comes from
-independent calculations in the .NET repository. The second records calls to Axiotypic.Statistics and Axiotypic.Causal
-0.27.0. The [recorder](../eng/test-data/record-study-designer.cs) runs separately from the tests.
+[recorded results](../test-data/recorded/study-designer.json) to test the TypeScript port. The .NET repository
+supplies the first set. The second records calls to Axiotypic.Statistics and Axiotypic.Causal 0.27.0.
+The [recorder](../eng/test-data/record-study-designer.cs) runs separately from the tests.
 
 To reproduce both sets from the repository root, use the commit in `source.json` and the .NET 11 SDK.
 
@@ -11,7 +11,7 @@ To reproduce both sets from the repository root, use the commit in `source.json`
 commit=$(node -p "require('./test-data/axiotypic-dotnet/source.json').commit")
 pnpm test-data ../axiotypic-dotnet "$commit"
 pnpm test-data:study-designer
-pnpm exec vitest run --project node eng/test/study-designer.test.ts
+pnpm exec vitest run --project node eng/test/study-designer.test.ts samples/study-designer/test/shared-plans.test.ts
 ```
 
 The [tests](../eng/test/study-designer.test.ts) check the data against existing distributions and relationships
@@ -49,10 +49,15 @@ and fault codes exactly. The four valid choices include prior grade, exclude pra
 include exam version, distance or both. In the sample, no adjustment estimates 0.36 instead of 0.20 and gets no
 recommended size.
 
-The `regression` rows use the [sample's conversion to a one-sample test][regression]. The spread factors from the
-[reference regressions][choices] are inputs. Compare estimated effects and spread factors within `1e-12` and power
-and assurance within `1e-9`. Size counts people in total. With prior grade and exam version, 80% power needs 132
-people and 80% assurance needs 231. Prior grade alone needs 178 for power. Check the size just below each target.
+In [the shared graph cases][share-graphs], the [regression test][regression] assumes normal variables.
+If there are `n` people and `k` adjustment variables, divide the spread by the square root of a
+chi-squared variable with `n - k - 1` degrees of freedom to get the standard error for one study.
+Average power over this variation. The reported standard error is the square root of the mean
+squared standard error. Using that single value to calculate power can change the recommended size.
+
+Compare estimated effects and spread factors within `1e-12` and power and assurance within `1e-9`.
+With prior grade and exam version, 80% power needs 132 people and 80% assurance needs 230.
+Prior grade alone needs 178 for power. Check the size just below each target.
 
 ## Simulations
 
@@ -60,10 +65,11 @@ The `simulations` rows stop before fitting. Compare the replicate index and the 
 exactly. Use an absolute tolerance of `1e-12` for the true gain and scores. The same seed, size and replicate
 give the same first random errors in both designs.
 
-For the [full simulation][simulation], use 70 per group, seed 1702 and 200 studies per assumption. The
-[reference run][benchmark] used 2,000. The scores have standard deviation 10. For the uncertain case draw gains
-from a normal distribution with mean 5 and standard deviation 3. The analysis always uses a normal prior with
-mean 0 and standard deviation 5 for the gain. A claim needs probability above 0.975. A narrow 95% interval has
+For the [full simulation][simulation], use 70 per group, seed 1703 and 200 studies per assumption. The
+[reference run][benchmark] used 2,000 and seed 1702. The scores have standard deviation 10.
+For the uncertain case draw gains from a normal distribution with mean 5 and standard deviation 3.
+The analysis always uses a normal prior with mean 0 and standard deviation 5 for the gain.
+A claim needs probability above 0.975. A narrow 95% interval has
 width at most 7. A correct claim also needs a positive true gain.
 
 | True gain | Rate | Reference |
@@ -82,19 +88,21 @@ For fixed outcomes compare counts and failure categories exactly.
 
 ## Cases owned by the .NET sample
 
-The .NET repository tracks shared files for [planner results][share-plans], [graph files and choices][share-graphs]
-and [fixed simulation outcomes][share-simulation]. Import them with `pnpm test-data` once the .NET tests read them.
-Keep [version 1 study JSON][files] separate from DAGitty. Test a round trip by content, including effects, positions
-and the question. Keep invalid input as raw text so that duplicate keys survive until the reader checks them.
+The manifest includes the [16 plans][share-plans], [graph files][share-files], [graph analyses and plans][share-graphs]
+and [simulation cases][share-simulation]. Run `pnpm test-data` as above to copy all four files unchanged.
+The [planner tests](../samples/study-designer/test/shared-plans.test.ts) use the tolerances from the files.
+Keep [version 1 study JSON][files] separate from DAGitty. Test a round trip by content, including effects,
+positions and the question. Keep invalid input as raw text so that duplicate keys survive until the reader checks them.
 
 [noncentral]: https://github.com/axiotypic/axiotypic-dotnet/blob/f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea/numerics/test/Axiotypic.Statistics.Tests/Distributions/NoncentralStudentTReferenceTests.cs
 [graphs]: https://github.com/axiotypic/axiotypic-dotnet/blob/f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea/causal/test/Axiotypic.Causal.Tests/ReferenceValues/README.md
-[plans]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/test/StudyDesigner.Core.Tests/StudyPlannerTests.cs
-[choices]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/CausalAnalystTests.cs
-[regression]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/src/StudyDesigner.Core/StudyTest.cs
-[files]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/GraphFileTests.cs
-[simulation]: https://github.com/axiotypic/axiotypic-dotnet/blob/f76d9050f6184514cd3bb0029ad331c074b0e738834f04e0b3e74233352c2057/samples/StudyDesigner/test/StudyDesigner.Core.Tests/Simulation/PosteriorSimulationTests.cs
+[plans]: https://github.com/axiotypic/axiotypic-dotnet/blob/e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08/samples/StudyDesigner/test/StudyDesigner.Core.Tests/StudyPlannerTests.cs
+[choices]: https://github.com/axiotypic/axiotypic-dotnet/blob/e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08/samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/CausalAnalystTests.cs
+[regression]: https://github.com/axiotypic/axiotypic-dotnet/blob/e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08/samples/StudyDesigner/src/StudyDesigner.Core/CoefficientStatistic.cs
+[files]: https://github.com/axiotypic/axiotypic-dotnet/blob/e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08/samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/GraphFileTests.cs
+[simulation]: https://github.com/axiotypic/axiotypic-dotnet/blob/e923727896116c6e43b74b4d6d6a0b285a4eac09d7d692ed324fbe9df3081a08/samples/StudyDesigner/test/StudyDesigner.Core.Tests/Simulation/PosteriorSimulationTests.cs
 [benchmark]: https://github.com/axiotypic/axiotypic-dotnet/blob/f3b15824ac9f51049fdee57c57fc55aed99a697f69abec79599bc099a353cfea/bayesian/samples/StudyPlanning/README.md#results
-[share-plans]: https://github.com/axiotypic/axiotypic-dotnet/issues/2290
-[share-graphs]: https://github.com/axiotypic/axiotypic-dotnet/issues/2291
-[share-simulation]: https://github.com/axiotypic/axiotypic-dotnet/issues/2292
+[share-plans]: ../test-data/axiotypic-dotnet/study-designer-plans.json
+[share-files]: ../test-data/axiotypic-dotnet/study-designer-files.json
+[share-graphs]: ../test-data/axiotypic-dotnet/study-designer-graphs.json
+[share-simulation]: ../test-data/axiotypic-dotnet/study-designer-simulation.json

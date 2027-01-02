@@ -13,6 +13,10 @@ test('the pinned .NET import includes the Study Designer references', () => {
       'numerics/test/Axiotypic.Numerics.Tests/ReferenceValues/noncentral_t.json',
       'causal/test/Axiotypic.Causal.Tests/ReferenceValues/graphs.json',
       'causal/test/Axiotypic.Causal.Tests/ReferenceValues/dagitty.json',
+      'samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-files.json',
+      'samples/StudyDesigner/test/StudyDesigner.Core.Tests/Causal/Fixtures/study-designer-graphs.json',
+      'samples/StudyDesigner/test/StudyDesigner.Core.Tests/Planning/study-designer-plans.json',
+      'samples/StudyDesigner/test/StudyDesigner.Core.Tests/Simulation/ReferenceValues/study-designer-simulation.json',
     ]),
   )
 })
@@ -94,7 +98,7 @@ test('DAGitty faults point to a character in the original text', () => {
   }
 })
 
-test('the regression plans use valid choices from the seven-variable tutoring graph', () => {
+test('the seven-variable tutoring graph has four valid choices', () => {
   const { choices } = data.tutoring
   expect(new Set(choices.map((c) => JSON.stringify(c.adjusted))).size).toBe(32)
   const validSets = choices.filter((c) => c.valid).map((c) => c.adjusted)
@@ -105,27 +109,6 @@ test('the regression plans use valid choices from the seven-variable tutoring gr
     )
     expect(valid).toBe(faults.length === 0)
   }
-  for (const { adjusted, results, spread, points } of data.regression) {
-    expect(validSets).toContainEqual(adjusted)
-    for (const { people, degreesOfFreedom, standardError, powerWithLargerSpread, power } of results) {
-      expect(degreesOfFreedom).toBe(people - adjusted.length - 2)
-      expect(standardError).toBeCloseTo((spread * points) / Math.sqrt(degreesOfFreedom - 1), 12)
-      expect(powerWithLargerSpread).toBeLessThan(power)
-    }
-  }
-})
-
-test.each([
-  { adjusted: ['Prior grade', 'Exam version'], measure: 'power', first: 132 },
-  { adjusted: ['Prior grade', 'Exam version'], measure: 'assurance', first: 231 },
-  { adjusted: ['Prior grade'], measure: 'power', first: 178 },
-] as const)('the regression first reaches its $measure target at $first people', ({ adjusted, measure, first }) => {
-  const plan = data.regression.find(
-    (p) => p.adjusted.length === adjusted.length && adjusted.every((v) => p.adjusted.includes(v)),
-  )
-  if (!plan) throw new Error(`Missing regression for ${adjusted.join(', ')}`)
-  expect(plan.results.find((r) => r.people === first - 1)?.[measure]).toBeLessThan(plan.target)
-  expect(plan.results.find((r) => r.people === first)?.[measure]).toBeGreaterThanOrEqual(plan.target)
 })
 
 test('the two designs share the seed, gain and first group of random errors for each study', () => {

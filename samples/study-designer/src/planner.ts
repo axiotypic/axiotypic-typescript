@@ -7,6 +7,7 @@ import {
   type PlannedTTestResult,
   StudentTDistribution,
 } from '@axiotypic/statistics'
+import { coefficientStatistic } from './coefficient-statistic.ts'
 import { problems, smallestSize, type StudyInputs } from './inputs.ts'
 import { regressionTest } from './regression.ts'
 
@@ -59,16 +60,30 @@ function largestShown(size: number, sizes: Search) {
   return roundUp(Math.max(10, 1.35 * largest))
 }
 
+function regressionCurve(degrees: number, effect: number) {
+  const statistic = coefficientStatistic(degrees)
+  const logDensity = (value: number) => statistic.logDensity(value, effect)
+  return { density: (value: number) => Math.exp(logDensity(value)), logDensity }
+}
+
 // Scale each estimate to the planned spread. The area beyond the cutoff then gives the rejection probability.
-function estimates({ degreesOfFreedom, standardError }: PlannedTTestResult, gain: number, cutoff: number) {
-  const statistic = new NoncentralStudentTDistribution(degreesOfFreedom, gain / standardError)
+function estimates(
+  { degreesOfFreedom, standardError }: PlannedTTestResult,
+  gain: number,
+  cutoff: number,
+  spread: number | null,
+) {
+  const statistic =
+    spread === null || gain === 0
+      ? new NoncentralStudentTDistribution(degreesOfFreedom, gain / standardError)
+      : regressionCurve(degreesOfFreedom, gain / spread)
   // Each unit on the t axis spans one standard error in points. Keep the area unchanged.
   const density = (x: number) => statistic.density(x / standardError) / standardError
   // Between the two peaks both densities can round to zero for large studies.
   // Compare their logarithms while locating the peak, then plot the densities.
   const logDensity = (x: number) => statistic.logDensity(x / standardError)
   let low = 0
-  let high = gain
+  let high = spread === null ? gain : 2 * gain
   for (let i = 0; i < 40; i++) {
     const third = (high - low) / 3
     if (logDensity(low + third) < logDensity(high - third)) low += third
@@ -174,6 +189,7 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
       bySize.find((p) => p.size === n) ?? { size: n, power: test.getPower(n, gain), assurance: assuranceAt(n) },
     )
   }
+  const spread = regression ? standardDeviation * regression.spread : null
   const cutoff = planned.standardError * new StudentTDistribution(planned.degreesOfFreedom).upperQuantile(gainLevel)
   const smaller = create(standardDeviation * 0.8, alternative, level)
   const larger = create(standardDeviation * 1.2, alternative, level)
@@ -200,8 +216,8 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
     powerWithSmallerSpread: smaller.getPower(size, gain),
     powerWithLargerSpread: larger.getPower(size, gain),
     plausible: beliefs ? plausibleGains(size, success, beliefs, powerRange) : [],
-    noGain: estimates(planned, 0, cutoff),
-    expected: estimates(planned, gain, cutoff),
+    noGain: estimates(planned, 0, cutoff, spread),
+    expected: estimates(planned, gain, cutoff, spread),
   }
 }
 
