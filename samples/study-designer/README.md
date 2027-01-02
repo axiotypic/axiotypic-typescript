@@ -60,6 +60,10 @@ Use **Save graph** to download a version 1 `study-designer-causal-graph` JSON fi
 [Windows app][files]. It keeps the names, measured states, positions, arrows, effects, cause, outcome,
 adjustments, number of people and target power. You can save a study before you finish choosing the variables.
 
+When you remove a variable or arrow, the diagram keeps its height so the remaining boxes stay apart.
+The file includes an optional `lines` field only when the diagram needs that extra height. If an older
+reader rejects the field, choose **Arrange** before saving. This also moves the boxes.
+
 Use **Open** to choose a UTF-8 file or paste JSON or [DAGitty text][causal]. The limit is 1,000,000 bytes.
 The reader rejects duplicate JSON keys, unknown fields and missing references. DAGitty stores no effects,
 so check the initial value of 0.2 on each arrow. The editor fits a complete set of positions to the canvas.
@@ -149,8 +153,9 @@ and score. Increasing the study size makes the wrong estimate more precise.
 
 Solid green arrows carry the effect. Dashed orange arrows show a path that explains the bias. Select
 **Prior grade** and clear **Measured**. No adjustment can then answer the question. Try measuring
-prior grade or assigning tutoring at random. Random assignment removes incoming arrows and changes
-the spread of some outcomes. The sample rescales the remaining effects to the new spreads.
+prior grade or assigning tutoring at random. Random assignment removes incoming arrows and can change
+the spread of other variables. The sample rescales each effect without rounding so opposing paths
+can still cancel. It skips random assignment if the new effects leave too little unexplained variation.
 Use **Undo** to return to the original design.
 
 The [model](src/linear-model.ts) gives each variable variance one. It adds the products of the effects

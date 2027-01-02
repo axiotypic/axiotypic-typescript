@@ -15,7 +15,7 @@ export function useAnalysis(study: Study) {
   const key = problem
     ? null
     : JSON.stringify(study, (field, value: unknown) =>
-        field === 'x' || field === 'y' || field === 'name' ? undefined : value,
+        field === 'x' || field === 'y' || field === 'name' || field === 'lines' ? undefined : value,
       )
   const [last, setLast] = useState<{ key: string; result: Analysis | null }>()
   useEffect(() => {
@@ -224,7 +224,10 @@ export function AnalysisResults({
                       {view.remedy(r)}
                     </button>
                     <p>
-                      {r.randomize && 'Remove incoming arrows and rescale the remaining effects. '}
+                      {r.randomize &&
+                        (view.rescales(r)
+                          ? 'Remove incoming arrows and rescale the remaining effects. '
+                          : 'Remove incoming arrows. ')}
                       {r.choice.adjusted.length
                         ? 'Adjust for ' + view.names(r.choice.adjusted) + '. '
                         : 'No adjustment needed. '}

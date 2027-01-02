@@ -25,6 +25,7 @@ export interface Study {
   adjusted: readonly number[]
   people: number | null
   targetPercent: number | null
+  lines?: number
 }
 
 export const maxVariables = 15
@@ -95,7 +96,7 @@ export function nameProblem(study: Study, id: number, value: string) {
   const name = trimName(value)
   if (!name) return 'Enter a name.'
   if (name.length > 40) return 'Enter up to 40 characters.'
-  if (!name.isWellFormed() || /\p{Cc}/u.test(name)) return 'Enter a name on one line.'
+  if (!name.isWellFormed() || /[\p{Cc}\u2028\u2029]/u.test(name)) return 'Enter a name on one line.'
   const key = nameKey(name)
   if (study.variables.some((v) => v.id !== id && nameKey(v.name) === key)) return 'Another variable has this name.'
   return null
@@ -124,7 +125,7 @@ export function addVariable(study: Study): Study {
       }
     }
   }
-  return { ...study, variables: [...study.variables, { id, name, isMeasured: true, ...point }] }
+  return changeGraph(study, { variables: [...study.variables, { id, name, isMeasured: true, ...point }] })
 }
 
 export function updateVariable(study: Study, id: number, edit: Partial<Omit<Variable, 'id'>>): Study {
@@ -150,14 +151,13 @@ export function updateVariable(study: Study, id: number, edit: Partial<Omit<Vari
 }
 
 export function removeVariable(study: Study, id: number): Study {
-  return {
-    ...study,
+  return changeGraph(study, {
     variables: study.variables.filter((v) => v.id !== id),
     arrows: study.arrows.filter((a) => a.from !== id && a.to !== id),
     cause: study.cause === id ? null : study.cause,
     outcome: study.outcome === id ? null : study.outcome,
     adjusted: study.adjusted.filter((a) => a !== id),
-  }
+  })
 }
 
 export function choose(study: Study, role: 'cause' | 'outcome', id: number | null): Study {
@@ -201,10 +201,9 @@ export function connect(study: Study, arrow: Arrow, replacing?: Arrow): Study {
   if (problem) throw new RangeError(problem.message)
   if (replacing && replacing.from === arrow.from && replacing.to === arrow.to && replacing.effect === arrow.effect)
     return study
-  return {
-    ...study,
+  return changeGraph(study, {
     arrows: replacing ? study.arrows.map((a) => (a === replacing ? arrow : a)) : [...study.arrows, arrow],
-  }
+  })
 }
 
 // Study files name variables. Within the editor an ID remains stable through renames and moves.
@@ -235,8 +234,10 @@ export function checkChoice(study: Study) {
   return { valid: result.valid, message: parts.join(' ') }
 }
 
-// Put every child below its latest parent. Spread wide layers over several rows.
-export function graphRows(study: Study): number[][] {
+const columns = 3
+
+// Put every child below its latest parent.
+function graphLayers(study: Study): number[][] {
   const dag = toDag(study)
   const levels = new Map<string, number>()
   const layers: number[][] = []
@@ -247,14 +248,44 @@ export function graphRows(study: Study): number[][] {
     layer.push(Number(id))
     layers[level] = layer
   }
-  const rows: number[][] = []
-  for (const layer of layers) for (let i = 0; i < layer.length; i += 4) rows.push(layer.slice(i, i + 4))
-  return rows
+  return layers
+}
+
+// Match the Windows drawing height. Each layer can leave up to two empty places
+// on its final line. Reserve that space so the height is independent of row order.
+function fewestLines(study: Study, depth = graphLayers(study).length) {
+  const count = study.variables.length
+  const rows = Math.floor((count + (columns - 1) * depth) / columns)
+  return Math.max(rows, 5 + Math.min(3, Math.max(0, count - 7)))
+}
+
+export function drawingSize(study: Study) {
+  const layers = graphLayers(study)
+  // Older files can have four boxes in a row. Use the graph structure so dragging
+  // a box never changes the width while the pointer is moving.
+  const columnsNeeded = Math.min(4, Math.max(0, ...layers.map((layer) => layer.length)))
+  return { columnsNeeded, lines: study.lines ?? fewestLines(study, layers.length) }
+}
+
+// Keep only extra height. Older version 1 readers reject an unfamiliar field.
+export function withLines(study: Study, requested: number): Study {
+  const lines = Math.min(maxVariables, requested)
+  if (lines > 0 && lines > fewestLines(study)) return { ...study, lines }
+  const next = { ...study }
+  delete next.lines
+  return next
+}
+
+// Shrinking the canvas on an edit would move boxes together even with unchanged coordinates.
+export function changeGraph(study: Study, changes: Partial<Study>): Study {
+  return withLines({ ...study, ...changes }, study.lines ?? fewestLines(study))
 }
 
 export function arrange(study: Study): Study {
-  if (study.variables.length < 2) return study
-  const rows = graphRows(study)
+  if (study.variables.length < 2) return study.lines ? withLines(study, 0) : study
+  const rows: number[][] = []
+  for (const layer of graphLayers(study))
+    for (let i = 0; i < layer.length; i += columns) rows.push(layer.slice(i, i + columns))
   const variables = study.variables.map((v) => {
     const row = rows.findIndex((r) => r.includes(v.id))
     const ids = rows[row] ?? []
@@ -262,5 +293,5 @@ export function arrange(study: Study): Study {
     const y = rows.length > 1 ? row / (rows.length - 1) : 0.5
     return { ...v, x, y }
   })
-  return { ...study, variables }
+  return withLines({ ...study, variables }, 0)
 }
