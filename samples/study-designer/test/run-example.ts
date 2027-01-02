@@ -73,24 +73,32 @@ export async function checkPlanExample(page: Page, unit: string) {
   const source = await page.getByLabel('TypeScript', { exact: true }).inputValue()
   await page.getByRole('button', { name: 'Close', exact: true }).click()
   const output = await runExample(source)
-  const [plan, extra] = output
+  const [plan, extra, precision] = output
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line) as unknown) as [
     { power: number; exaggeration: number; sizeForPower: number },
     { smallestGain: number } | { assurance: number; sizeForAssurance: number | 'OutOfReach'; ceiling: number },
+    { wrongSignRate: number; narrow: number; sizeForWidth: number | 'LargestSizeTooSmall' }?,
   ]
   const results = page.getByRole('region', { name: 'Results' })
   const goals = [count(plan.sizeForPower) + ' ' + unit]
   if ('assurance' in extra) {
     goals.push(extra.sizeForAssurance === 'OutOfReach' ? 'Out of reach' : count(extra.sizeForAssurance) + ' ' + unit)
-    goals.push(percent(extra.ceiling))
   }
+  if (precision)
+    goals.push(
+      precision.sizeForWidth === 'LargestSizeTooSmall'
+        ? 'Over 1,000,000 ' + unit
+        : count(precision.sizeForWidth) + ' ' + unit,
+    )
+  if ('assurance' in extra) goals.push(percent(extra.ceiling))
   expect(await results.locator('.goals strong').allTextContents()).toEqual(goals)
   expect(await results.locator('.metrics strong').allTextContents()).toEqual([
     percent(plan.power),
     'assurance' in extra ? percent(extra.assurance) : points(extra.smallestGain) + ' points',
     plan.exaggeration.toFixed(2) + '×',
+    ...(precision ? [percent(precision.narrow), percent(precision.wrongSignRate)] : []),
   ])
   return source
 }

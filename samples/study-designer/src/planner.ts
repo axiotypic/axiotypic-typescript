@@ -8,7 +8,8 @@ import {
   StudentTDistribution,
 } from '@axiotypic/statistics'
 import { coefficientStatistic } from './coefficient-statistic.ts'
-import { problems, smallestSize, type StudyInputs } from './inputs.ts'
+import { defaults, problems, smallestSize, type StudyInputs } from './inputs.ts'
+import { intervalCurve, intervalPrecision } from './interval.ts'
 import { regressionTest } from './regression.ts'
 
 export const factories = { TwoSample: 'twoSample', OneSample: 'oneSample', Paired: 'paired' } as const
@@ -28,12 +29,14 @@ interface Chances {
   size: number
   power: number
   assurance: number | null
+  narrow: number | null
 }
 
 export interface Search {
   key: string
   power: ReturnType<typeof describe>
   assurance: ReturnType<typeof describe> | null
+  narrow: ReturnType<typeof describe> | null
 }
 
 export interface SavedWork {
@@ -54,7 +57,7 @@ function roundUp(value: number) {
 
 function largestShown(size: number, sizes: Search) {
   let largest = size
-  for (const needed of [sizes.power.size, sizes.assurance?.size]) {
+  for (const needed of [sizes.power.size, sizes.assurance?.size, sizes.narrow?.size]) {
     if (needed && needed <= 10 * largest) largest = Math.max(needed, largest)
   }
   return roundUp(Math.max(10, 1.35 * largest))
@@ -118,20 +121,21 @@ function plausibleGains(
   test: Pick<PlannedTTest, 'getPower'>,
   beliefs: NormalDistribution,
   powerRange: number,
+  matters: number,
 ) {
   const reach = 3.4 * beliefs.standardDeviation
   const values = grid(beliefs.mean - reach, beliefs.mean + reach, 121)
-  if (beliefs.mean <= reach) {
-    // At zero there is no gain to find. Just above zero the chance starts at the test level.
-    values.push(0, Number.EPSILON * Math.min(reach, powerRange))
+  if (Math.abs(beliefs.mean - matters) <= reach) {
+    // Include both sides of the step where gains start to count.
+    values.push(matters, matters + Number.EPSILON * Math.max(matters, Math.min(reach, powerRange)))
     // Power can rise almost to one before the next point on a wide range of plausible gains.
-    if (powerRange < reach) values.push(...grid(0, powerRange, 61))
+    if (matters < powerRange && powerRange < reach) values.push(...grid(matters, powerRange, 61))
   }
   return [...new Set(values)]
     .toSorted((a, b) => a - b)
     .map((gain) => {
       const density = beliefs.density(gain)
-      return { gain, density, found: gain <= 0 ? 0 : density * test.getPower(size, gain) }
+      return { gain, density, found: gain <= matters ? 0 : density * test.getPower(size, gain) }
     })
 }
 
@@ -156,39 +160,71 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
   const gainLevel = both ? level / 2 : level
   const success = both ? create(standardDeviation, 'Greater', gainLevel) : test
   const beliefs = gainStandardDeviation === null ? null : new NormalDistribution(gain, gainStandardDeviation)
-  const assuranceAt = (n: number) => (beliefs ? success.getProbabilityOfSuccess(n, beliefs) : null)
+  const matters = beliefs ? (input.gainThatMatters ?? 0) : 0
+  const width = both ? (input.narrowWidth ?? Number(defaults.narrowWidth)) : null
+  const precision =
+    width === null
+      ? null
+      : intervalPrecision(
+          input.design === 'Regression' ? { adjusted: input.regression.adjusted.length } : input.design,
+          standardDeviation * (regression?.spread ?? 1),
+          level,
+          width,
+        )
+  const assuranceAt = (n: number) => (beliefs ? success.getProbabilityOfSuccess(n, beliefs, matters) : null)
 
-  const key = JSON.stringify([design, regression, standardDeviation, gain, gainStandardDeviation, claim, level, target])
+  const key = JSON.stringify([
+    design,
+    regression,
+    standardDeviation,
+    gain,
+    gainStandardDeviation,
+    claim,
+    level,
+    target,
+    matters,
+    width,
+  ])
   const known = saved?.sizes.key === key ? saved : undefined
   const sizes = known?.sizes ?? {
     key,
     power: describe(test.findSize(target, gain, searchLimit)),
-    assurance: beliefs ? describe(success.findSize(target, beliefs, searchLimit)) : null,
+    assurance: beliefs ? describe(success.findSize(target, beliefs, searchLimit, matters)) : null,
+    narrow: precision?.findSize(target, searchLimit) ?? null,
   }
   const largest = largestShown(size, sizes)
   const first = smallestSize(input)
+  function chances(n: number) {
+    return {
+      size: n,
+      power: test.getPower(n, gain),
+      assurance: assuranceAt(n),
+      narrow: precision?.probabilityAt(n) ?? null,
+    }
+  }
   // More samples near the small sizes, where the curves bend most.
   const bySize =
     known?.bySize.at(-1)?.size === largest
       ? known.bySize
       : Array.from(
           new Set(grid(0, 1, 80).map((share) => first + Math.round((largest - first) * share ** 1.7))),
-          (n) => ({
-            size: n,
-            power: test.getPower(n, gain),
-            assurance: assuranceAt(n),
-          }),
+          chances,
         )
 
   const planned = test.getResult(size, gain)
   const assurance = bySize.find((p) => p.size === size)?.assurance ?? assuranceAt(size)
-  const highlights = [{ size, power: planned.power, assurance }]
-  for (const n of [sizes.power.size, sizes.assurance?.size]) {
+  const narrow = precision?.probabilityAt(size) ?? null
+  const highlights = [{ size, power: planned.power, assurance, narrow }]
+  for (const n of [sizes.power.size, sizes.assurance?.size, sizes.narrow?.size]) {
     if (!n || highlights.some((p) => p.size === n)) continue
-    highlights.push(
-      bySize.find((p) => p.size === n) ?? { size: n, power: test.getPower(n, gain), assurance: assuranceAt(n) },
-    )
+    highlights.push(bySize.find((p) => p.size === n) ?? chances(n))
   }
+  const precisionCurve = precision
+    ? intervalCurve(precision.probabilityAt, [
+        ...bySize,
+        ...highlights.filter((p) => p.size <= largest || p.size === sizes.narrow?.size),
+      ])
+    : []
   const spread = regression ? standardDeviation * regression.spread : null
   const cutoff = planned.standardError * new StudentTDistribution(planned.degreesOfFreedom).upperQuantile(gainLevel)
   const smaller = create(standardDeviation * 0.8, alternative, level)
@@ -211,11 +247,15 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
     byGain,
     highlights,
     assurance,
-    shareBelowZero: beliefs?.cumulativeProbability(0) ?? 0,
+    matters,
+    width,
+    narrow,
+    precisionCurve,
+    shareTooSmall: beliefs?.cumulativeProbability(matters) ?? 0,
     smallestGain: test.findEffect(size, target),
     powerWithSmallerSpread: smaller.getPower(size, gain),
     powerWithLargerSpread: larger.getPower(size, gain),
-    plausible: beliefs ? plausibleGains(size, success, beliefs, powerRange) : [],
+    plausible: beliefs ? plausibleGains(size, success, beliefs, powerRange, matters) : [],
     noGain: estimates(planned, 0, cutoff, spread),
     expected: estimates(planned, gain, cutoff, spread),
   }

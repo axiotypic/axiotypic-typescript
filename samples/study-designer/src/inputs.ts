@@ -22,6 +22,8 @@ interface RegressionPlan {
 export type StudyInputs = (Plan | RegressionPlan) & {
   gain: number
   gainStandardDeviation: number | null
+  gainThatMatters?: number
+  narrowWidth?: number
   claim: keyof typeof claims
   level: number
   target: number
@@ -33,6 +35,7 @@ export const defaults = {
   priorStandardDeviation: '5',
   claimAbove: '0.975',
   narrowWidth: '7',
+  gainThatMatters: '0',
   sizes: '50, 70, 90',
   studies: '200',
   seed: '1702',
@@ -60,6 +63,8 @@ export function readInputs(values: typeof defaults): StudyInputs {
     gain: Number(values.gain),
     standardDeviation: Number(values.standardDeviation),
     gainStandardDeviation: values.uncertain ? Number(values.gainStandardDeviation) : null,
+    gainThatMatters: values.uncertain ? (values.gainThatMatters.trim() ? Number(values.gainThatMatters) : NaN) : 0,
+    narrowWidth: values.claim === 'GainOrLoss' ? Number(values.narrowWidth) : Number(defaults.narrowWidth),
     size: Number(values.size),
     level: Number(values.level),
     target: Number(values.targetPercent) / 100,
@@ -76,7 +81,14 @@ export function smallestSize(input: StudyInputs) {
 export function problems(input: StudyInputs) {
   // A chain of small effects in a graph can produce a gain below the usual input limit.
   const minimum = input.design === 'Regression' ? minimumRegressionAmount : 0.001
+  const matters = input.gainThatMatters ?? 0
   return {
+    gainThatMatters:
+      input.gainStandardDeviation !== null && !(matters >= 0 && matters <= 100_000)
+        ? 'Enter a gain from 0 to 100,000. With 0, every gain counts.'
+        : undefined,
+    narrowWidth:
+      input.claim === 'GainOrLoss' ? spreadError(input.narrowWidth ?? Number(defaults.narrowWidth)) : undefined,
     size: sizeError(input.size, smallestSize(input)),
     gain:
       spreadError(input.gain, minimum) &&

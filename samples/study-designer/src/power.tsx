@@ -185,6 +185,7 @@ export function Power({ form }: { form: Forms['power'] }) {
             )}
           </form.Field>
           {uncertain && numberField('gainStandardDeviation', 'Standard deviation of plausible gains', 'points')}
+          {uncertain && !simulation && numberField('gainThatMatters', 'Smallest gain that matters', 'points')}
           {numberField(
             'standardDeviation',
             design === 'Paired' ? 'Standard deviation of changes' : 'Score standard deviation',
@@ -230,6 +231,8 @@ export function Power({ form }: { form: Forms['power'] }) {
                 {numberField('level', 'Significance level')}
                 {numberField('targetPercent', 'Target', '%')}
               </div>
+              {values.claim === 'GainOrLoss' &&
+                numberField('narrowWidth', 'Maximum width of the confidence interval', 'points')}
               <div className="total">
                 <Icon name="people" />
                 Total participants

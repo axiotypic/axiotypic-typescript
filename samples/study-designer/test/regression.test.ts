@@ -99,6 +99,26 @@ test('a decrease is a negative coefficient on the graph and a positive gain in t
   expect(code).toContain("'Less', 0.025")
 })
 
+// Independent SciPy values from StudyPlannerTests.RegressionGoals_MatchTheReference.
+test.each([
+  [150, 3, 5.532099481826542e-7, 0.9586518410771161, 0.69541097590432],
+  [12, 12, 0.04787747518816476, 0.48206786992585593, 0.10324500632178192],
+])('regression planning goals for %i people', (size, narrowWidth, wrong, narrow, success) => {
+  const plan = planStudy({ ...example, size, claim: 'GainOrLoss', level: 0.05, gainThatMatters: 1, narrowWidth })
+  expect(plan.planned.wrongSignRate).toBeCloseTo(wrong, 9)
+  expect(plan.narrow).toBeCloseTo(narrow, 9)
+  expect(plan.assurance).toBeCloseTo(success, 9)
+  expect(plan.sizes.assurance?.ceiling).toBeCloseTo(0.8413447460685429, 12)
+  if (narrowWidth === 3) expect(plan.sizes.narrow?.size).toBe(132)
+})
+
+test('a regression just below the width target at 64 needs 65 people', () => {
+  const regression = { ...example.regression, adjusted: [], spread: 1 }
+  const plan = planStudy({ ...example, regression, size: 64, claim: 'GainOrLoss', level: 0.05, narrowWidth: 5.60506 })
+  expect(plan.narrow).toBeCloseTo(0.79999887, 7)
+  expect(plan.sizes.narrow?.size).toBe(65)
+})
+
 test('the first usable size has two degrees of freedom and a standard error equal to the spread', () => {
   for (const k of [0, 2, 13]) {
     const coefficient = regressionTest(1.5, k, 'Greater', example.level)
