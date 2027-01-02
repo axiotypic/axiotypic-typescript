@@ -103,7 +103,10 @@ The planner keeps your choice of whether the gain is uncertain.
 
 Switch pages to edit the graph or planner independently. Choose **Plan this study in Power and
 assurance** again to replace the plan with your latest selection. You can try another design in
-the planner and return to **From the causal graph**. **Reset** clears the plan and keeps the graph.
+the planner and return to **From the causal graph**. Regression always uses a p-value. When you
+switch back to a group or paired design, the planner restores your choice of analysis and keeps
+your simulation settings. Shared inputs such as the expected gain and target keep their latest
+values. **Reset** clears the plan and keeps the graph.
 
 The [regression calculation](src/regression.ts) takes the spread and the number of variables to adjust
 for from a causal graph. It needs no observations. The spread factor is the ratio of the remaining

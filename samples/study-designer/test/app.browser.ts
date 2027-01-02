@@ -2,7 +2,7 @@ import { chromium, firefox, webkit, type Browser, type Page } from 'playwright'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { checkSimulation } from './simulation-checks.ts'
 import { checkEditor, checkKeyboardScroll, checkShortArrow } from './editor-checks.ts'
-import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
+import { checkAnalysis, checkDesignSwitch, checkTransfer } from './analysis-checks.ts'
 import { serveBuild, workerViolation } from './static-host.ts'
 import { checkPlanExample } from './run-example.ts'
 
@@ -189,6 +189,7 @@ describe.each([chromium, firefox, webkit].map((engine) => ({ engine, name: engin
     await checkAnalysis(page)
   })
   workflow('sends only the chosen regression to the planner', checkTransfer)
+  workflow('restores the analysis after planning a regression', checkDesignSwitch)
   workflow('runs, repeats and stops Bayesian studies locally', async (page) => {
     await page.goto('/power')
     await checkSimulation(page, engine === chromium)
