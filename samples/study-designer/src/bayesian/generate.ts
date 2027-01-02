@@ -3,7 +3,7 @@ import { studyStream } from './philox.ts'
 
 export interface Population {
   design: Plan['design']
-  seed: number
+  seed: number | bigint
   standardDeviation: number
   gain: number
   gainStandardDeviation: number | null

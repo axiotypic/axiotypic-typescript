@@ -1,5 +1,6 @@
 import type { Replicate } from './bayesian/fit.ts'
 import type { Assumption } from './bayesian/generate.ts'
+import { validSeed } from './bayesian/philox.ts'
 import { summarizeSize, type Outcome, type Rules } from './bayesian/rates.ts'
 import { spreadError } from './precision.ts'
 
@@ -31,10 +32,7 @@ export function simulationProblems(input: SimulationPlan, sizes: readonly number
       sizes.length < 1 || sizes.length > 6 || sizes.some((n) => !Number.isInteger(n) || n < 2 || n > 1000)
         ? 'Enter one to six whole numbers from 2 to 1,000, separated by commas.'
         : undefined,
-    seed:
-      Number.isInteger(seed) && seed >= 0 && seed <= 2147483647
-        ? undefined
-        : 'Enter a whole number from 0 to 2,147,483,647.',
+    seed: validSeed(seed) ? undefined : 'Supply an exact unsigned 64-bit simulation seed.',
     studies:
       Number.isInteger(studies) && studies >= 20 && studies <= 10000
         ? undefined
