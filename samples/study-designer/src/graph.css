@@ -99,6 +99,7 @@
   pointer-events: none;
 }
 .vertex {
+  scroll-margin: 8px;
   cursor: grab;
   touch-action: none;
   color: #253f52;
@@ -162,6 +163,20 @@
 .edge {
   cursor: pointer;
   color: #647e92;
+}
+.shaft {
+  --normal-tip: url('#tip-normal');
+  --accent-tip: url('#tip-accent');
+  --bias-tip: url('#tip-bias');
+  marker-end: var(--normal-tip);
+}
+.shaft.short {
+  --normal-tip: url('#tip-normal-short');
+  --accent-tip: url('#tip-accent-short');
+  --bias-tip: url('#tip-bias-short');
+}
+.edge.accent .shaft {
+  marker-end: var(--accent-tip);
 }
 .edge .shaft,
 .network .preview {

@@ -1,5 +1,5 @@
 import { useSelector } from '@tanstack/react-form'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Forms } from './main.tsx'
 import { Icon } from './icon.tsx'
 import { edit, undo, redo, edgeKey, nodeKey, type Editor } from './editor.ts'
@@ -124,6 +124,12 @@ export function Causal({ form }: { form: Forms['causal'] }) {
     clear()
     form.setFieldValue('editor', (current) => ({ ...current, selection: '', group: null }))
   }
+
+  useLayoutEffect(() => {
+    const focused = document.activeElement
+    if (editor.group === 'move' && focused?.id === selection)
+      focused.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [editor, selection])
 
   useEffect(() => {
     function keydown(event: KeyboardEvent) {

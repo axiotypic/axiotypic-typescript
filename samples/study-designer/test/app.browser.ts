@@ -1,7 +1,7 @@
 import { chromium, firefox, webkit, type Browser, type Page } from 'playwright'
 import { beforeAll, describe, expect, test } from 'vitest'
 import { checkSimulation } from './simulation-checks.ts'
-import { checkEditor } from './editor-checks.ts'
+import { checkEditor, checkKeyboardScroll, checkShortArrow } from './editor-checks.ts'
 import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
 import { serveBuild, workerViolation } from './static-host.ts'
 import { checkPlanExample } from './run-example.ts'
@@ -178,6 +178,8 @@ describe.each([chromium, firefox, webkit].map((engine) => ({ engine, name: engin
     await page.getByRole('row', { name: /Planned/ }).waitFor()
     await checkPlanner(page)
   })
+  workflow('reconnects the nearer end of a short arrow', checkShortArrow)
+  workflow('keeps keyboard moves in view', checkKeyboardScroll)
   workflow('edits, saves and reopens a graph', async (page) => {
     await page.goto('/causal')
     await checkEditor(page)

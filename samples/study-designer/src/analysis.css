@@ -65,13 +65,13 @@
 .comparison .edge.accent:not([aria-describedby]) .shaft {
   stroke: #647e92;
   stroke-width: 1.8;
-  marker-end: url('#tip-normal');
+  marker-end: var(--normal-tip);
 }
 .comparison .edge[aria-describedby='effect-path'] {
   color: var(--accent);
 }
 .comparison .edge[aria-describedby='effect-path'] .shaft {
-  marker-end: url('#tip-accent');
+  marker-end: var(--accent-tip);
   stroke-width: 2.5;
 }
 .comparison .edge[aria-describedby='effect-path']:not([aria-pressed='true']):not(:focus-visible) .coefficient {
@@ -83,7 +83,7 @@
   color: #ae4a17;
 }
 .comparison .edge[aria-describedby='bias-path'] .shaft {
-  marker-end: url('#tip-bias');
+  marker-end: var(--bias-tip);
   stroke-width: 2.6;
   stroke-dasharray: 6 3;
 }

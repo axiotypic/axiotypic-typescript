@@ -54,21 +54,6 @@ export function AnalysisPage({ form, children }: { form: Forms['causal']; childr
         <span className="path-key" id="bias-path">
           Bias path
         </span>
-        <svg width="0" height="0" aria-hidden="true">
-          <defs>
-            <marker
-              id="tip-bias"
-              markerWidth="8"
-              markerHeight="8"
-              refX="5"
-              refY="4"
-              orient="auto"
-              markerUnits="userSpaceOnUse"
-            >
-              <path d="M0 0 L8 4 L0 8 Z" fill="#ae4a17" />
-            </marker>
-          </defs>
-        </svg>
       </div>
       <div id="selected-analysis" tabIndex={-1}>
         {result && view ? (

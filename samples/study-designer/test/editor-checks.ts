@@ -22,6 +22,72 @@ async function drag(page: Page, source: Locator, destination: Locator) {
   await page.mouse.up()
 }
 
+export async function checkShortArrow(page: Page) {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.goto('/causal')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Open').click()
+  await page
+    .getByRole('textbox', { name: /paste DAGitty/ })
+    .fill('dag { A [pos="0,0"] B [pos="1,0"] C [pos="2,1"] A -> B }')
+  await button('Open text').click()
+  const arrow = button('Arrow from A to B')
+  const target = button('Variable C').locator('rect')
+  await page.locator('#add-variable:focus').waitFor()
+  await arrow.press('Enter')
+  // Both handles can receive the same press. Use real pointer coordinates so
+  // Playwright does not wait for the handle painted on top to move out of the way.
+  async function reconnect(end: 'from' | 'to') {
+    await page.locator('.drawing').scrollIntoViewIfNeeded()
+    const a = await center(arrow.locator('[data-end="from"]'))
+    const b = await center(arrow.locator('[data-end="to"]'))
+    expect(b.x - a.x).toBeCloseTo(7)
+    const c = await center(target)
+    await page.mouse.move(end === 'from' ? a.x : b.x, a.y)
+    await page.mouse.down()
+    await page.mouse.move(c.x, c.y, { steps: 6 })
+    await page.mouse.up()
+    await button(end === 'from' ? 'Arrow from C to B' : 'Arrow from A to C').waitFor()
+    await button('Undo').click()
+    await arrow.locator('[data-end="from"]').waitFor()
+  }
+  await reconnect('from')
+  await reconnect('to')
+  await button('Variable A').click()
+  await arrow.locator('.coefficient').click()
+  expect(await arrow.getAttribute('aria-pressed')).toBe('true')
+}
+
+export async function checkKeyboardScroll(page: Page) {
+  await page.setViewportSize({ width: 360, height: 540 })
+  await page.goto('/causal')
+  await page.getByRole('button', { name: 'Open', exact: true }).click()
+  await page
+    .getByRole('textbox', { name: /paste DAGitty/ })
+    .fill('dag { A -> B -> C -> D -> E -> F -> G -> H -> I -> J }')
+  await page.getByRole('button', { name: 'Open text' }).click()
+  await page.locator('#add-variable:focus').waitFor()
+  const first = page.getByRole('button', { name: 'Variable A', exact: true })
+  await first.focus()
+  async function move(key: 'ArrowDown' | 'ArrowUp') {
+    // oxlint-disable-next-line no-await-in-loop -- Each key must move the variable from the previous position.
+    for (let i = 0; i < 10; i++) await page.keyboard.press('Shift+' + key)
+    await expect
+      .poll(() =>
+        first.evaluate((el, down) => {
+          const rect = el.getBoundingClientRect()
+          const diagram = el.closest('svg')?.getBoundingClientRect()
+          if (!diagram) return false
+          const gap = down ? diagram.bottom - rect.bottom : rect.top - diagram.top
+          return gap < 40 && document.activeElement === el && rect.top >= 0 && rect.bottom <= innerHeight
+        }, key === 'ArrowDown'),
+      )
+      .toBe(true)
+  }
+  await move('ArrowDown')
+  await move('ArrowUp')
+}
+
 export async function checkEditor(page: Page) {
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const field = (name: string) => page.getByLabel(name, { exact: true })

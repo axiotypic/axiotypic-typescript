@@ -24,7 +24,7 @@ interface Gesture {
   study: Study
 }
 
-function coordinates(event: PointerEvent<SVGSVGElement>) {
+function coordinates(event: PointerEvent<SVGSVGElement | SVGGElement>) {
   const transform = event.currentTarget.getScreenCTM()
   const point = new DOMPoint(event.clientX, event.clientY)
   return transform ? point.matrixTransform(transform.inverse()) : point
@@ -37,7 +37,7 @@ function role(study: Study, id: number) {
   return ''
 }
 
-const effectText = (value: number) => Number(value.toPrecision(3)).toString().replace('-', '−')
+const tips = { normal: '#647e92', accent: '#00796f', bias: '#ae4a17' }
 
 export function GraphCanvas({ study, readStudy, selection, source, select, move, connect, cancel, inspect }: Props) {
   const container = useRef<HTMLDivElement>(null)
@@ -164,20 +164,23 @@ export function GraphCanvas({ study, readStudy, selection, source, select, move,
         }}
       >
         <defs>
-          {['normal', 'accent'].map((kind) => (
-            <marker
-              key={kind}
-              id={'tip-' + kind}
-              markerWidth="8"
-              markerHeight="8"
-              refX="5"
-              refY="4"
-              orient="auto"
-              markerUnits="userSpaceOnUse"
-            >
-              <path d="M0 0 L8 4 L0 8 Z" fill={kind === 'accent' ? '#00796f' : '#647e92'} />
-            </marker>
-          ))}
+          {Object.entries(tips).flatMap(([kind, color]) =>
+            [8, 5].map((size) => (
+              <marker
+                key={kind + size}
+                id={'tip-' + kind + (size === 5 ? '-short' : '')}
+                markerWidth={size}
+                markerHeight={size}
+                viewBox="0 0 8 8"
+                refX="8"
+                refY="4"
+                orient="auto"
+                markerUnits="userSpaceOnUse"
+              >
+                <path d="M0 0 L8 4 L0 8 Z" fill={color} />
+              </marker>
+            )),
+          )}
         </defs>
         {current.arrows.map((arrow, i) => {
           const key = edgeKey(i)
@@ -203,27 +206,37 @@ export function GraphCanvas({ study, readStudy, selection, source, select, move,
                 {start} → {end}, effect {arrow.effect}
               </title>
               <path d={shape.path} fill="none" stroke="transparent" strokeWidth={18} />
-              <path d={shape.path} className="shaft" markerEnd={'url(#tip-' + (active ? 'accent' : 'normal') + ')'} />
+              <path d={shape.path} className={shape.short ? 'shaft short' : 'shaft'} />
               <g transform={'translate(' + shape.label.x + ' ' + shape.label.y + ')'}>
-                <rect className="coefficient" x="-22" y="-11" width="44" height="22" rx="7" />
-                <text y="4">{effectText(arrow.effect)}</text>
+                <rect
+                  className="coefficient"
+                  x={-shape.label.width / 2}
+                  y={-shape.label.height / 2}
+                  width={shape.label.width}
+                  height={shape.label.height}
+                  rx="7"
+                />
+                <text y="4">{shape.text}</text>
               </g>
-              {focused &&
-                [true, false].map((reverse) => {
-                  const point = reverse ? shape.start : shape.end
-                  return (
-                    <g
-                      key={String(reverse)}
-                      className="grip"
-                      data-end={reverse ? 'from' : 'to'}
-                      onPointerDown={(event) =>
-                        begin(event, { kind: 'link', old: arrow, id: reverse ? arrow.to : arrow.from, reverse }, key)
-                      }
-                    >
-                      <circle cx={point.x} cy={point.y} r="8" />
+              {focused && (
+                <g
+                  className="grip"
+                  onPointerDown={(event) => {
+                    // The hit areas can overlap. The head wins only an exact tie.
+                    const p = coordinates(event)
+                    const distance = (q: Point) => Math.hypot(q.x - p.x, q.y - p.y)
+                    const reverse = distance(shape.start) < distance(shape.end)
+                    begin(event, { kind: 'link', old: arrow, id: reverse ? arrow.to : arrow.from, reverse }, key)
+                  }}
+                >
+                  {[shape.start, shape.end].map((point, index) => (
+                    <g key={index} data-end={index === 0 ? 'from' : 'to'}>
+                      <circle cx={point.x} cy={point.y} r="8" opacity="0" />
+                      <circle cx={point.x} cy={point.y} r={shape.short ? 3 : 8} />
                     </g>
-                  )
-                })}
+                  ))}
+                </g>
+              )}
             </g>
           )
         })}
