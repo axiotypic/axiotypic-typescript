@@ -1,5 +1,5 @@
 import type { AdjustmentDiagnostic } from '@axiotypic/causal'
-import { adjust, toDag, variable, type Arrow, type Study } from './graph.ts'
+import { adjust, changeGraph, toDag, variable, type Arrow, type Study } from './graph.ts'
 import { linearModel, rounded, totalEffect } from './linear-model.ts'
 import { regressionTest } from './regression.ts'
 
@@ -39,11 +39,10 @@ export interface Remedy {
 // Keep the latest names and positions, including moves since the worker returned.
 export function applyRemedy(study: Study, remedy: Remedy) {
   return adjust(
-    {
-      ...study,
+    changeGraph(study, {
       variables: study.variables.map((v) => (remedy.measure.includes(v.id) ? { ...v, isMeasured: true } : v)),
       arrows: remedy.randomize ?? study.arrows,
-    },
+    }),
     remedy.choice.adjusted,
   )
 }
@@ -126,6 +125,7 @@ function comparisons(study: Complete) {
         variables: study.variables.map((v) => (measure.includes(v.id) ? { ...v, isMeasured: true } : v)),
       }
       const trial = comparisons(revised)
+      if (!model.problem && trial.impossible) return
       const best = trial.recommendedSets().map(trial.compare).toSorted(rank)[0]
       if (best?.valid) results.push({ measure, randomize, choice: best })
     }
@@ -174,7 +174,7 @@ function comparisons(study: Complete) {
       hasAllPredictions: predictions.isComplete,
     }
   }
-  return { compare, recommendedSets, analyzeAll }
+  return { compare, recommendedSets, analyzeAll, impossible: model.problem }
 }
 
 export function analyze(study: Study) {

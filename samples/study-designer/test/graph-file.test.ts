@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { readGraph, writeGraph } from '../src/graph-file.ts'
-import { tutoring } from '../src/graph.ts'
+import { frame } from '../src/drawing.ts'
+import { arrange, connect, removeVariable, tutoring } from '../src/graph.ts'
 
 test('the tutoring study survives a version 1 round trip', () => {
   const saved = writeGraph(tutoring)
@@ -88,4 +89,43 @@ test('names that the .NET reader keeps distinct stay distinct after import', () 
   const { study } = readGraph('dag { ' + names.map((name) => JSON.stringify(name)).join(' ') + ' }')
   expect(study.variables.map((v) => v.name)).toEqual(names)
   expect(readGraph(writeGraph(study)).study).toEqual(study)
+})
+
+test.each(['\u2028', '\u2029'])('reject an embedded Unicode line break %j', (separator) => {
+  expect(() => readGraph(writeGraph(tutoring).replaceAll('Score', 'Test' + separator + 'score'))).toThrow(/one line/)
+})
+
+function withHeight(token: string) {
+  return readGraph(writeGraph(tutoring).replace('"version": 1', '"version": 1, "lines": ' + token)).study
+}
+
+test('only save extra lines and limit them to the maximum graph height', () => {
+  for (const token of ['null', '-2147483648', '5']) expect(writeGraph(withHeight(token))).toBe(writeGraph(tutoring))
+  expect(JSON.parse(writeGraph(withHeight('7')))).toMatchObject({ lines: 7 })
+  expect(JSON.parse(writeGraph(withHeight('2147483647')))).toMatchObject({ lines: 15 })
+})
+
+test.each(['6.0', '6e0', '"6"', 'true', '-2147483649', '2147483648', '6, "lines": 7'])(
+  'reject an invalid lines field %s',
+  (token) => expect(() => withHeight(token)).toThrow(),
+)
+
+test('keep the drawing height after reversing an arrow or removing a variable until Arrange', () => {
+  const { study } = readGraph('dag { A -> B -> C -> D -> E -> F -> G -> H -> I -> J -> K -> L -> M -> N -> O }')
+  expect(writeGraph(study)).not.toContain('"lines"')
+  const middle = study.arrows[7]
+  if (!middle) throw new Error('Missing arrow.')
+  const reversed = connect(study, { ...middle, from: middle.to, to: middle.from }, middle)
+  expect(JSON.parse(writeGraph(reversed))).toMatchObject({ lines: 15 })
+  const shorter = removeVariable(study, 7)
+  const reopened = readGraph(writeGraph(shorter)).study
+  expect(frame(reopened, 600).height).toBe(frame(study, 600).height)
+  expect(writeGraph(arrange(reopened))).not.toContain('"lines"')
+  expect(frame(arrange(reopened), 600).height).toBeLessThan(frame(study, 600).height)
+})
+
+test('the eighth variable needs a sixth line even without arrows', () => {
+  const { study } = readGraph('dag { A B C D E F G H }')
+  expect(writeGraph(study)).not.toContain('"lines"')
+  expect(JSON.parse(writeGraph(removeVariable(study, 0)))).toMatchObject({ lines: 6 })
 })

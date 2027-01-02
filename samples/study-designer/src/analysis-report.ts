@@ -112,6 +112,12 @@ export function describeAnalysis(study: Study, result: Analysis) {
       size(choice),
     ]
   }
+  function rescales(r: Remedy) {
+    return r.randomize?.some(({ from, to, effect: revised }) => {
+      const original = study.arrows.find((a) => a.from === from && a.to === to)
+      return original && Math.abs(original.effect - revised) > 1e-6
+    })
+  }
   function remedy(r: Remedy) {
     return r.randomize ? 'Randomize ' + name(cause) : 'Measure ' + names(r.measure)
   }
@@ -131,6 +137,7 @@ export function describeAnalysis(study: Study, result: Analysis) {
     predictionNote,
     row,
     remedy,
+    rescales,
     note,
     headings: ['Adjust for', 'Validity', 'Estimate', 'Bias', 'Significant at ' + count(people), 'People for ' + target],
     predictions: result.predictions.map((p) => [name(p.first), name(p.second), names(p.given)]),
@@ -176,7 +183,10 @@ export function analysisReport(study: Study, result: Analysis) {
     addTable(view.headings, result.choices.map(view.row))
     if (result.remedies.length) {
       heading(2, 'Changes to the study')
-      paragraph('Each change gives a valid adjustment. Randomization can change the scale of the effects.')
+      paragraph(
+        'Each change gives a valid adjustment.' +
+          (result.remedies.some(view.rescales) ? ' Randomization changes the scale of the effects.' : ''),
+      )
       addTable(
         ['Change', 'Adjust for', 'Estimate', 'Power', 'People for ' + count(result.targetPercent) + '%'],
         result.remedies.map((r) => [

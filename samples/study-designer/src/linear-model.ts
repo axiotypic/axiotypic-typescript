@@ -50,7 +50,7 @@ export function totalEffect(order: number[], arrows: readonly Arrow[], cause: nu
   return effects.get(outcome) ?? 0
 }
 
-// Match .NET's rounding to the nearest even digit for rescaled effects and ranking ties.
+// Match .NET's rounding to the nearest even digit for ranking ties and unit conversions.
 export function rounded(value: number, scale: number) {
   const scaled = value * scale
   const lower = Math.floor(scaled)
@@ -94,10 +94,11 @@ export function linearModel(study: Study, order: number[]) {
     if (changed.problem) return null
     const sd = (id: number) => Math.sqrt(changed.get(id, id))
     // Randomization can change downstream variances. Express each arrow in the new units.
+    // Rounding each arrow separately can turn paths that cancel into a nonzero total effect.
     const arrows = remaining.map((a) => ({
       from: a.from,
       to: a.to,
-      effect: rounded((a.effect * sd(a.from)) / sd(a.to), 1e6),
+      effect: (a.effect * sd(a.from)) / sd(a.to),
     }))
     return arrows.every((a) => Math.abs(a.effect) <= 2) ? arrows : null
   }

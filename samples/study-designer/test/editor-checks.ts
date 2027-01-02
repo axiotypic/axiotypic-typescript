@@ -181,4 +181,24 @@ export async function checkEditor(page: Page) {
     targetPercent: 90,
     arrows: [{ from: 0, to: 2, effect: 0.2 }],
   })
+
+  await button('Open').click()
+  await paste.fill('dag { A -> B -> C -> D -> E -> F -> G -> H }')
+  await button('Open text').click()
+  const height = () =>
+    page.getByRole('group', { name: 'Study diagram' }).evaluate((svg) => svg.getBoundingClientRect().height)
+  const tall = await height()
+  await button('Arrow from D to E').click()
+  await button('Delete arrow').click()
+  expect(await height()).toBe(tall)
+  const tallDownload = page.waitForEvent('download')
+  await button('Save graph').click()
+  const tallFile = await readFile(await (await tallDownload).path(), 'utf8')
+  expect(JSON.parse(tallFile)).toMatchObject({ lines: 8 })
+  await button('Arrange').click()
+  expect(await height()).toBeLessThan(tall)
+  await button('Open').click()
+  await paste.fill(tallFile)
+  await button('Open text').click()
+  expect(await height()).toBe(tall)
 }

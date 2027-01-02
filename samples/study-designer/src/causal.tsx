@@ -10,6 +10,7 @@ import {
   arrange,
   arrowProblem,
   blank,
+  changeGraph,
   connect,
   defaultEffect,
   maxVariables,
@@ -104,7 +105,9 @@ export function Causal({ form }: { form: Forms['causal'] }) {
     const v = study.variables.find((item) => nodeKey(item.id) === key)
     const arrowIndex = study.arrows.findIndex((_, index) => edgeKey(index) === key)
     if (!v && arrowIndex < 0) return
-    const next = v ? removeVariable(study, v.id) : { ...study, arrows: study.arrows.filter((_, i) => i !== arrowIndex) }
+    const next = v
+      ? removeVariable(study, v.id)
+      : changeGraph(study, { arrows: study.arrows.filter((_, i) => i !== arrowIndex) })
     const neighbor = v ? (next.variables[study.variables.indexOf(v)] ?? next.variables.at(-1)) : undefined
     const old = study.arrows[arrowIndex]
     const after = neighbor ? nodeKey(neighbor.id) : old ? nodeKey(old.from) : ''
@@ -238,7 +241,11 @@ export function Causal({ form }: { form: Forms['causal'] }) {
               >
                 <Icon name="redo" />
               </button>
-              <button type="button" disabled={study.variables.length < 2} onClick={() => change(arrange(study))}>
+              <button
+                type="button"
+                disabled={study.variables.length < 2 && !study.lines}
+                onClick={() => change(arrange(study))}
+              >
                 <Icon name="arrange" />
                 Arrange
               </button>
