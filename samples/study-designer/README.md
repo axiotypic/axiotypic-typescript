@@ -67,8 +67,12 @@ reader rejects the field, choose **Arrange** before saving. This also moves the 
 Use **Open** to choose a UTF-8 file or paste JSON or [DAGitty text][causal]. The limit is 1,000,000 bytes.
 The reader rejects duplicate JSON keys, unknown fields and missing references. DAGitty stores no effects,
 so check the initial value of 0.2 on each arrow. The editor fits a complete set of positions to the canvas.
-If any are missing, it arranges the whole graph. With multiple exposures or outcomes, the editor uses the
-first declared variable in each role.
+If any are missing, it arranges the whole graph. If the file lists several causes or outcomes, the
+planner leaves each ambiguous choice open. Select one cause and one outcome to see results. The
+planner estimates the effect of one cause at a time.
+
+For example, if X is the only outcome and both X and W are marked as causes, the planner keeps X as
+the outcome and uses W as the cause. With another possible cause V, you choose between W and V.
 
 ## Run locally
 

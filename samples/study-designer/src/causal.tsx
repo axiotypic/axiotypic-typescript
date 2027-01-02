@@ -323,13 +323,13 @@ export function Causal({ form }: { form: Forms['causal'] }) {
                   <>
                     <VariablePicker
                       label="From"
-                      study={study}
+                      variables={study.variables}
                       value={endPoints.from}
                       onChange={(id) => endpoint('from', id)}
                     />
                     <VariablePicker
                       label="To"
-                      study={study}
+                      variables={study.variables}
                       value={endPoints.to}
                       onChange={(id) => endpoint('to', id)}
                     />

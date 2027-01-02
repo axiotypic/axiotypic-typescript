@@ -137,7 +137,7 @@ function readStudy(text: string): Study {
   }
 }
 
-function importDagitty(text: string): Study {
+function importDagitty(text: string) {
   const { graph, positions, treatments, outcomes, adjusted } = readDagitty(text)
   if (!graph.variables.length) throw new RangeError('The DAGitty graph is empty.')
   if (graph.variables.length > maxVariables) throw new RangeError('A graph can have up to 15 variables.')
@@ -150,6 +150,23 @@ function importDagitty(text: string): Study {
     return placed && point && span > 0 && Number.isFinite(span) ? (point[axis] - min) / span : 0.5
   }
   const idOf = (name: string) => graph.variables.indexOf(name)
+  const notes = ['DAGitty files have no effects. Each arrow starts at 0.2 until you change it.']
+  function endpoint(role: 'cause' | 'outcome', names: readonly string[], opposite: readonly string[]) {
+    // Reserve a sole endpoint before counting choices for the other role. If both
+    // roles have just the same variable, the usual distinctness check still applies.
+    const reserved = opposite.length === 1 ? opposite[0] : undefined
+    const choices = names.length > 1 ? names.filter((name) => name !== reserved) : names
+    if (choices.length < names.length) {
+      const other = role === 'cause' ? 'outcome' : 'cause'
+      notes.push(`The file marks ${reserved} as both cause and outcome. The planner used ${reserved} as the ${other}.`)
+    }
+    if (choices.length > 1) {
+      const candidates = new Intl.ListFormat('en-US').format(choices)
+      notes.push(`The possible ${role}s are ${candidates}. The planner uses one ${role} at a time.`)
+      if (role === 'cause') notes.push('It cannot estimate their joint effect.')
+    }
+    return choices.length === 1 && choices[0] !== undefined ? idOf(choices[0]) : null
+  }
   const study = {
     ...blank,
     variables: graph.variables.map((name, id) => ({
@@ -162,18 +179,19 @@ function importDagitty(text: string): Study {
     arrows: graph.variables.flatMap((name, from) =>
       graph.children(name).map((child) => ({ from, to: idOf(child), effect: defaultEffect })),
     ),
-    cause: treatments[0] ? idOf(treatments[0]) : null,
-    outcome: outcomes[0] ? idOf(outcomes[0]) : null,
+    cause: endpoint('cause', treatments, outcomes),
+    outcome: endpoint('outcome', outcomes, treatments),
     adjusted: adjusted.map(idOf),
   }
-  return placed ? study : arrange(study)
+  return { study: placed ? study : arrange(study), note: notes.join(' ') }
 }
 
 export function readGraph(text: string) {
   if (text.length > maxBytes || new TextEncoder().encode(text).length > maxBytes)
     throw new RangeError('The graph file exceeds 1,000,000 bytes.')
-  const json = text.trimStart().startsWith('{')
-  const raw = json ? readStudy(text) : importDagitty(text)
+  const { study: raw, note } = text.trimStart().startsWith('{')
+    ? { study: readStudy(text), note: null }
+    : importDagitty(text)
   if (raw.variables.length > maxVariables) throw new RangeError('A graph can have up to 15 variables.')
   const variables: Variable[] = raw.variables.map((v) => ({ ...v, name: trimName(v.name) }))
   const study = { ...raw, variables }
@@ -187,6 +205,6 @@ export function readGraph(text: string) {
   toDag(study)
   return {
     study: withLines(adjust(study, study.adjusted), study.lines ?? 0),
-    note: json ? null : 'DAGitty files have no effects. Each arrow starts at 0.2 until you change it.',
+    note,
   }
 }

@@ -160,6 +160,13 @@ export function removeVariable(study: Study, id: number): Study {
   })
 }
 
+export function missingEndpoint({ cause, outcome }: Study) {
+  if (cause === null && outcome === null) return 'Choose the cause and the outcome.'
+  if (cause === null) return 'Choose the cause.'
+  if (outcome === null) return 'Choose the outcome.'
+  return null
+}
+
 export function choose(study: Study, role: 'cause' | 'outcome', id: number | null): Study {
   if (id !== null) variable(study, id)
   const other = role === 'cause' ? 'outcome' : 'cause'
