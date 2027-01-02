@@ -85,7 +85,8 @@ test('the lists of differences name real cases', () => {
   expect([...ACCEPTED_HERE, ...REJECTED_HERE, ...NOT_ROUNDED_HERE].filter((name) => !names.has(name))).toEqual([])
 })
 
-test.each(cases.limits)('the limit: $name', ({ json, item, count, rejected }) => {
+// Each case builds and parses just over a million entries, including distinct names for the labels.
+test.each(cases.limits)('the limit: $name', { timeout: 30_000 }, ({ json, item, count, rejected }) => {
   const items = Array.from({ length: count }, (_, i) => item.replaceAll('#', String(i))).join(',')
   const read = (): unknown => readSeries(parseJson(json.replaceAll('$', () => items)))
   if (rejected === true) expect(read).toThrow(DataFrameFormatError)

@@ -62,7 +62,8 @@ function largestShown(size: number, sizes: Search) {
 // Scale each estimate to the planned spread. The area beyond the cutoff then gives the rejection probability.
 function estimates({ degreesOfFreedom, standardError }: PlannedTTestResult, gain: number, cutoff: number) {
   const statistic = new NoncentralStudentTDistribution(degreesOfFreedom, gain / standardError)
-  const density = (x: number) => statistic.density(x / standardError)
+  // Each unit on the t axis spans one standard error in points. Keep the area unchanged.
+  const density = (x: number) => statistic.density(x / standardError) / standardError
   // Between the two peaks both densities can round to zero for large studies.
   // Compare their logarithms while locating the peak, then plot the densities.
   const logDensity = (x: number) => statistic.logDensity(x / standardError)
@@ -97,11 +98,21 @@ function estimates({ degreesOfFreedom, standardError }: PlannedTTestResult, gain
   return values.toSorted((a, b) => a - b).map((x) => ({ x, y: density(x) }))
 }
 
-function plausibleGains(size: number, test: Pick<PlannedTTest, 'getPower'>, beliefs: NormalDistribution) {
+function plausibleGains(
+  size: number,
+  test: Pick<PlannedTTest, 'getPower'>,
+  beliefs: NormalDistribution,
+  powerRange: number,
+) {
   const reach = 3.4 * beliefs.standardDeviation
   const values = grid(beliefs.mean - reach, beliefs.mean + reach, 121)
-  if (beliefs.mean < reach && !values.includes(0)) values.push(0)
-  return values
+  if (beliefs.mean <= reach) {
+    // At zero there is no gain to find. Just above zero the chance starts at the test level.
+    values.push(0, Number.EPSILON * Math.min(reach, powerRange))
+    // Power can rise almost to one before the next point on a wide range of plausible gains.
+    if (powerRange < reach) values.push(...grid(0, powerRange, 61))
+  }
+  return [...new Set(values)]
     .toSorted((a, b) => a - b)
     .map((gain) => {
       const density = beliefs.density(gain)
@@ -166,7 +177,8 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
   const cutoff = planned.standardError * new StudentTDistribution(planned.degreesOfFreedom).upperQuantile(gainLevel)
   const smaller = create(standardDeviation * 0.8, alternative, level)
   const larger = create(standardDeviation * 1.2, alternative, level)
-  const largestGain = roundUp(Math.max(1.4 * gain, 1.5 * larger.findEffect(size, 0.95)))
+  const powerRange = 1.5 * larger.findEffect(size, 0.95)
+  const largestGain = roundUp(Math.max(1.4 * gain, powerRange))
   const byGain = grid(0, largestGain, 61).map((x) => ({
     gain: x,
     smaller: smaller.getPower(size, x),
@@ -187,7 +199,7 @@ export function planStudy(input: StudyInputs, saved?: SavedWork) {
     smallestGain: test.findEffect(size, target),
     powerWithSmallerSpread: smaller.getPower(size, gain),
     powerWithLargerSpread: larger.getPower(size, gain),
-    plausible: beliefs ? plausibleGains(size, success, beliefs) : [],
+    plausible: beliefs ? plausibleGains(size, success, beliefs, powerRange) : [],
     noGain: estimates(planned, 0, cutoff),
     expected: estimates(planned, gain, cutoff),
   }

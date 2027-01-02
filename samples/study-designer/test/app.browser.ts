@@ -1,5 +1,5 @@
 import { chromium, firefox, webkit, type Browser, type Page } from 'playwright'
-import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, test } from 'vitest'
 import { checkSimulation } from './simulation-checks.ts'
 import { checkEditor } from './editor-checks.ts'
 import { checkAnalysis, checkTransfer } from './analysis-checks.ts'
@@ -9,9 +9,7 @@ import { checkPlanExample } from './run-example.ts'
 let server: Awaited<ReturnType<typeof serveBuild>>
 beforeAll(async () => {
   server = await serveBuild()
-})
-afterAll(async () => {
-  await server.close()
+  return () => server.close()
 })
 
 test('serves only static files and routes without study data', async () => {
@@ -71,10 +69,8 @@ describe.each([chromium, firefox, webkit].map((engine) => ({ engine, name: engin
   let browser: Browser
   beforeAll(async () => {
     browser = await engine.launch()
+    return () => browser.close()
   }, 60_000)
-  afterAll(async () => {
-    await browser.close()
-  })
 
   async function verify(check: (page: Page) => Promise<void>) {
     const context = await browser.newContext({ baseURL: server.baseURL, serviceWorkers: 'block' })

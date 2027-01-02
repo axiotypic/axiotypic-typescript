@@ -16,8 +16,12 @@ const goals = [
   ['uncertainNarrowClaims', 'Narrow interval and claim across plausible gains'],
 ] as const
 
-function rateText(rate: Rate) {
-  return rate.lowest === rate.highest ? percent(rate.lowest) : percent(rate.lowest) + ' to ' + percent(rate.highest)
+// At the limit of 10,000 studies, one missing answer changes a rate by 0.01 percentage points.
+const ratePercent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2 })
+
+function rateText({ lowest, highest }: Rate) {
+  const low = ratePercent.format(lowest)
+  return lowest === highest ? low : low + ' to ' + ratePercent.format(highest)
 }
 
 function cell(row: Completed, key: (typeof goals)[number][0] | 'withoutAnswer') {

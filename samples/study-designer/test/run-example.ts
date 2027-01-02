@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import type { Page } from 'playwright'
 import { build } from 'vite'
 import { expect } from 'vitest'
+import { packageCommand } from '../../../eng/workspace.ts'
 import { count, percent, points } from '../src/summary.ts'
 
 // Use the same paths as a user saving example.mts in the sample, in a disposable directory.
@@ -13,25 +14,22 @@ async function compile(source: string, browser: boolean) {
   try {
     symlinkSync(fileURLToPath(new URL('../src', import.meta.url)), join(cwd, 'src'), 'junction')
     writeFileSync(join(cwd, 'example.mts'), source)
-    execFileSync(
-      'pnpm',
-      [
-        'exec',
-        'tsc',
-        '--ignoreConfig',
-        '--strict',
-        '--skipLibCheck',
-        '--module',
-        'nodenext',
-        '--target',
-        'es2024',
-        '--rewriteRelativeImportExtensions',
-        '--outDir',
-        'build',
-        'example.mts',
-      ],
-      { cwd, stdio: 'inherit' },
-    )
+    const args = [
+      'exec',
+      'tsc',
+      '--ignoreConfig',
+      '--strict',
+      '--skipLibCheck',
+      '--module',
+      'nodenext',
+      '--target',
+      'es2024',
+      '--rewriteRelativeImportExtensions',
+      '--outDir',
+      'build',
+      'example.mts',
+    ]
+    execFileSync(...packageCommand('pnpm', args), { cwd, stdio: 'inherit' })
     const entry = join(cwd, 'build/example.mjs')
     // Keep the graph report as text and capture the planner's two objects without rounding.
     const run = `

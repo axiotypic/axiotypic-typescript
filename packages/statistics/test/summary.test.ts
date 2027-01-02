@@ -101,6 +101,10 @@ describe('summarize', () => {
     expect(summarize(new Set(values))).toEqual(summarize(values))
     expect(summarize(Float32Array.from(values))).toEqual(summarize(values))
     expect(values).toEqual([3, 1, 2])
+    const typed = Float64Array.from(values)
+    expect(getQuantile(typed, 0.5)).toBe(2)
+    expect(summarize(typed).mean).toBe(2)
+    expect([...typed]).toEqual(values)
   })
 
   test('rejects a sample without values', () => {
@@ -147,7 +151,7 @@ describe('getQuantile', () => {
     )
   })
 
-  test.each([-0.1, 1.1, NaN])('rejects a probability of %s', (probability) => {
+  test.each([-0.1, 1.1, NaN, '0.5' as unknown as number])('rejects a probability of %s', (probability) => {
     expect(() => getQuantile([1, 2], probability)).toThrow(RangeError)
   })
 })

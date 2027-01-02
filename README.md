@@ -1,8 +1,8 @@
 # axiotypic-typescript
 
-Open-source TypeScript libraries for browsers and Node.js. They give the same results as the .NET libraries in
-[axiotypic-dotnet](https://github.com/axiotypic/axiotypic-dotnet), so that an app and its server can share data and
-calculations.
+Open-source TypeScript libraries for browsers and Node.js. The tests compare results with
+[axiotypic-dotnet](https://github.com/axiotypic/axiotypic-dotnet) so an app and its server can share data and
+calculations. Each package's README describes any known differences.
 
 | Package | What it does |
 | --- | --- |
@@ -18,7 +18,7 @@ The packages have not reached version 1.0.0, so a new release can change an API.
 ## Try Study Designer
 
 [Study Designer](samples/study-designer/README.md) is a React and TanStack sample that runs in the browser.
-Compare sizes for detecting a gain, allow for uncertainty and edit causal graphs that the Windows app can open.
+Compare study sizes, simulate Bayesian decisions and edit causal graphs that the Windows app can open.
 
 ## Install a package
 
@@ -39,16 +39,16 @@ All packages share one version. If you use several, give them all the same versi
 
 ### A new release with pnpm
 
-From version 11, pnpm [waits a day](https://pnpm.io/settings/dependency-resolution#minimumreleaseage) before it takes a
-new release, because a harmful one is usually found by then. During that day, `pnpm add` can install the release before
-it. To use a new release of these packages at once, leave them out of the wait in `pnpm-workspace.yaml`:
+If pnpm [waits a day](https://pnpm.io/settings/dependency-resolution#minimumreleaseage) before it takes a new release,
+`pnpm add` can install the previous release during that day. To skip the wait for these packages, add this setting
+to `pnpm-workspace.yaml`:
 
 ```yaml
 minimumReleaseAgeExclude:
   - '@axiotypic/*'
 ```
 
-This also gives up that protection for these packages.
+This applies to every release in the `@axiotypic` scope.
 
 ## What the packages need
 

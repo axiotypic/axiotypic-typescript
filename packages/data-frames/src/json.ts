@@ -27,8 +27,7 @@ export type JsonValue =
 const DECIMAL_TAG = /^(?:na_)?decimal$/i
 const INT64_TAG = /^(?:na_)?u?int64$/i
 
-// Text without any of these holds nothing that JSON.parse would change: 16 digits in a row that make a whole number,
-// a decimal tag, or an escape that could hide a tag.
+// Check for a potentially unsafe integer, a decimal tag or an escape that could hide a tag.
 const NEEDS_EXACT = /(?:^|[[,:\s])-?\d{16,}\s*(?:$|[,\]}])|"(?:na_)?decimal"|\\u00/i
 
 // A large whole number can also have a fraction or an exponent. That matters only beside a tag for 64-bit whole numbers.
@@ -36,9 +35,9 @@ const HAS_INT64 = /"(?:na_)?u?int64"/i
 const MAY_BE_LARGE = /\d{16}\.|\d[eE]/
 
 /**
- * Parses JSON as `JSON.parse` does, except for numbers that a JavaScript number can't hold:
+ * Parses JSON as `JSON.parse` does, with these exceptions:
  *
- * - A whole number beyond `Number.MAX_SAFE_INTEGER` becomes a `bigint`.
+ * - An integer outside the safe range becomes a `bigint` if it has no decimal point or exponent.
  * - In an object whose `d` is `"decimal"` or `"na_decimal"`, each number inside its `v` becomes a {@link JsonNumber}. The
  *   `d` must come first, as it does in a data frame.
  * - In the same way, where `d` is a type of 64-bit whole number, a number beyond `Number.MAX_SAFE_INTEGER` that has a

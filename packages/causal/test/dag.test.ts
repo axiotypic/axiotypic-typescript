@@ -34,6 +34,15 @@ test('rejects invalid declarations and arguments', () => {
   expect(() => effect.checkAdjustment(['unknown'])).toThrow(RangeError)
 })
 
+test('rejects an empty slot in either list of declarations', () => {
+  const variables = ['T']
+  variables[2] = 'Y'
+  const arrows = [{ from: 'T', to: 'Y' }]
+  arrows.length = 2
+  expect(() => new Dag(variables, [])).toThrow(RangeError)
+  expect(() => new Dag(['T', 'Y'], arrows)).toThrow(RangeError)
+})
+
 test('blank names follow the Unicode whitespace definition used by .NET', () => {
   // JavaScript trim() leaves the next-line character and removes the byte order mark.
   expect(() => new Dag(['\u0085'], [])).toThrow(RangeError)

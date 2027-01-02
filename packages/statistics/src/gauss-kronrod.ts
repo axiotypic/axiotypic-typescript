@@ -36,7 +36,7 @@ function integratePart(f: (x: number) => number, a: number, b: number) {
   return { a, b, value: half * fine, error: half * error }
 }
 
-/** Integrate a probability over [0, 1]. Split the interval with the largest estimated error first. */
+/** Integrate a weighted probability over [0, 1]. Split the interval with the largest estimated error first. */
 export function averageProbability(f: (x: number) => number, breakpoints: number[]): number {
   const interior = new Set(breakpoints.filter((x) => x > 0 && x < 1))
   const parts: ReturnType<typeof integratePart>[] = []

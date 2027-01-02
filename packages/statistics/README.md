@@ -1,8 +1,8 @@
 # @axiotypic/statistics
 
 Summarizes readings, fits straight lines, estimates growth rates and plans t-tests. It also calculates with the
-normal, Student t, noncentral t, beta and gamma distributions. The results are those of
-[Axiotypic.Statistics](https://github.com/axiotypic/axiotypic-dotnet), the .NET library, and match it closely. The
+normal, Student t, noncentral t, beta and gamma distributions. The results closely match those of
+[Axiotypic.Statistics](https://github.com/axiotypic/axiotypic-dotnet), the .NET library. The
 package has no dependencies.
 
 ```ts
@@ -27,7 +27,8 @@ line.getSlopeInterval() // From 0.0401 to 0.125, at 95%
 | --- | --- |
 | `count` | The number of values, which includes the missing ones |
 | `mean` | The sum over the count |
-| `variance`, `standardDeviation` | Those of a sample, which divide by one less than the count |
+| `variance` | The sum of squared distances from the mean divided by one less than the count |
+| `standardDeviation` | The square root of the variance |
 | `minimum`, `maximum` | The smallest and the largest value |
 | `lowerQuartile`, `median`, `upperQuartile` | The quantiles at 0.25, 0.5 and 0.75 |
 
@@ -115,7 +116,7 @@ A missing value is `null` or `NaN`. This package doesn't leave it out for you, b
 | Different numbers of `x` and `y`, or of gains and times | A `RangeError` |
 | A growth rate with fewer than two gains | A `RangeError` |
 | A growth rate where every gain is 0 | A rate of 0, with `NaN` for everything but the `degreesOfFreedom` |
-| A gain that is missing, negative or not a whole number | A `RangeError` |
+| A gain that is missing, negative, above `Number.MAX_SAFE_INTEGER` or not a whole number | A `RangeError` |
 | A time that is missing, infinite, negative or 0 | A `RangeError` |
 
 To leave out missing values, filter them first. For a line, take out the whole point. For a growth rate, take out the
@@ -250,8 +251,8 @@ Each one has its `mean`, `variance`, `standardDeviation`, `minimum` and `maximum
 For a small probability above a value, use `upperProbability` and `upperQuantile`. `1 - cumulativeProbability(x)` loses
 digits, and can be 0. Where a density or a probability is itself too small for a number, use its logarithm.
 
-An argument of a distribution that is `NaN` gives `NaN`. A parameter, probability or level that isn't valid throws a
-`RangeError`. The message never contains the value.
+Distribution methods return `NaN` for an argument of `NaN`, except that `getInterval` requires a level strictly
+between 0 and 1. Invalid parameters, probabilities or levels throw a `RangeError`. The message never contains the value.
 
 ### Power of a t-test
 
@@ -274,8 +275,9 @@ for the fact that the test estimates the standard deviation from the samples.
 
 ## Accuracy
 
-Each number in a summary, for a line or for a growth rate is the exact result, rounded once to the nearest `number`. The
-ends of an interval also depend on the t distribution, with the errors below. The tests compare summaries and lines with
+Summaries and lines use exact sums and products and round the results to the nearest `number`. Growth rates use exact
+totals and keep 128 extra bits in the sum for dispersion. The ends of a confidence interval also depend on the t
+distribution, with the errors below. The tests compare summaries and lines with
 the certified results of [NIST](https://www.itl.nist.gov/div898/strd/), with SciPy, and with results recorded from .NET.
 They compare growth rates with the `quasipoisson` family of `glm` in R.
 
@@ -300,13 +302,14 @@ In 7,000 random cases, with parameters over the whole of each range, no relative
 | Quantile | 3e-13 | 3e-13 |
 
 For the normal distribution, none was larger than 1e-15. A quantile is least accurate where the probability hardly
-changes with the value, such as with 0.01 degrees of freedom.
+changes with the value, such as with 0.01 degrees of freedom. The search for a positive quantile stops at
+`2 ** -1022`, so a smaller beta or gamma quantile can give 0.
 
 ## Size
 
-After minification and gzip, `summarize` alone adds 1.1 KB to an app, `StudentTDistribution` 4.2 KB and
-`NoncentralStudentTDistribution` 5.8 KB. Each of `fitLine` and `estimateGrowthRate` adds 5.2 KB because its
-intervals need the central t distribution. `PlannedTTest` adds 9.3 KB. The whole package adds 11.5 KB.
+After minification with Vite and compression with gzip, `summarize` alone takes about 1.1 KB, `StudentTDistribution`
+4.3 KB and `NoncentralStudentTDistribution` 5.8 KB. Each of `fitLine` and `estimateGrowthRate` takes 5.3 KB because
+its intervals need the central t distribution. `PlannedTTest` takes 9.4 KB. The whole package takes 11.6 KB.
 
 ## Differences from .NET
 

@@ -100,6 +100,29 @@ describe('createLabelLookup', () => {
     expect(getLabel('2024-02-29T09:30:00+00:00')).toBeUndefined()
   })
 
+  test('distinguishes dates even when the time is omitted', () => {
+    const labels = new Map([['2024-02-29', 'Start']])
+    const getLabel = createLabelLookup({ type: 'datetime', values: [], labels })
+    expect(getLabel('2024-02-28T24:00')).toBe('Start')
+    expect(getLabel('2024-03-01')).toBeUndefined()
+  })
+
+  test('compares values in a plain series as it would after reading the series', () => {
+    const times = new Map([['2024-02-29T09:30:00.100+01:00', 'Start']])
+    const timeLabel = createLabelLookup({ type: 'datetimeoffset', values: [], labels: times })
+    expect(timeLabel('2024-02-29T08:30:00.1Z')).toBe('Start')
+    expect(timeLabel('2024-02-29T08:30:00.1000001Z')).toBeUndefined()
+    const decimals = new Map([
+      ['5e-1', 'Half'],
+      ['-0.0', 'Zero'],
+    ])
+    const decimalLabel = createLabelLookup({ type: 'decimal', values: [], labels: decimals })
+    expect(decimalLabel('0.50')).toBe('Half')
+    expect(decimalLabel('0')).toBe('Zero')
+    const missing = new Map([[null, 'Missing']])
+    expect(createLabelLookup({ type: 'na_float32', values: [], labels: missing })(NaN)).toBe('Missing')
+  })
+
   test('finds the label of a missing value, and none in a series without labels', () => {
     expect(createLabelLookup({ type: 'na_int32', values: [], labels: new Map([[null, 'Unknown']]) })(null)).toBe(
       'Unknown',
@@ -134,6 +157,14 @@ test('a check of the type narrows a series', () => {
 })
 
 describe('writing', () => {
+  test('checks an empty category list before omitting it', () => {
+    const categories = { values: [], ordered: false }
+    expect(() => writeSeries({ type: 'int32', values: [1], categories })).toThrow(DataFrameFormatError)
+    expect(writeSeries({ type: 'na_int32', values: [null], categories })).toEqual({
+      vec: { d: 'na_int32', l: 1, v: [null] },
+    })
+  })
+
   test.each<[string, Series]>([
     ['a value outside the type', { type: 'uint8', values: [256] }],
     ['a fraction in a whole-number type', { type: 'int32', values: [1.5] }],

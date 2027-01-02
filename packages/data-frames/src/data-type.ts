@@ -50,8 +50,8 @@ export interface Codec {
   read(json: unknown): Value | undefined
   /** Gets the JSON of a value. {@link Codec.read} then says whether it is valid. */
   write(value: Value): JsonValue
-  /** Gets a key that is the same for the values that .NET takes to be equal, such as the decimals `1.0` and `1.00`. */
-  key(value: Value): unknown
+  /** Supply a key only when a Map would distinguish equal values, such as the decimals `1.0` and `1.00`. */
+  readonly key?: ((value: Value) => unknown) | undefined
 }
 
 interface BaseCodec extends Codec {
@@ -105,7 +105,6 @@ function integer(minimum: number, maximum: number): BaseCodec {
         ? (json as number) + 0 // -0 becomes 0
         : undefined,
     write: itself,
-    key: itself,
   }
 }
 
@@ -120,7 +119,6 @@ function bigInteger(minimum: bigint, maximum: bigint): BaseCodec {
       return typeof value === 'bigint' && value >= minimum && value <= maximum ? value : undefined
     },
     write: itself,
-    key: itself,
   }
 }
 
@@ -244,7 +242,7 @@ function isDay(text: string): boolean {
 }
 
 function textWhere(isValid: (json: string) => boolean): Codec {
-  return { read: (json) => (typeof json === 'string' && isValid(json) ? json : undefined), write: itself, key: itself }
+  return { read: (json) => (typeof json === 'string' && isValid(json) ? json : undefined), write: itself }
 }
 
 const CODECS: Record<keyof DataTypeValues, BaseCodec> = {
@@ -264,7 +262,7 @@ const CODECS: Record<keyof DataTypeValues, BaseCodec> = {
   datetime: dateTime,
   datetimeoffset: dateTimeOffset,
   date: textWhere((json) => /^\d{4}-\d\d-\d\d$/.test(json) && isDay(json)),
-  bool: { read: (json) => (typeof json === 'boolean' ? json : undefined), write: itself, key: itself },
+  bool: { read: (json) => (typeof json === 'boolean' ? json : undefined), write: itself },
   char: textWhere((json) => json.length === 1 && json.isWellFormed()),
   string: textWhere((json) => json.isWellFormed()),
 }
@@ -277,6 +275,7 @@ export function codecFor(type: string): Codec | undefined {
   if (!isBaseType(base)) return undefined
   const codec = CODECS[base]
   if (base === type) return codec
+  const { key } = codec
   return {
     read(json) {
       if (json === null) return null
@@ -285,7 +284,7 @@ export function codecFor(type: string): Codec | undefined {
       return value === codec.reserved ? undefined : value
     },
     write: (value) => (value === null || Number.isNaN(value) ? null : codec.write(value)),
-    key: (value) => (value === null ? null : codec.key(value)),
+    key: key && ((value) => (value === null ? null : key(value))),
   }
 }
 

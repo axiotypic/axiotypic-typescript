@@ -1,11 +1,15 @@
-import { expect, test } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
 import reference from '../../../test-data/recorded/study-designer.json' with { type: 'json' }
 import { defaults, problems, readInputs } from '../src/inputs.ts'
-import { planStudy } from '../src/planner.ts'
+import { planStudy, type StudyPlan } from '../src/planner.ts'
 import { report } from '../src/report.ts'
 import { describePlan } from '../src/summary.ts'
 
 const example = readInputs({ ...defaults, gain: '5' })
+let examplePlan: StudyPlan
+beforeAll(() => {
+  examplePlan = planStudy(example)
+})
 
 test.each(reference.plans.filter((p) => p.alternative !== 'Less' && p.largestSize === 1_000_000))(
   'matches the .NET $design plan for $alternative at $level and target $target',
@@ -30,7 +34,7 @@ test.each(reference.plans.filter((p) => p.alternative !== 'Less' && p.largestSiz
 )
 
 test('the 64 and 148 per group results and the chart agree with both reports', () => {
-  const plan = planStudy(example)
+  const plan = examplePlan
   const { markdown, html } = report(plan)
   expect(markdown).toContain('| 64 | 80.1% | 66.7% |')
   expect(html).toContain('<tr><td>64</td><td>80.1%</td><td>66.7%</td></tr>')
@@ -43,15 +47,36 @@ test('the 64 and 148 per group results and the chart agree with both reports', (
   expect(plan.bySize.at(-1)?.size).toBe(200)
   expect(plan.expected.some((p) => p.x === plan.cutoff)).toBe(true)
   expect(plan.plausible.some((p) => p.gain === 0)).toBe(true)
-  let area = 0
-  for (const [i, point] of plan.plausible.entries()) {
-    const previous = plan.plausible[i - 1]
+  checkFoundArea(plan)
+})
+
+test('the chart shows the rise in power even when it fits between two plausible gains', () => {
+  checkFoundArea(planStudy({ ...example, size: 100_000, gain: 0.05, gainStandardDeviation: 100 }))
+})
+
+function area(points: { x: number; y: number }[]) {
+  let total = 0
+  for (const [i, point] of points.entries()) {
+    const previous = points[i - 1]
+    if (previous) total += ((point.x - previous.x) * (point.y + previous.y)) / 2
+  }
+  return total
+}
+
+test('the areas above the cutoff match the test level and power in score units', () => {
+  const { noGain, expected, cutoff, planned } = examplePlan
+  expect(area(noGain.filter((p) => p.x >= cutoff))).toBeCloseTo(example.level, 3)
+  expect(area(expected.filter((p) => p.x >= cutoff))).toBeCloseTo(planned.power, 3)
+})
+
+function checkFoundArea(plan: StudyPlan) {
+  for (const point of plan.plausible) {
     expect(point.found).toBeLessThanOrEqual(point.density)
     if (point.gain <= 0) expect(point.found).toBe(0)
-    if (previous) area += ((point.gain - previous.gain) * (point.found + previous.found)) / 2
   }
-  expect(Math.abs(area - (plan.assurance ?? NaN))).toBeLessThan(0.001)
-})
+  const found = area(plan.plausible.map((point) => ({ x: point.gain, y: point.found })))
+  expect(Math.abs(found - (plan.assurance ?? NaN))).toBeLessThan(0.001)
+}
 
 test('the ceiling and the search limit have different explanations', () => {
   const impossible = planStudy({ ...example, target: 0.98 })
@@ -64,17 +89,22 @@ test('the ceiling and the search limit have different explanations', () => {
   for (const text of Object.values(report(tiny))) expect(text).toContain('The search stopped at 1,000,000')
 })
 
-test('only a change in planned size preserves the search, even across a worker message', () => {
-  const plan = planStudy(example)
-  const saved = structuredClone({ sizes: plan.sizes, bySize: plan.bySize })
+test('a small size change preserves the search and chart across a worker message', () => {
+  const saved = structuredClone({ sizes: examplePlan.sizes, bySize: examplePlan.bySize })
   const next = planStudy({ ...example, size: 65 }, saved)
   expect(next.sizes).toBe(saved.sizes)
   expect(next.bySize).toBe(saved.bySize)
-  expect(next.planned.power).toBeGreaterThan(plan.planned.power)
-  const larger = planStudy({ ...example, size: 400 }, saved)
-  expect(larger.sizes).toBe(saved.sizes)
+  expect(next.planned.power).toBeGreaterThan(examplePlan.planned.power)
+})
+
+test('a size beyond the chart keeps the search but extends the chart', () => {
+  const larger = planStudy({ ...example, size: 400 }, examplePlan)
+  expect(larger.sizes).toBe(examplePlan.sizes)
   expect(larger.bySize.at(-1)?.size).toBeGreaterThanOrEqual(400)
-  const updated = planStudy({ ...example, target: 0.9 }, saved)
+})
+
+test('a new target requires a new search', () => {
+  const updated = planStudy({ ...example, target: 0.9 }, examplePlan)
   expect(updated.sizes.assurance?.size).toBe(651)
 })
 

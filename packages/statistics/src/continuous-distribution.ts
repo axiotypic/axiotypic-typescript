@@ -92,8 +92,10 @@ export abstract class ContinuousDistribution {
    */
   probabilityBetween(lower: number, upper: number): number {
     if (upper < lower) throw new RangeError('The upper value must not be below the lower one.')
-    const [below, notBelow] = [this.cumulativeProbability(lower), this.upperProbability(lower)]
-    const [notAbove, above] = [this.cumulativeProbability(upper), this.upperProbability(upper)]
+    if (Number.isNaN(lower) || Number.isNaN(upper)) return NaN
+    if (lower === upper) return 0
+    const [below, notBelow] = probabilities(this.getTail(lower))
+    const [notAbove, above] = probabilities(this.getTail(upper))
     const probability = notBelow < below ? notBelow - above : notAbove < above ? notAbove - below : 1 - below - above
     // Rounding can put two tails that are nearly equal in the wrong order.
     return Math.max(probability, 0)
@@ -154,11 +156,19 @@ export abstract class ContinuousDistribution {
   }
 
   #getAnyQuantile(probability: number, isUpper: boolean): number {
-    if (probability < 0 || probability > 1) throw new RangeError('The probability must be from 0 to 1.')
     if (Number.isNaN(probability)) return NaN
+    requireProbability(probability)
+    if (probability === 0) return isUpper ? this.maximum : this.minimum
+    if (probability === 1) return isUpper ? this.minimum : this.maximum
     // 1 - p is exact for a p over 0.5.
     return probability <= 0.5 ? this.getQuantile(probability, isUpper) : this.getQuantile(1 - probability, !isUpper)
   }
+}
+
+/** Both sides of a value from a single evaluation of the tail. */
+function probabilities({ isUpper, exponent, factor }: Tail): readonly [lower: number, upper: number] {
+  const p = scaledExp(exponent, factor)
+  return isUpper ? [1 - p, p] : [p, 1 - p]
 }
 
 /** Gets the natural logarithm of the probability on one side of a value, from the tail on either side. */
@@ -218,9 +228,16 @@ export function solvePositive(
   }
 }
 
+/** Validates a sample or distribution probability before interpolation or iteration. */
+export function requireProbability(probability: number): void {
+  if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
+    throw new RangeError('The probability must be from 0 to 1.')
+  }
+}
+
 /** Gets the level of an interval that is valid. */
 export function requireLevel(level: number): number {
-  if (level > 0 && level < 1) return level
+  if (Number.isFinite(level) && level > 0 && level < 1) return level
   throw new RangeError('The level must be between 0 and 1, and neither of them.')
 }
 

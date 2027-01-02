@@ -73,3 +73,19 @@ test('a stopped report shows the possible rates, outer intervals and studies wit
     expect(report).toContain('Prior')
   }
 })
+
+test('one missing answer still changes the reported range at 10,000 studies', () => {
+  const { request } = readSimulation({ ...values, sizes: '50', studies: '10000', uncertain: false })
+  if (!request) throw new Error('Expected a valid plan.')
+  const zero = Array.from({ length: 10000 }, () => ({ truth: 0, answer: { probability: 0, width: 5 } }))
+  const fixed = Array.from({ length: 10000 }, (_, i) => ({
+    truth: 5,
+    answer: i === 5000 ? null : { probability: i < 5000 ? 1 : 0, width: 5 },
+  }))
+  const row = summarizeSize(50, request.plan, { zero, fixed, uncertain: null })
+  const state = { finished: [row], studiesPerSize: 20000, running: null, finishedStudies: 0, isStopped: false }
+  expect(describeSimulation(request, state).metrics[0]?.[1]).toBe('50% to 50.01%')
+  for (const report of Object.values(simulationReport(request, state))) {
+    expect(report).toContain('50% to 50.01%')
+  }
+})

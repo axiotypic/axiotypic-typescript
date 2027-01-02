@@ -55,6 +55,21 @@ test('the highlighted arrows separate bias from direct and indirect effects', ()
   expect(analyze(adjust(tutoring, [0, 1, 6])).current.finds).toBeCloseTo(0.12826578188903345, 12)
 })
 
+test('identical regressions keep the adjustment decision and the degrees of freedom of each choice', () => {
+  const study = replace(replace(graph('A -> T A -> Y T -> Y B C'), 2, 0, 0), 2, 1, 0)
+  const result = analyze(study)
+  const find = (ids: number[]) => result.choices.find((choice) => choice.adjusted.join() === ids.join())
+  const valid = find([2])
+  const invalid = find([3])
+  expect(valid?.finds).toBe(invalid?.finds)
+  expect(valid?.spread).toBe(invalid?.spread)
+  expect(valid?.peopleNeeded).toBeGreaterThan(0)
+  expect(invalid?.peopleNeeded).toBeNull()
+  expect(invalid?.faults[0]?.code).toBe('OpenBackDoor')
+  expect(find([2, 3])?.power).toBeLessThan(valid?.power ?? NaN)
+  expect(find([2, 3])?.power).toBe(find([2, 4])?.power)
+})
+
 test('a negative effect has the same power and required size as a positive one', () => {
   const study = graph('T -> Y')
   const down = analyze(replace(study, 0, 1, -0.3))

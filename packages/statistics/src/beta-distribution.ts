@@ -83,8 +83,6 @@ export class BetaDistribution extends ContinuousDistribution {
 
   /** @internal */
   protected getQuantile(probability: number, isUpper: boolean): number {
-    if (probability === 0) return isUpper ? 1 : 0
-
     // Close to 1, the distance from 1 has more digits than the value. Find the smaller of the two.
     const isAboveHalf = isUpper
       ? probability < this.upperProbability(0.5)

@@ -6,14 +6,16 @@ problem, follow the [security policy](SECURITY.md) instead.
 
 ## Set up
 
-Install [Node.js](https://nodejs.org) 26 and [pnpm](https://pnpm.io/installation), then:
+Install [Node.js](https://nodejs.org) 26 and the [pnpm](https://pnpm.io/installation) version named in the
+`packageManager` field of [package.json](package.json). Run these commands at the repository root.
 
 ```shell
-pnpm install
+pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` does what CI does, except for the browsers. The parts are:
+`pnpm check` runs the build, lint, Node.js tests and package checks. CI also runs browser tests and checks the shared
+standards.
 
 | Command | What it does |
 | --- | --- |
@@ -79,7 +81,7 @@ Every package shares one version, which follows [Semantic Versioning](https://se
 change or a feature raises the second number, and a fix raises the third. A version that people should try before it is
 final ends in `-preview.1` or `-rc.1`, and so on.
 
-Before the first release, an owner of the repository sets up these:
+The release workflow needs two repository settings:
 
 - A ruleset for tags that match `v*`, which lets only maintainers create, move or delete one. The tag starts the release,
   so without this anyone who can push could publish.
@@ -94,5 +96,6 @@ For each release:
    release.
 4. Describe each breaking change in the release notes, and say how to update code.
 
-`pnpm add` without a version installs the last full release, once that is a day old. It installs a preview only for
-`@preview`. If the workflow fails part of the way, run its failed jobs again. It leaves alone what the feed already has.
+The workflow tags full releases as `latest` and previews and release candidates as `preview`. To install a preview, use
+`@preview` or give the exact version. If the workflow fails part of the way, run its failed jobs again. It skips versions
+already on the feed.

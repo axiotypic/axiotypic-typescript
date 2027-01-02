@@ -193,9 +193,15 @@ describe('an error in', () => {
   test.each([
     ['UnknownFormat', '"__metadata__":{"axiotypic":"1"},', ''],
     ['UnknownVersion', '"axiotypic":"1"', '"axiotypic":"2"'],
+    ['UnknownField', '"axiotypic":"1"', '"axiotypic":"1","extra":"text"'],
+    ['InvalidJson', '{"__metadata__"', ' {"__metadata__"'],
+    ['LimitExceeded', '"shape":[3]', '"shape":[[3]]'],
     ['UnknownType', '"F64"', '"F32"'],
     ['InvalidLayout', '"manifest"', '"other"'],
     ['InvalidLayout', '"sha256"', '"other"'],
+    ['InvalidLayout', '"shape":[32]', '"shape":[4,8]'],
+    ['InvalidValue', '"shape":[3]', '"shape":[]'],
+    ['InvalidValue', '"shape":[3]', '"shape":[3,1,1,1,1,1,1,1,1]'],
     ['DimensionMismatch', '"shape":[3]', '"shape":[4]'],
     ['DimensionMismatch', '"shape":[3]', '"shape":[0]'],
     ['DimensionMismatch', '"shape":[3]', '"shape":[3,1]'],
@@ -209,8 +215,9 @@ describe('an error in', () => {
     expectError(word, makeFile(makeContent(NORMAL), { changeHeader }))
   })
 
-  test('the manifest and the hash give InvalidLayout, if they have another type or length', () => {
+  test('the manifest and the hash give InvalidLayout for the wrong shape or type', () => {
     const changes: readonly ((header: string) => string)[] = [
+      (header) => header.replace(/"shape":\[(\d+)\]/, '"shape":[$1,1]'),
       (header) =>
         header.replaceAll(
           /"U8","shape":\[(\d+)\],"data_offsets":\[0,/g,
@@ -225,6 +232,12 @@ describe('an error in', () => {
     for (const changeHeader of changes) {
       expectError('InvalidLayout', makeFile(makeContent(NORMAL), { changeHeader }))
     }
+  })
+
+  test.each(['', 'two words', 'é', 'a'.repeat(201)])('the name of an array cannot be %j', (name) => {
+    const content = replace(makeContent(NORMAL), '"array":"difficulty"', `"array":"${name}"`)
+    const arrays = { discrimination: values.discrimination, [name]: values.difficulty }
+    expectError('InvalidLayout', makeFile(content, { arrays }))
   })
 
   test('the length of the header gives the word for the problem', () => {
@@ -242,6 +255,13 @@ test('the header can list the arrays in any order', () => {
   const bytes = makeFile(makeContent(NORMAL), { changeHeader: swapArrays })
   expect(bytes).not.toEqual(makeFile(makeContent(NORMAL)))
   expect(readItemBank(bytes).items.map((item) => item.difficulty)).toEqual(values.difficulty)
+})
+
+test('an array name can have 200 letters, digits, underscores, dots and hyphens', () => {
+  const name = 'aZ0_.-'.padEnd(200, 'a')
+  const content = replace(makeContent(NORMAL), '"array":"difficulty"', `"array":"${name}"`)
+  const arrays = { discrimination: values.discrimination, [name]: values.difficulty }
+  expect(readItemBank(makeFile(content, { arrays })).items.map((item) => item.difficulty)).toEqual(values.difficulty)
 })
 
 test('another kind of file is an error', () => {

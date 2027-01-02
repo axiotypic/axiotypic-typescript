@@ -267,14 +267,20 @@ export class PlannedTTest {
       const points = [-8, -4, -2, 0, 2, 4, 8].map(
         (distance) => beyond(this.#effect(size, rule.cutoff + distance * spread)) / ceiling,
       )
+      // With few degrees of freedom the cutoff can be hundreds of standard errors away.
+      // Near zero the chance of a positive estimate still changes within a few standard errors.
+      if (rule.cutoff > 8) points.push(beyond(this.#effect(size, 8)) / ceiling)
 
-      // Average by probability within the relevant tail. This keeps the range finite even for an
-      // unbounded distribution and avoids subtracting a very small tail probability from one.
-      const average = averageProbability((share) => {
-        const p = share * ceiling
-        const effect = greater ? effects.upperQuantile(p) : effects.quantile(p)
-        return rule.tails(this.#shift(size, effect)).power
-      }, points)
+      // A quantile can vary sharply near zero. Set the share of the relevant tail to x⁴. Its
+      // derivative 4x³ gives that end less weight, so the integral needs fewer subdivisions.
+      const average = averageProbability(
+        (x) => {
+          const p = x ** 4 * ceiling
+          const effect = greater ? effects.upperQuantile(p) : effects.quantile(p)
+          return 4 * x ** 3 * rule.tails(this.#shift(size, effect)).power
+        },
+        points.map((point) => point ** 0.25),
+      )
       return ceiling * Math.min(average, 1)
     }
     return { ceiling, probabilityAt }

@@ -1,4 +1,5 @@
-import { execSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -7,7 +8,7 @@ import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { publish } from '../publish.ts'
-import type { Archive } from '../workspace.ts'
+import { packageCommand, type Archive } from '../workspace.ts'
 
 interface Document {
   readonly versions: Record<string, { readonly dist: { readonly shasum: string } }>
@@ -29,7 +30,8 @@ function answer(response: ServerResponse, status: number, json: unknown): void {
 beforeEach(async () => {
   documents.clear()
   requests.length = 0
-  folder = mkdtempSync(join(tmpdir(), 'publish-test-'))
+  // Both npm commands must keep spaces and the literal dollar sign in the path.
+  folder = mkdtempSync(join(tmpdir(), 'publish $5-'))
   server = createServer((request, response) => {
     void (async () => {
       const path = decodeURIComponent((request.url ?? '').replace('/npm/', ''))
@@ -52,9 +54,8 @@ beforeEach(async () => {
       }
     })()
   })
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', resolve)
-  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
   registry = `http://127.0.0.1:${(server.address() as AddressInfo).port}/npm/`
 })
 
@@ -68,7 +69,7 @@ function pack(version: string, content: string, name = 'one'): Archive {
   mkdirSync(source, { recursive: true })
   writeFileSync(join(source, 'package.json'), JSON.stringify({ name: `@example/${name}`, version, main: 'index.js' }))
   writeFileSync(join(source, 'index.js'), content)
-  execSync(`npm pack --silent --pack-destination "${folder}"`, { cwd: source })
+  execFileSync(...packageCommand('npm', ['pack', '--silent', '--pack-destination', folder]), { cwd: source })
   return { name: `@example/${name}`, version, file: join(folder, `example-${name}-${version}.tgz`) }
 }
 
