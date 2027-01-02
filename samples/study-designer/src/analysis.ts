@@ -8,16 +8,25 @@ export const causalLevel = 0.025
 export const peopleLimit = 100_000
 export const smallestEffect = 1e-9
 
-export function questionProblem(study: Study) {
+export function invalidQuestionFields(study: Study) {
   const { cause, outcome, people, targetPercent } = study
-  if (cause === null || outcome === null) return missingEndpoint(study)
-  if (cause === outcome) return 'Choose a cause and a different outcome.'
-  if (!variable(study, cause).isMeasured || !variable(study, outcome).isMeasured)
-    return 'Measure both the cause and the outcome.'
-  if (people === null || !Number.isInteger(people) || people < 20 || people > peopleLimit)
-    return 'Enter a whole number of people from 20 to 100,000.'
+  const problems: (keyof Study)[] = []
+  if (cause === null || cause === outcome || !variable(study, cause).isMeasured) problems.push('cause')
+  if (outcome === null || cause === outcome || !variable(study, outcome).isMeasured) problems.push('outcome')
+  if (people === null || !Number.isInteger(people) || people < 20 || people > peopleLimit) problems.push('people')
   if (targetPercent === null || !(targetPercent > causalLevel * 100 && targetPercent <= 99.9))
-    return 'Enter a target above 2.5%, up to 99.9%.'
+    problems.push('targetPercent')
+  return problems
+}
+
+export function questionProblem(study: Study) {
+  const missing = missingEndpoint(study)
+  if (missing) return missing
+  if (study.cause === study.outcome) return 'Choose a cause and a different outcome.'
+  const [first] = invalidQuestionFields(study)
+  if (first === 'cause' || first === 'outcome') return 'Measure both the cause and the outcome.'
+  if (first === 'people') return 'Enter a whole number of people from 20 to 100,000.'
+  if (first === 'targetPercent') return 'Enter a target above 2.5%, up to 99.9%.'
   return null
 }
 

@@ -92,6 +92,13 @@ function number(value: unknown) {
   return value
 }
 
+// parseStudy has already checked that version and lines use integer notation.
+function int32(value: unknown) {
+  const result = number(value)
+  if (result < -2147483648 || result > 2147483647) invalid()
+  return result
+}
+
 function readStudy(text: string): Study {
   const data = fields(parseStudy(text), [
     'format',
@@ -105,9 +112,10 @@ function readStudy(text: string): Study {
     'targetPercent',
     'lines',
   ])
-  if (data['format'] !== format || data['version'] !== 1) invalid()
-  const lines = data['lines'] == null ? 0 : number(data['lines'])
-  if (lines < -2147483648 || lines > 2147483647) invalid()
+  if (data['format'] !== format) invalid()
+  if (int32(data['version']) !== 1)
+    throw new SyntaxError('Unsupported graph version. Open a version 1 Study Designer graph.')
+  const lines = data['lines'] == null ? 0 : int32(data['lines'])
   const ids = new Map<string, number>()
   const variables = list(data['variables']).map((item, id) => {
     const { name, isMeasured, x, y } = fields(item, ['name', 'isMeasured', 'x', 'y'])
