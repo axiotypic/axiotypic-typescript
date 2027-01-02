@@ -10,6 +10,7 @@ import {
   toDag,
   trimName,
   variable,
+  withLines,
   type Study,
   type Variable,
 } from './graph.ts'
@@ -30,6 +31,7 @@ export function writeGraph(study: Study): string {
       outcome: study.outcome === null ? undefined : nameOf(study.outcome),
       people: study.people ?? undefined,
       targetPercent: study.targetPercent ?? undefined,
+      lines: study.lines,
     },
     null,
     2,
@@ -63,7 +65,8 @@ function parseStudy(text: string): unknown {
       const object = stack.at(-1)
       if (object?.has(key)) throw new SyntaxError('The graph contains a duplicate field.')
       object?.add(key)
-      // The Windows reader requires an integer token for the version.
+      // The Windows reader rejects decimal and exponent notation for integer fields.
+      if (key === 'lines' && !/^\s*(?:-?\d+|null)\s*[,}]/.test(text.slice(next + 1))) invalid()
       if (key === 'version' && !/^\s*-?\d+\s*[,}]/.test(text.slice(next + 1))) invalid()
     }
   }
@@ -100,8 +103,11 @@ function readStudy(text: string): Study {
     'outcome',
     'people',
     'targetPercent',
+    'lines',
   ])
   if (data['format'] !== format || data['version'] !== 1) invalid()
+  const lines = data['lines'] == null ? 0 : number(data['lines'])
+  if (lines < -2147483648 || lines > 2147483647) invalid()
   const ids = new Map<string, number>()
   const variables = list(data['variables']).map((item, id) => {
     const { name, isMeasured, x, y } = fields(item, ['name', 'isMeasured', 'x', 'y'])
@@ -120,6 +126,7 @@ function readStudy(text: string): Study {
     return { from: ref(from), to: ref(to), effect: number(effect) }
   })
   return {
+    lines,
     variables,
     arrows,
     adjusted: list(data['adjusted']).map(ref),
@@ -179,7 +186,7 @@ export function readGraph(text: string) {
   if (study.arrows.some((a) => Math.abs(a.effect) > 2)) throw new RangeError('Enter an effect from -2 to 2.')
   toDag(study)
   return {
-    study: adjust(study, study.adjusted),
+    study: withLines(adjust(study, study.adjusted), study.lines ?? 0),
     note: json ? null : 'DAGitty files have no effects. Each arrow starts at 0.2 until you change it.',
   }
 }
