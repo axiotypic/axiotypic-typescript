@@ -141,7 +141,7 @@ export function Plot({
 export function Results({ plan }: { plan: StudyPlan }) {
   const { input, bySize, byGain, planned, sizes, cutoff, expected, plausible } = plan
   const { size, gain, target, standardDeviation } = input
-  const positive = plausible.filter((p) => p.gain >= 0)
+  const positive = plausible.filter((p) => p.gain >= plan.matters)
   const found = positive.map((p) => ({ x: p.gain, y: p.found }))
   const { metrics, goals, notices, descriptions, headings, table, unit } = describePlan(plan)
   const chances: Series[] = [{ label: 'Power', color: power, data: bySize.map((p) => ({ x: p.size, y: p.power })) }]
@@ -209,6 +209,20 @@ export function Results({ plan }: { plan: StudyPlan }) {
         />
       </div>
       <div className="figures">
+        {plan.narrow !== null && (
+          <Plot
+            title="Chance of a narrow interval"
+            description={descriptions.precision}
+            axis={unit}
+            whole
+            target={target}
+            limits={[size]}
+            series={[{ label: 'Narrow interval', color: contrast, data: plan.precisionCurve }]}
+            markers={plan.precisionCurve
+              .filter((p) => p.x === size || p.x === sizes.narrow?.size)
+              .map(({ x, y }) => ({ x, y, color: contrast }))}
+          />
+        )}
         <Plot
           title="Estimates and cutoff"
           description={descriptions.estimates}
@@ -225,13 +239,13 @@ export function Results({ plan }: { plan: StudyPlan }) {
             title="Plausible gains"
             description={descriptions.plausible}
             axis="True gain (points)"
-            limits={plausible.some((p) => p.gain < 0) ? [0] : []}
+            limits={positive.length && positive.length < plausible.length ? [plan.matters] : []}
             series={[
               {
-                label: 'Loss',
+                label: plan.matters ? 'Below minimum' : 'Loss',
                 color: muted,
                 fill: true,
-                data: plausible.filter((p) => p.gain <= 0).map((p) => ({ x: p.gain, y: p.density })),
+                data: plausible.filter((p) => p.gain <= plan.matters).map((p) => ({ x: p.gain, y: p.density })),
               },
               {
                 label: 'Gain missed',

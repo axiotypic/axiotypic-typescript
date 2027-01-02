@@ -21,13 +21,29 @@ deviation 3. **Assurance** is the chance that the gain is real and the test find
 per group this chance is 66.7%. An 80% target needs 148 people per group. Try 98%. Only 95.2% of the
 plausible effects are gains, so even a study of unlimited size would fall short.
 
+Return the target to 80% and set **Smallest gain that matters** to 2 points. A study now counts
+as a success only if the true gain is at least 2 points and the test finds a significant gain.
+The planner needs 189 people per group for 80% assurance. Only 84.1% of plausible gains meet the
+minimum, so 85% assurance is out of reach. The minimum does not change the test or its power.
+It applies only to the p-value analysis when the gain is uncertain.
+
 The planner accepts up to 100,000 people per group, people in one group or pairs. For paired changes,
 enter the standard deviation of the changes within pairs. A size search stops at 1,000,000. If the
 target is possible beyond that limit, the page says so.
 
-For a two-sided test, power counts significant gains and losses. Assurance counts only a significant
-gain when the true effect is positive. The planner uses a one-sided test at half the level for that
-calculation. Clear **The gain is uncertain** to see the smallest gain detectable at the target power.
+For a two-sided test, power counts significant gains and losses. Assurance counts gains in the
+intended direction, so the planner uses a one-sided test at half the level for that calculation.
+Clear **The gain is uncertain** to see the smallest gain detectable at the target power.
+
+Choose **Gain or loss (two-sided)** and set the significance level to 0.05. The planner now shows
+two more results for group studies, paired changes and regressions.
+
+- **Narrow interval** gives the chance that the full 95% confidence interval fits within the width
+  you set. With a maximum width of 7 points and 64 people per group, the chance is 52.0%. The
+  first size to reach 80% is 71 per group, with a chance of 82.8%. The Bayesian simulation uses
+  the same width for its 95% posterior interval.
+- **Wrong direction** gives the share of significant results that would point to a loss if the
+  expected gain were true. With a gain of 2 points and 20 people per group, that share is 5.3%.
 
 **Copy report** copies Markdown as plain text and HTML for a document editor. If the browser blocks
 clipboard access, select either format and copy it manually. **Show code** gives the TypeScript for

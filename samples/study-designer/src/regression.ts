@@ -1,5 +1,6 @@
 import { type AlternativeHypothesis, type ContinuousDistribution, StudentTDistribution } from '@axiotypic/statistics'
 import { coefficientStatistic, integrate } from './coefficient-statistic.ts'
+import { search } from './size-search.ts'
 
 /** A graph describes the coefficient for one standard deviation more of the cause. */
 export interface RegressionDesign {
@@ -105,16 +106,24 @@ export function regressionTest(spread: number, adjusted: number, alternative: Al
     return direction * high
   }
 
-  function getProbabilityOfSuccess(size: number, effects: ContinuousDistribution) {
+  // Use the signed coefficient in the direction of the test, as PlannedTTest does.
+  function threshold(relevant: number) {
+    if (!Number.isFinite(relevant) || direction * relevant < 0)
+      throw new RangeError('The gain must be finite and in the direction of the test.')
+    return direction * relevant
+  }
+
+  function getProbabilityOfSuccess(size: number, effects: ContinuousDistribution, relevant = 0) {
     if (both) throw new RangeError('Use a one-sided test at half the level for assurance.')
     const { standardError, limit, power } = at(size)
     const beyond = (x: number) => (direction > 0 ? effects.upperProbability(x) : effects.cumulativeProbability(-x))
-    const ceiling = beyond(0)
+    const minimum = threshold(relevant)
+    const ceiling = beyond(minimum)
     if (!ceiling) return 0
     // Near either end the quantile can change rapidly. Integrate each half of the
     // probability range from its outside edge using p = x⁴ / 2 and dp = 2x³ dx.
     // Split at the rise in power too, which can be narrow for a large study.
-    const cuts = [6, 0, -6].map((offset) => beyond(Math.max(0, limit + offset) * standardError) / ceiling)
+    const cuts = [6, 0, -6].map((offset) => beyond(Math.max(minimum, (limit + offset) * standardError)) / ceiling)
     function half(upper: boolean) {
       const points = upper ? cuts : cuts.map((p) => 1 - p).toReversed()
       function weightedPower(x: number) {
@@ -135,7 +144,7 @@ export function regressionTest(spread: number, adjusted: number, alternative: Al
     return ceiling * Math.min(1, half(true) + half(false))
   }
 
-  function findSize(target: number, effect: number | ContinuousDistribution, limit: number) {
+  function findSize(target: number, effect: number | ContinuousDistribution, limit: number, relevant = 0) {
     if (!Number.isSafeInteger(limit) || limit < first)
       throw new RangeError('The search limit is below the minimum size.')
     if (!(target > (typeof effect === 'number' ? level : 0) && target < 1)) throw new RangeError('Invalid target.')
@@ -143,32 +152,10 @@ export function regressionTest(spread: number, adjusted: number, alternative: Al
       const reachable = alternative === 'Greater' ? effect > 0 : alternative === 'Less' ? effect < 0 : effect !== 0
       return search(first, limit, target, reachable ? 1 : level, (n) => getPower(n, effect))
     }
-    const ceiling = alternative === 'Less' ? effect.cumulativeProbability(0) : effect.upperProbability(0)
-    return search(first, limit, target, ceiling, (n) => getProbabilityOfSuccess(n, effect))
+    threshold(relevant)
+    const ceiling = alternative === 'Less' ? effect.cumulativeProbability(relevant) : effect.upperProbability(relevant)
+    return search(first, limit, target, ceiling, (n) => getProbabilityOfSuccess(n, effect, relevant))
   }
 
   return { getPower, getResult, findEffect, getProbabilityOfSuccess, findSize }
-}
-
-function search(first: number, limit: number, target: number, ceiling: number, probabilityAt: (n: number) => number) {
-  if (target >= ceiling)
-    return { status: 'OutOfReach', size: null, ceiling, probability: probabilityAt(limit) } as const
-  let low = first - 1
-  let high = first
-  let probability = probabilityAt(high)
-  while (probability < target && high < limit) {
-    low = high
-    high = Math.min(limit, 2 * high)
-    probability = probabilityAt(high)
-  }
-  if (probability < target) return { status: 'LargestSizeTooSmall', size: null, ceiling, probability } as const
-  while (high - low > 1) {
-    const middle = Math.floor((low + high) / 2)
-    const candidate = probabilityAt(middle)
-    if (candidate >= target) {
-      high = middle
-      probability = candidate
-    } else low = middle
-  }
-  return { status: 'Found', size: high, ceiling, probability } as const
 }

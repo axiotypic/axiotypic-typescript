@@ -24,7 +24,7 @@ test.each(reference.plans.filter((p) => p.alternative !== 'Less' && p.largestSiz
     expect(plan.cutoff).toBeCloseTo(row.criticalMagnitude, 9)
     expect(plan.smallestGain).toBeCloseTo(row.detectableEffect, 9)
     expect(plan.assurance).toBeCloseTo(row.assurance, 9)
-    expect(plan.shareBelowZero).toBeCloseTo(row.shareBelowZero, 12)
+    expect(plan.shareTooSmall).toBeCloseTo(row.shareBelowZero, 12)
     expect(plan.sizes.power).toMatchObject({ size: row.forPower.size, status: row.forPower.status })
     expect(plan.sizes.assurance).toMatchObject({ size: row.forAssurance.size, status: row.forAssurance.status })
     expect(plan.sizes.assurance?.ceiling).toBeCloseTo(row.forAssurance.ceiling, 12)
@@ -106,6 +106,68 @@ test('a size beyond the chart keeps the search but extends the chart', () => {
 test('a new target requires a new search', () => {
   const updated = planStudy({ ...example, target: 0.9 }, examplePlan)
   expect(updated.sizes.assurance?.size).toBe(651)
+})
+
+// Study Designer's shared plans and the small-size and chart cases from axiotypic-dotnet#2602.
+test('only a significant gain whose true value matters counts toward assurance', () => {
+  const input = { ...example, gainThatMatters: 2 }
+  const plan = planStudy(input, examplePlan)
+  expect(plan.sizes.power.size).toBe(64)
+  expect(plan.sizes.assurance?.size).toBe(189)
+  expect(plan.sizes.assurance?.ceiling).toBeCloseTo(0.8413447460685429, 12)
+  expect(plan.assurance).toBeCloseTo(0.6552858223607911, 9)
+  expect(plan.shareTooSmall).toBeCloseTo(0.15865525393145705, 12)
+  expect(plan.plausible.filter((p) => p.gain < 2).every((p) => p.found === 0)).toBe(true)
+  checkFoundArea(plan)
+  const impossible = planStudy({ ...input, target: 0.85 })
+  expect(impossible.sizes.assurance?.status).toBe('OutOfReach')
+  expect(report(impossible).markdown).toContain('84.1%')
+  expect(plan.narrow).toBeNull()
+})
+
+test('hidden goals do not block a plan or change its results', () => {
+  const values = { ...defaults, gain: '5', narrowWidth: '', gainThatMatters: '-1' }
+  expect(problems(readInputs(values)).gainThatMatters).toBeDefined()
+  expect(problems(readInputs({ ...values, gainThatMatters: '' })).gainThatMatters).toBeDefined()
+  expect(problems(readInputs({ ...values, claim: 'GainOrLoss' })).narrowWidth).toBeDefined()
+  const plan = planStudy(readInputs({ ...values, uncertain: false }))
+  expect(plan.sizes.power.size).toBe(64)
+  expect(plan.sizes.assurance).toBeNull()
+  expect(plan.sizes.narrow).toBeNull()
+  expect(report(plan).markdown).not.toMatch(/Smallest gain that matters|Narrow interval|Wrong direction/)
+})
+
+const twoSided = { ...example, claim: 'GainOrLoss' as const, level: 0.05, narrowWidth: 7 }
+
+test('the chance of a narrow interval depends on size and spread, independently of the gain', () => {
+  const plan = planStudy(twoSided)
+  expect(plan.sizes.narrow?.size).toBe(71)
+  expect(plan.sizes.narrow?.probability).toBeCloseTo(0.8284703728801749, 9)
+  expect(plan.narrow).toBeCloseTo(0.52, 3)
+  for (const text of Object.values(report(plan))) {
+    expect(text).toContain('95% confidence interval')
+    expect(text).toContain('71 people per group')
+    expect(text).toContain('82.8%')
+  }
+  const fixed = planStudy({ ...twoSided, size: 20, gain: 2, gainStandardDeviation: null })
+  expect(fixed.planned.wrongSignRate).toBeCloseTo(0.05273086470687853, 9)
+  expect(fixed.sizes.narrow?.size).toBe(71)
+  expect(report(fixed).markdown).toContain('5.3%')
+  const tiny = planStudy({ ...twoSided, narrowWidth: 0.05 }, plan)
+  expect(tiny.sizes.narrow?.status).toBe('LargestSizeTooSmall')
+})
+
+test('a small study can reach the width target before the probability dips', () => {
+  const plan = planStudy({ ...twoSided, design: 'OneSample', level: 0.0001, narrowWidth: 11.9, target: 0.0001061 })
+  expect(plan.sizes.narrow?.size).toBe(3)
+})
+
+test('a steep precision curve goes through both markers and samples the rise', () => {
+  const plan = planStudy({ ...twoSided, size: 64000, narrowWidth: 0.22, gainStandardDeviation: null })
+  expect(plan.sizes.narrow?.size).toBe(63709)
+  expect(plan.precisionCurve).toContainEqual({ x: 64000, y: plan.narrow })
+  expect(plan.precisionCurve).toContainEqual({ x: 63709, y: plan.sizes.narrow?.probability })
+  expect(plan.precisionCurve.some((p) => p.y > 0.45 && p.y < 0.55)).toBe(true)
 })
 
 test('paired changes count pairs and a fixed gain has a detectable effect instead of assurance', () => {

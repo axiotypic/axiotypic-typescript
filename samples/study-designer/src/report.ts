@@ -51,18 +51,19 @@ export function report(plan: StudyPlan) {
   for (const notice of notices) paragraph(notice)
   const results = [...metrics.map((m) => [m.name, m.value, m.note]), ...goals.map((g) => [g.name, g.value, ''])]
   if (plan.sizes.assurance)
-    results.push(['Assurance ceiling', percent(plan.sizes.assurance.ceiling), 'Chance of a true gain.'])
+    results.push(['Assurance ceiling', percent(plan.sizes.assurance.ceiling), descriptions.ceiling])
   addTable(['Result', 'Value', 'Note'], results)
   paragraph(descriptions.estimates)
   if (plan.sizes.assurance) paragraph(descriptions.plausible)
   paragraph(descriptions.sensitivity)
   heading(2, 'Chances by size')
   paragraph(descriptions.chances)
+  if (plan.width !== null) paragraph(descriptions.precision)
   addTable(headings, table)
   return finish()
 }
 
-export function exampleCode({ input }: StudyPlan) {
+export function exampleCode({ input, matters, width }: StudyPlan) {
   const { design, size, standardDeviation, gain, gainStandardDeviation, claim, level, target } = input
   const regression = input.design === 'Regression' ? input.regression : null
   const imports = [
@@ -78,13 +79,14 @@ export function exampleCode({ input }: StudyPlan) {
   const lines = [
     ...(imports.length ? [`import { ${imports.join(', ')} } from '@axiotypic/statistics'`] : []),
     ...(regression ? ["import { regressionTest } from './src/regression.ts'"] : []),
+    ...(both ? ["import { intervalPrecision } from './src/interval.ts'"] : []),
     '',
     `const test = ${factory}, '${both ? 'TwoSided' : direction}', ${level})`,
     `const size = ${size}`,
     ...(regression?.lowersOutcome ? ['// A lower outcome is a gain, so the coefficient is negative.'] : []),
     `const gain = ${regression?.lowersOutcome ? -gain : gain}`,
     `const target = ${target}`,
-    'const { power, exaggeration } = test.getResult(size, gain)',
+    `const { power, exaggeration${both ? ', wrongSignRate' : ''} } = test.getResult(size, gain)`,
     `const forPower = test.findSize(target, gain, ${searchLimit})`,
     'console.log({ power, exaggeration, sizeForPower: forPower.size ?? forPower.status })',
   ]
@@ -98,10 +100,22 @@ export function exampleCode({ input }: StudyPlan) {
         `const gainTest = ${factory}, '${direction}', ${level / 2})`,
       )
     const success = both ? 'gainTest' : 'test'
+    if (matters) lines.push(`const minimumGain = ${regression?.lowersOutcome ? -matters : matters}`)
+    const minimum = matters ? ', minimumGain' : ''
     lines.push(
-      `const assurance = ${success}.getProbabilityOfSuccess(size, gains)`,
-      `const needed = ${success}.findSize(target, gains, ${searchLimit})`,
+      `const assurance = ${success}.getProbabilityOfSuccess(size, gains${minimum})`,
+      `const needed = ${success}.findSize(target, gains, ${searchLimit}${minimum})`,
       'console.log({ assurance, ceiling: needed.ceiling, sizeForAssurance: needed.size ?? needed.status })',
+    )
+  }
+  if (width !== null) {
+    const kind = regression ? `{ adjusted: ${regression.adjusted.length} }` : `'${design}'`
+    const spread = regression ? `${standardDeviation} * ${regression.spread}` : String(standardDeviation)
+    lines.push(
+      '',
+      `const interval = intervalPrecision(${kind}, ${spread}, ${level}, ${width})`,
+      `const forWidth = interval.findSize(target, ${searchLimit})`,
+      'console.log({ wrongSignRate, narrow: interval.probabilityAt(size), sizeForWidth: forWidth.size ?? forWidth.status })',
     )
   }
   return lines.join('\n') + '\n'

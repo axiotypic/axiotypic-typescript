@@ -86,7 +86,7 @@ test.each(tTests.cases)('t-test planner matches .NET for $name', ({ inputs, expe
   close(plan.planned.wrongSignRate, expected.wrongSignRate, t.wrongSignRate.absolute)
   close(plan.powerWithLargerSpread, expected.powerWithLargerSpread, t.powerWithLargerSpread.absolute)
   close(plan.assurance, expected.probabilityOfSuccess, t.probabilityOfSuccess.absolute)
-  close(plan.shareBelowZero, expected.shareBelowZero, t.shareBelowZero.absolute)
+  close(plan.shareTooSmall, expected.shareBelowZero, t.shareBelowZero.absolute)
   for (const [actual, result] of [
     [plan.sizes.power, expected.sizeForPower],
     [plan.sizes.assurance, expected.sizeForSuccess],
