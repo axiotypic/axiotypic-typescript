@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { readGraph, writeGraph } from '../src/graph-file.ts'
-import { frame } from '../src/drawing.ts'
+import { frame, place } from '../src/drawing.ts'
 import { arrange, connect, removeVariable, tutoring } from '../src/graph.ts'
 
 test('the tutoring study survives a version 1 round trip', () => {
@@ -128,4 +128,20 @@ test('the eighth variable needs a sixth line even without arrows', () => {
   const { study } = readGraph('dag { A B C D E F G H }')
   expect(writeGraph(study)).not.toContain('"lines"')
   expect(JSON.parse(writeGraph(removeVariable(study, 0)))).toMatchObject({ lines: 6 })
+})
+
+test.each([338, 560])('a saved four-column layout stays readable at %i pixels', (available) => {
+  const original = readGraph('dag { A B C D }').study
+  // Earlier versions of Arrange spread four boxes across one row.
+  const variables = original.variables.map((v, i) => ({ ...v, x: i / 3, y: 0.5 }))
+  const { study } = readGraph(writeGraph({ ...original, variables }))
+  expect(study.variables).toEqual(variables)
+  const box = frame(study, available)
+  let right = 0
+  for (const v of study.variables) {
+    const { x } = place(v, box)
+    expect(x - box.boxWidth / 2).toBeGreaterThan(right)
+    right = x + box.boxWidth / 2
+  }
+  expect(right).toBeLessThan(box.width)
 })

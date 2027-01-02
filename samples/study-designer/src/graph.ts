@@ -253,15 +253,18 @@ function graphLayers(study: Study): number[][] {
 
 // Match the Windows drawing height. Each layer can leave up to two empty places
 // on its final line. Reserve that space so the height is independent of row order.
-function fewestLines(study: Study) {
+function fewestLines(study: Study, depth = graphLayers(study).length) {
   const count = study.variables.length
-  const depth = graphLayers(study).length
   const rows = Math.floor((count + (columns - 1) * depth) / columns)
   return Math.max(rows, 5 + Math.min(3, Math.max(0, count - 7)))
 }
 
-export function lineCount(study: Study) {
-  return study.lines ?? fewestLines(study)
+export function drawingSize(study: Study) {
+  const layers = graphLayers(study)
+  // Older files can have four boxes in a row. Use the graph structure so dragging
+  // a box never changes the width while the pointer is moving.
+  const columnsNeeded = Math.min(4, Math.max(0, ...layers.map((layer) => layer.length)))
+  return { columnsNeeded, lines: study.lines ?? fewestLines(study, layers.length) }
 }
 
 // Keep only extra height. Older version 1 readers reject an unfamiliar field.
@@ -275,7 +278,7 @@ export function withLines(study: Study, requested: number): Study {
 
 // Shrinking the canvas on an edit would move boxes together even with unchanged coordinates.
 export function changeGraph(study: Study, changes: Partial<Study>): Study {
-  return withLines({ ...study, ...changes }, lineCount(study))
+  return withLines({ ...study, ...changes }, study.lines ?? fewestLines(study))
 }
 
 export function arrange(study: Study): Study {

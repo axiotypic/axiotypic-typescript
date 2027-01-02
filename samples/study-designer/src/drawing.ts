@@ -1,15 +1,15 @@
-import { lineCount, type Study, type Point, type Arrow } from './graph.ts'
+import { drawingSize, type Study, type Point, type Arrow } from './graph.ts'
 
 // Keep coordinates in the file independent of the size of the browser window.
 export function frame(study: Study, available: number) {
-  // Size the canvas from the structure so it stays still as a variable moves.
+  const { columnsNeeded, lines } = drawingSize(study)
   const compact = available < 560
   const boxWidth = compact ? 96 : 136
   const boxHeight = compact ? 44 : 50
   const left = boxWidth / 2 + (compact ? 12 : 24)
   const top = boxHeight / 2 + 32
-  const width = Math.max(338, available)
-  const height = 460 + (lineCount(study) - 5) * 100
+  const width = Math.max(338, available, columnsNeeded * (boxWidth + 16))
+  const height = 460 + (lines - 5) * 100
   return { width, height, left, top, boxWidth, boxHeight, spanX: width - 2 * left, spanY: height - 2 * top }
 }
 
